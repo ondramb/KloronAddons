@@ -150,7 +150,7 @@ object ModUsers {
                     Config.save()
                     if (action == "register") {
                         names = names + name.lowercase()
-                        Msg.chat("You are now on the KloronAddons user list. Other users see a ✦ behind your name.", ChatFormatting.GREEN)
+                        Msg.chat("You are now on the KloronAddons user list. Other users see the KloronAddons icon behind your name.", ChatFormatting.GREEN)
                     } else {
                         names = names - name.lowercase()
                         Msg.chat("You were removed from the KloronAddons user list.", ChatFormatting.GRAY)
