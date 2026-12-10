@@ -4,7 +4,19 @@ import cz.kloron.addons.config.Config
 import cz.kloron.addons.config.ConfigScreen
 import cz.kloron.addons.storage.StorageOverlay
 import cz.kloron.addons.ui.LevelColors
+import com.mojang.brigadier.arguments.StringArgumentType
+import cz.kloron.addons.inventory.ItemOverview
+import cz.kloron.addons.inventory.SackCache
+import cz.kloron.addons.ui.ChatTweaks
+import cz.kloron.addons.ui.Cooldowns
+import cz.kloron.addons.ui.HudTheme
+import cz.kloron.addons.util.Commands
 import cz.kloron.addons.util.Hypixel
+import cz.kloron.addons.util.Keys
+import cz.kloron.addons.util.Msg
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
+import net.fabricmc.fabric.api.event.player.UseItemCallback
+import net.minecraft.world.InteractionResult
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands
@@ -26,6 +38,7 @@ object KloronAddons : ClientModInitializer {
 
     /** Screen to open on the next tick (opening it directly from a command would be closed by the chat screen). */
     private var pendingConfig = false
+    private var pendingOverview = false
 
     override fun onInitializeClient() {
         Config.load()
@@ -34,11 +47,33 @@ object KloronAddons : ClientModInitializer {
         // Client-side commands: handled locally by Fabric, never sent to the server.
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
             for (name in listOf("ka", "kloronaddons")) {
-                dispatcher.register(ClientCommands.literal(name).executes {
-                    pendingConfig = true
-                    1
-                })
+                dispatcher.register(
+                    ClientCommands.literal(name)
+                        .executes { pendingConfig = true; 1 }
+                        .then(ClientCommands.literal("find").then(
+                            ClientCommands.argument("item", StringArgumentType.greedyString())
+                                .executes { Commands.find(StringArgumentType.getString(it, "item")); 1 }
+                        ).executes { Msg.chat("Usage: /ka find <item name>"); 1 })
+                        .then(ClientCommands.literal("items").executes { pendingOverview = true; 1 })
+                        .then(ClientCommands.literal("theme")
+                            .then(ClientCommands.literal("export").executes { Commands.exportTheme(); 1 })
+                            .then(ClientCommands.literal("import")
+                                .executes { Commands.importTheme(null); 1 }
+                                .then(ClientCommands.argument("code", StringArgumentType.greedyString())
+                                    .executes { Commands.importTheme(StringArgumentType.getString(it, "code")); 1 })))
+                )
             }
+        }
+        Keys.init()
+
+        // tooltips: short numbers (only how the text is shown)
+        ItemTooltipCallback.EVENT.register { _, _, _, lines ->
+            if (Config.shortNumbers.value >= 2) for (i in lines.indices) lines[i] = HudTheme.tooltipLine(lines[i])
+        }
+        // abilities without mana cost start their cooldown on right-click
+        UseItemCallback.EVENT.register { player, level, hand ->
+            if (level.isClientSide) Cooldowns.onUse(player.getItemInHand(hand))
+            InteractionResult.PASS
         }
 
         ClientTickEvents.END_CLIENT_TICK.register { mc ->
@@ -46,7 +81,13 @@ object KloronAddons : ClientModInitializer {
                 pendingConfig = false
                 mc.gui.setScreen(ConfigScreen(null))
             }
+            if (pendingOverview) {
+                pendingOverview = false
+                if (Config.itemOverview.value) ItemOverview.open() else Msg.chat("Turn on \"Item overview\" in /ka > Inventory first.")
+            }
             StorageOverlay.tick(mc)
+            Keys.tick(mc)
+            if (Config.itemOverview.value) SackCache.tick(mc)
         }
 
         // "/ec" -> "/storage" (only the bare command typed by the player, see StorageOverlay.rewriteCommand)
@@ -57,16 +98,23 @@ object KloronAddons : ClientModInitializer {
             if (overlay) message else LevelColors.recolorChat(message)
         }
 
+        ClientReceiveMessageEvents.ALLOW_GAME.register { message, overlay -> overlay || ChatTweaks.allow(message.string) }
+
         ClientReceiveMessageEvents.GAME.register { message, overlay ->
-            if (!overlay) Hypixel.onChat(message.string)
+            if (!overlay) {
+                Hypixel.onChat(message.string)
+                Cooldowns.onChat(message.string)
+            }
         }
 
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
             StorageOverlay.onDisconnect()
+            SackCache.saveNow()
             Hypixel.reset()
         }
         ClientLifecycleEvents.CLIENT_STOPPING.register {
             StorageOverlay.onDisconnect()
+            SackCache.saveNow()
             Config.save()
         }
         if (System.getProperty("kloron.audit") == "true") {

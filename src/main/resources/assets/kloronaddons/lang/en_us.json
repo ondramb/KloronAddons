@@ -1,0 +1,9 @@
+{
+  "key.category.kloronaddons.main": "KloronAddons",
+  "key.kloronaddons.lock": "Lock / unlock item (hover)",
+  "key.kloronaddons.storage": "Open /storage",
+  "key.kloronaddons.pets": "Open /pets",
+  "key.kloronaddons.wardrobe": "Open /wardrobe",
+  "key.kloronaddons.sacks": "Open /sacks",
+  "key.kloronaddons.equipment": "Open /equipment"
+}

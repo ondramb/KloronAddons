@@ -1,6 +1,13 @@
 package cz.kloron.addons.mixin;
 
+import cz.kloron.addons.inventory.ItemLock;
+import cz.kloron.addons.inventory.ItemOverview;
+import cz.kloron.addons.inventory.MenuSearch;
 import cz.kloron.addons.storage.OverlayView;
+import cz.kloron.addons.util.Keys;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import cz.kloron.addons.storage.StorageOverlay;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
@@ -24,13 +31,25 @@ public abstract class KeyboardHandlerMixin {
         if (action == InputConstants.RELEASE) return;
         Minecraft mc = Minecraft.getInstance();
         if (handle != 0L && handle != mc.getWindow().handle()) return;
-        OverlayView view = StorageOverlay.activeFor(mc.gui.screen());
-        if (view != null && view.keyPressed(event)) ci.cancel();
+        Screen screen = mc.gui.screen();
+        OverlayView view = StorageOverlay.activeFor(screen);
+        if (view != null && view.keyPressed(event)) { ci.cancel(); return; }
+        if (MenuSearch.keyPressed(screen, event)) { ci.cancel(); return; }
+        // lock key and item overview while a menu is open (not while typing in another mod's text field)
+        if (screen instanceof AbstractContainerScreen<?> menu && !(screen.getFocused() instanceof EditBox)) {
+            if (ItemLock.keyPressed(menu, event)) { ci.cancel(); return; }
+            if (Keys.overviewMatches(event)) { ItemOverview.open(); ci.cancel(); }
+        } else if (screen == null && mc.player != null && Keys.overviewMatches(event)) {
+            ItemOverview.open();
+            ci.cancel();
+        }
     }
 
     @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
     private void kloron$charTyped(long handle, CharacterEvent event, CallbackInfo ci) {
-        OverlayView view = StorageOverlay.activeFor(Minecraft.getInstance().gui.screen());
+        Screen screen = Minecraft.getInstance().gui.screen();
+        OverlayView view = StorageOverlay.activeFor(screen);
         if (view != null && view.charTyped(event)) ci.cancel();
+        else if (MenuSearch.charTyped(screen, event)) ci.cancel();
     }
 }

@@ -1,0 +1,51 @@
+package cz.kloron.addons.util
+
+import com.mojang.blaze3d.platform.InputConstants
+import cz.kloron.addons.config.Config
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
+import net.minecraft.client.KeyMapping
+import net.minecraft.client.Minecraft
+import net.minecraft.resources.Identifier
+
+/**
+ * Key bindings, listed under "KloronAddons" in Options > Controls.
+ * Command keys send exactly one command per key press (the same the player could type).
+ */
+object Keys {
+    private val category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("kloronaddons", "main"))
+
+    val lock: KeyMapping = KeyMappingHelper.registerKeyMapping(
+        KeyMapping("key.kloronaddons.lock", InputConstants.KEY_L, category)
+    )
+
+    /**
+     * Item overview: Ctrl+O. Not a key mapping on purpose - vanilla already uses O, and Ctrl+O is
+     * caught before vanilla sees it, so nothing else opens with it.
+     */
+    @JvmStatic
+    fun overviewMatches(event: net.minecraft.client.input.KeyEvent) =
+        Config.itemOverview.value && event.hasControlDownWithQuirk() && event.key() == InputConstants.KEY_O
+
+    private val commands = listOf("storage", "pets", "wardrobe", "sacks", "equipment").map { cmd ->
+        cmd to KeyMappingHelper.registerKeyMapping(
+            KeyMapping("key.kloronaddons.$cmd", InputConstants.UNKNOWN.value, category)
+        )
+    }
+
+    private var lastCommand = 0L
+
+    fun init() {}
+
+    fun tick(mc: Minecraft) {
+        while (lock.consumeClick()) {}
+        for ((cmd, key) in commands) {
+            while (key.consumeClick()) {
+                if (!Config.commandKeys.value || mc.gui.screen() != null || !Hypixel.onHypixel) continue
+                val now = System.currentTimeMillis()
+                if (now - lastCommand < 350) continue
+                lastCommand = now
+                mc.player?.connection?.sendCommand(cmd)
+            }
+        }
+    }
+}

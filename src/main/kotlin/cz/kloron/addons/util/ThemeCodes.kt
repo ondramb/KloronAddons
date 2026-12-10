@@ -1,0 +1,71 @@
+package cz.kloron.addons.util
+
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import cz.kloron.addons.config.Config
+import java.io.ByteArrayOutputStream
+import java.util.Base64
+import java.util.zip.Deflater
+import java.util.zip.Inflater
+
+/**
+ * Share a look as a short text code: General, Custom Theme and Storage Style settings.
+ * The code only ever contains these settings - no page names, locks or anything personal.
+ */
+object ThemeCodes {
+    private const val PREFIX = "KA1-"
+    private val categories = setOf(Config.Category.GENERAL, Config.Category.CUSTOM_THEME, Config.Category.STORAGE_STYLE)
+    private val options get() = Config.options.filter { it.category in categories }
+
+    fun export(): String {
+        val root = JsonObject()
+        for (o in options) when (o) {
+            is Config.Toggle -> root.addProperty(o.key, o.value)
+            is Config.Slider -> root.addProperty(o.key, o.value)
+            is Config.ColorOption -> root.addProperty(o.key, o.value.toLong() and 0xFFFFFFFFL)
+            is Config.Choice -> root.addProperty(o.key, o.label)
+            is Config.Info -> {}
+        }
+        val raw = root.toString().toByteArray()
+        val deflater = Deflater(Deflater.BEST_COMPRESSION).apply { setInput(raw); finish() }
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(1024)
+        while (!deflater.finished()) out.write(buf, 0, deflater.deflate(buf))
+        return PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(out.toByteArray())
+    }
+
+    /** Applies a code; returns how many settings were set. Throws on a broken code. */
+    fun import(code: String): Int {
+        val body = code.trim().removePrefix(PREFIX)
+        require(code.trim().startsWith(PREFIX)) { "not a KloronAddons theme code" }
+        val bytes = Base64.getUrlDecoder().decode(body)
+        val inflater = Inflater().apply { setInput(bytes) }
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(1024)
+        while (!inflater.finished()) {
+            val n = inflater.inflate(buf)
+            if (n == 0 && (inflater.needsInput() || inflater.needsDictionary())) break
+            out.write(buf, 0, n)
+            require(out.size() < 64_000) { "code too long" }
+        }
+        val root = JsonParser.parseString(out.toString(Charsets.UTF_8)).asJsonObject
+        var applied = 0
+        for (o in options) {
+            val el = root.get(o.key) ?: continue
+            when (o) {
+                is Config.Toggle -> o.set(el.asBoolean)
+                is Config.Slider -> o.set(el.asInt)
+                is Config.ColorOption -> o.set(el.asLong.toInt())
+                is Config.Choice -> {
+                    val i = o.labels.indexOfFirst { it.equals(el.asString, true) }
+                    if (i < 0) continue
+                    o.set(i)
+                }
+                is Config.Info -> continue
+            }
+            applied++
+        }
+        Config.save()
+        return applied
+    }
+}

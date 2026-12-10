@@ -208,6 +208,14 @@ object Config {
         "items.bookTier", Category.ITEMS, false,
         "Enchanted book tier", "Shows the enchantment level of single-enchantment books as a number (Sharpness VI = 6)."
     )
+    val itemTiers = toggle(
+        "items.tiers", Category.ITEMS, false,
+        "Tier numbers", "Shows the tier of minions, runes, potions and Kuudra keys in the corner of the slot (Cobblestone Minion XI = 11)."
+    )
+    val abilityCooldowns = toggle(
+        "items.cooldowns", Category.ITEMS, false,
+        "Ability cooldowns", "Greys out an item while its ability is on cooldown, like vanilla ender pearls - in the hotbar and in every menu. The cooldown is read from the item's description and starts when you use the ability."
+    )
     val vanillaItemModels = toggle(
         "items.vanillaModels", Category.ITEMS, false,
         "Vanilla item textures", "Shows SkyBlock items the way they looked before Hypixel's resource pack: weapons and tools as normal Minecraft items, equipment and other heads with their old head texture (8,400+ items). Works everywhere (menus, hand, hotbar) and only changes what you see. Only on Hypixel."
@@ -217,7 +225,25 @@ object Config {
         "Unknown paper items", "Brand-new items that are not in KloronAddons' item list yet and are plain paper underneath. Pack texture = they keep the look from Hypixel's pack. Paper = they look like paper."
     ).apply { enabledWhen = { vanillaItemModels.value }; disabledHint = "Turn on \"Vanilla item textures\" first." }
 
-    // ---- Chest menus -----------------------------------------------------------------------
+    // ---- Inventory -------------------------------------------------------------------------
+    val itemOverview = toggle(
+        "inventory.overview", Category.INVENTORY, false,
+        "Item overview (Ctrl+O)", "Ctrl+O shows everything in your Ender Chest, backpacks, sacks and inventory in one window, added up per item, with search and sorting. It uses what you have already seen in those menus (open your sacks once so they are counted). Click an item to open the page that holds it."
+    )
+    val menuSearch = toggle(
+        "inventory.search", Category.INVENTORY, false,
+        "Search in every menu", "Ctrl+F in any chest menu or your inventory opens a small search bar above it. Matching items are highlighted, the rest is darkened. Esc closes the search."
+    )
+    val itemLock = toggle(
+        "inventory.lock", Category.INVENTORY, false,
+        "Item lock", "Hover an item and press the lock key (L - change it in Options > Controls > KloronAddons) to lock or unlock it. Locked items can't be dropped (Q or clicking outside the menu), sold to NPC shops or salvaged. Items with a SkyBlock ID stay locked wherever they go, other items lock their inventory slot."
+    )
+    val lockMoveInMenus = toggle(
+        "inventory.lockMove", Category.INVENTORY, true,
+        "Move locked items in chests & trades", "On = locked items can still be put into chests, backpacks or the trade menu, and stay locked there. Off = locked items can only be moved inside your own inventory."
+    ).apply { enabledWhen = { itemLock.value }; disabledHint = "Turn on \"Item lock\" first." }
+
+    // ---- Menus & HUD -----------------------------------------------------------------------
     val themedMenus = toggle(
         "menus.themed", Category.MENUS, false,
         "Themed chest menus", "Draws every chest menu (SkyBlock menu, bazaar, auction house, ...) in your KloronAddons theme instead of the grey chest texture. Clicking works exactly as before."
@@ -226,23 +252,69 @@ object Config {
         "menus.source", Category.MENUS, 0, listOf("Storage style", "Menu style"),
         "Use colours of", "Storage style = same theme, accent and opacity as the storage window. Menu style = same as this settings menu."
     ).apply { enabledWhen = { themedMenus.value }; disabledHint = "Turn on \"Themed chest menus\" first." }
+    val themedTooltips = toggle(
+        "hud.tooltips", Category.MENUS, false,
+        "Themed tooltips", "Draws item tooltips (the box with an item's description) in your menu theme with the accent colour as frame."
+    )
+    val themedScoreboard = toggle(
+        "hud.scoreboard", Category.MENUS, false,
+        "Themed scoreboard", "Draws the sidebar scoreboard on the right in your menu theme instead of the plain dark box."
+    )
+    val shortNumbers = choice(
+        "hud.shortNumbers", Category.MENUS, 0, listOf("Off", "Scoreboard", "Scoreboard + items"),
+        "Short numbers", "Writes big numbers short: 1,250,000 = 1.25M, 12,500 = 12.5k. Scoreboard = purse, bank and other lines on the right. Scoreboard + items = also in item descriptions."
+    )
 
     // ---- Tab & chat ------------------------------------------------------------------------
     val levelColors = toggle(
         "tab.levelColors", Category.TAB, false,
         "New SkyBlock level colours", "Hypixel's level colours end with dark red at 480. This adds a new colour every 40 levels after that (520, 560, ... 760+). Only you see these colours."
     )
+    val modUsers = toggle(
+        "tab.modUsers", Category.TAB, false,
+        "KloronAddons users", "Shows a small mark behind the names of players who also use KloronAddons. The list of players comes from the mod's GitHub page and is downloaded once per game start - nothing about you is sent. Off = nothing is downloaded. Want the mark yourself? Ask on GitHub to be added."
+    )
     val levelColorSet = choice(
         "tab.levelColorSet", Category.TAB, 0, cz.kloron.addons.ui.LevelColors.setNames,
         "Colour set", "Which colours the new levels use. The preview above shows every level with its colour name. The highest level is animated in every set."
     ).apply { enabledWhen = { levelColors.value }; disabledHint = "Turn on \"New SkyBlock level colours\" first." }
     val levelColorsChat = toggle(
-        "tab.levelColorsChat", Category.TAB, false,
-        "Also in chat", "Uses the new level colours for the [level] in front of names in chat too."
-    ).apply { enabledWhen = { levelColors.value }; disabledHint = "Turn on \"New SkyBlock level colours\" first." }
+        "tab.levelColorsChat", Category.CHAT, false,
+        "New level colours in chat", "Uses the new SkyBlock level colours (set in Tab List) for the [level] in front of names in chat too."
+    ).apply { enabledWhen = { levelColors.value }; disabledHint = "Turn on \"New SkyBlock level colours\" in Tab List first." }
+    val chatCompact = toggle(
+        "chat.compact", Category.CHAT, false,
+        "Compact chat", "When the same message arrives again within a minute, the old line is replaced and a counter is added: \"Your bazaar order was filled (x3)\"."
+    )
+    val chatTimestamps = toggle(
+        "chat.timestamps", Category.CHAT, false,
+        "Timestamps", "Writes the time in front of every chat message: [14:05]."
+    )
+    val chatHideSpam = toggle(
+        "chat.hideSpam", Category.CHAT, false,
+        "Hide server switch messages", "Hides \"Sending to server ...\", \"Warping...\", \"Request join for ...\" and similar lines you see every time you change islands."
+    )
+
+    // ---- Shortcuts -------------------------------------------------------------------------
+    val commandKeys = toggle(
+        "keys.commands", Category.SHORTCUTS, false,
+        "Command keys", "Keys for /storage, /pets, /wardrobe, /sacks and /equipment. They have no key until you pick one in Options > Controls > KloronAddons. One key press sends the command once, only on Hypixel."
+    )
+    val infoFind = info(
+        Category.SHORTCUTS, "Find an item",
+        "Type /ka find <name> (for example /ka find hyperion) to list the Ender Chest pages, backpacks and sacks that hold the item, from what you have seen in them. Click a result to open that page. /ka items opens the item overview."
+    )
+    val infoTheme = info(
+        Category.SHORTCUTS, "Share your theme",
+        "/ka theme export copies your look (General, Custom Theme and Storage Style settings) as a short code. Friends paste it with /ka theme import <code>, or just /ka theme import to use the code from the clipboard."
+    )
 
     /** Custom names of storage pages, keyed by page index (0-8 ender chest, 9+ backpacks). */
     val pageNames = mutableMapOf<Int, String>()
+
+    /** Locked items (SkyBlock item UUIDs) and locked player-inventory slots (0-8 hotbar, 9-35 inventory). */
+    val lockedItems = mutableSetOf<String>()
+    val lockedSlots = mutableSetOf<Int>()
 
     /** Page icons as saved item data (decoded when a world is loaded), keyed by page index. */
     val pageIcons = mutableMapOf<Int, com.google.gson.JsonElement>()
@@ -254,8 +326,11 @@ object Config {
         STORAGE("Storage", "▣"),
         STORAGE_STYLE("Storage Style", "✦"),
         ITEMS("Item Overlays", "◆"),
-        MENUS("Chest Menus", "☰"),
-        TAB("Tab & Chat", "☺"),
+        INVENTORY("Inventory", "▤"),
+        MENUS("Menus & HUD", "☰"),
+        TAB("Tab List", "☺"),
+        CHAT("Chat", "✉"),
+        SHORTCUTS("Shortcuts", "»"),
     }
 
     sealed class Option<T>(val key: String, val category: Category, val default: T, val name: String, val description: String) {
@@ -277,6 +352,8 @@ object Config {
         fun format(v: Int = value) = "$v$suffix"
     }
     class ColorOption(key: String, cat: Category, def: Int, name: String, desc: String, val presets: List<Int>) : Option<Int>(key, cat, def, name, desc)
+    /** A card with text only, no control (tips about keys and commands). */
+    class Info(key: String, cat: Category, name: String, desc: String) : Option<Unit>(key, cat, Unit, name, desc)
     class Choice(key: String, cat: Category, def: Int, val labels: List<String>, name: String, desc: String) : Option<Int>(key, cat, def, name, desc) {
         override fun set(v: Int) { value = Math.floorMod(v, labels.size) }
         val label get() = labels[value]
@@ -287,6 +364,7 @@ object Config {
         Slider(key, cat, def, min, max, name, desc, suffix).also(options::add)
     private fun color(key: String, cat: Category, def: Int, name: String, desc: String, presets: List<Int> = colorPresets) =
         ColorOption(key, cat, def, name, desc, presets).also(options::add)
+    private fun info(cat: Category, name: String, desc: String) = Info("info.${name.lowercase().replace(' ', '_')}", cat, name, desc).also(options::add)
     private fun choice(key: String, cat: Category, def: Int, labels: List<String>, name: String, desc: String) =
         Choice(key, cat, def, labels, name, desc).also(options::add)
 
@@ -305,6 +383,7 @@ object Config {
                         val i = option.labels.indexOfFirst { it.equals(el.asString, ignoreCase = true) }
                         if (i >= 0) option.set(i)
                     }
+                    is Info -> {}
                 }
             }
             root.getAsJsonObject("pageNames")?.entrySet()?.forEach { (k, v) ->
@@ -313,6 +392,8 @@ object Config {
             root.getAsJsonObject("pageIcons")?.entrySet()?.forEach { (k, v) ->
                 k.toIntOrNull()?.let { pageIcons[it] = v }
             }
+            root.getAsJsonArray("lockedItems")?.forEach { lockedItems += it.asString }
+            root.getAsJsonArray("lockedSlots")?.forEach { lockedSlots += it.asInt }
         } catch (e: Exception) {
             KloronAddons.LOGGER.error("Could not read config, using defaults", e)
         }
@@ -328,9 +409,12 @@ object Config {
                 is Slider -> root.addProperty(option.key, option.value)
                 is ColorOption -> root.addProperty(option.key, option.value.toLong() and 0xFFFFFFFFL)
                 is Choice -> root.addProperty(option.key, option.label)
+                is Info -> {}
             }
             root.add("pageNames", JsonObject().apply { pageNames.toSortedMap().forEach { (k, v) -> addProperty(k.toString(), v) } })
             root.add("pageIcons", JsonObject().apply { pageIcons.toSortedMap().forEach { (k, v) -> add(k.toString(), v) } })
+            root.add("lockedItems", com.google.gson.JsonArray().apply { lockedItems.sorted().forEach { add(it) } })
+            root.add("lockedSlots", com.google.gson.JsonArray().apply { lockedSlots.sorted().forEach { add(it) } })
             Files.createDirectories(file.parent)
             val tmp = file.resolveSibling("config.json.tmp")
             Files.writeString(tmp, gson.toJson(root))

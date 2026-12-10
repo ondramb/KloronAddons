@@ -1,6 +1,7 @@
 package cz.kloron.addons.mixin;
 
 import cz.kloron.addons.ui.LevelColors;
+import cz.kloron.addons.util.ModUsers;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
@@ -15,7 +16,7 @@ public abstract class PlayerTabOverlayMixin {
     @Inject(method = "getNameForDisplay", at = @At("RETURN"), cancellable = true)
     private void kloron$levelColors(PlayerInfo info, CallbackInfoReturnable<Component> cir) {
         Component original = cir.getReturnValue();
-        Component recolored = LevelColors.recolorTab(original);
+        Component recolored = ModUsers.decorate(LevelColors.recolorTab(original), info);
         if (recolored != original) cir.setReturnValue(recolored);
     }
 }

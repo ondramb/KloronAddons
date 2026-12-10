@@ -32,7 +32,7 @@ object StorageCache {
         private set
     private var lastSave = 0L
 
-    private fun keyFor(profile: String?): String {
+    fun keyFor(profile: String?): String {
         val uuid = Minecraft.getInstance().user.profileId.toString()
         return if (profile == null) uuid else "${uuid}_$profile"
     }
@@ -123,7 +123,7 @@ object StorageCache {
         }
     }
 
-    private fun registryOps() = Minecraft.getInstance().let { mc ->
+    fun registryOps() = Minecraft.getInstance().let { mc ->
         (mc.level?.registryAccess() ?: mc.connection?.registryAccess())?.createSerializationContext(NbtOps.INSTANCE)
     }
 }

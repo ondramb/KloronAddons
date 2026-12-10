@@ -54,7 +54,11 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
     private val textW get() = cardW - CONTROL_W - 24
 
     /** Width for an option's name and description: toggles are narrow, so their text may use more room. */
-    private fun textWidth(option: Config.Option<*>) = if (option is Config.Toggle) cardW - 60 else textW
+    private fun textWidth(option: Config.Option<*>) = when (option) {
+        is Config.Toggle -> cardW - 60
+        is Config.Info -> cardW - 24
+        else -> textW
+    }
 
     override fun init() {
         pw = (width - 40).coerceAtMost(520).coerceAtLeast(300)
@@ -237,6 +241,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
                     is Config.Slider -> drawSlider(g, option, ctrlX, ctrlCy, mouseX, mouseY)
                     is Config.ColorOption -> drawSwatches(g, option, ctrlX, ctrlCy, mouseX, mouseY)
                     is Config.Choice -> drawChoice(g, option, ctrlCy, mouseX, mouseY)
+                    is Config.Info -> g.fill(cardX + 2, y + 4, cardX + 4, y + rh - 4, Theme.accent)
                 }
                 if (!enabled) {
                     // grey the control out and explain why on hover (toggles are narrow, so only cover the switch)
@@ -550,6 +555,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
                         }
                     }
                     is Config.Choice -> {}
+                    is Config.Info -> {}
                 }
                 return true
             }

@@ -31,7 +31,8 @@ object ItemExtras {
     /** Whether any overlay should be drawn for a slot in the storage window ([inStorage]) or another menu. */
     fun active(inStorage: Boolean): Boolean {
         if (!inStorage && Config.itemScope.value != 1) return false
-        return Config.itemRarity.value || Config.itemPetLevel.value || Config.itemDungeonStars.value || Config.itemBookTier.value
+        return Config.itemRarity.value || Config.itemPetLevel.value || Config.itemDungeonStars.value ||
+            Config.itemBookTier.value || Config.itemTiers.value
     }
 
     /** Drawn before the item: the rarity background. */
@@ -87,7 +88,21 @@ object ItemExtras {
             val enchants = lore.take(8).mapNotNull { enchantRegex.matchEntire(it) }
             if (enchants.size == 1) roman(enchants[0].groupValues[1])?.let { label = it.toString(); labelColor = 0xFF55FFFF.toInt() }
         }
+        if (label == null && Config.itemTiers.value) tierOf(name)?.let { label = it.toString(); labelColor = 0xFF55FF55.toInt() }
         return Info(rarityOf(lore), label, labelColor)
+    }
+
+    private val minionRegex = Regex("^.+ Minion ([IVX]{1,5})$")
+    private val runeRegex = Regex("^◆ .+ Rune ([IVX]{1,4})$")
+    private val potionRegex = Regex("^.+ ([IVX]{1,5}) (?:Splash )?Potion$")
+    private val kuudraKeys = listOf("Kuudra Key", "Hot Kuudra Key", "Burning Kuudra Key", "Fiery Kuudra Key", "Infernal Kuudra Key")
+
+    /** Tier of minions, runes, potions and Kuudra keys, read from the item name. */
+    private fun tierOf(rawName: String): Int? {
+        val name = rawName.trim()
+        kuudraKeys.indexOf(name).takeIf { it >= 0 }?.let { return it + 1 }
+        for (r in listOf(minionRegex, runeRegex, potionRegex)) r.matchEntire(name)?.let { return roman(it.groupValues[1]) }
+        return null
     }
 
     /** Hypixel writes the rarity as an upper-case line near the end ("LEGENDARY SWORD"). */

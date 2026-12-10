@@ -1,5 +1,7 @@
 package cz.kloron.addons.mixin;
 
+import cz.kloron.addons.inventory.ItemLock;
+import cz.kloron.addons.inventory.MenuSearch;
 import cz.kloron.addons.storage.OverlayView;
 import cz.kloron.addons.storage.StorageOverlay;
 import cz.kloron.addons.ui.ChestTheme;
@@ -71,6 +73,7 @@ public abstract class AbstractContainerScreenMixin extends Screen {
     private void kloron$mouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         OverlayView view = kloron$view();
         if (view != null && view.mouseClicked((ContainerScreen) (Object) this, event)) cir.setReturnValue(true);
+        else if (view == null && MenuSearch.mouseClicked((AbstractContainerScreen<?>) (Object) this, event.x(), event.y())) cir.setReturnValue(true);
     }
 
     @Inject(method = "mouseDragged", at = @At("HEAD"), cancellable = true)
@@ -111,6 +114,14 @@ public abstract class AbstractContainerScreenMixin extends Screen {
     @Inject(method = "extractSlot", at = @At("TAIL"))
     private void kloron$slotFront(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
         ItemExtras.drawFront(graphics, slot.getItem(), slot.x, slot.y, false);
+        ItemLock.drawMark(graphics, slot.getItem(), ItemLock.invIndex(slot), slot.x, slot.y);
+        MenuSearch.drawSlot(graphics, this, slot.getItem(), slot.x, slot.y);
+    }
+
+    // extractContents: recipe-book screens (inventory, crafting table) skip extractRenderState of this class
+    @Inject(method = "extractContents", at = @At("TAIL"))
+    private void kloron$renderTail(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo ci) {
+        MenuSearch.drawBar(graphics, (AbstractContainerScreen<?>) (Object) this);
     }
 
     // ---- themed chest menus: readable labels on the themed background ----------------------

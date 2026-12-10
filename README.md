@@ -2,8 +2,9 @@
 
 A client-side **Fabric** mod for **Hypixel SkyBlock** on **Minecraft 26.3**.
 It gives your Ender Chest and backpacks one clean, searchable window and adds a set of
-purely visual extras: themes, item overlays, themed chest menus, new level colours and
-classic item textures.
+quality-of-life extras: an item overview of everything you own, search in every menu, item
+lock, item overlays and ability cooldowns, themes for menus, tooltips and the scoreboard,
+chat tweaks, new level colours and classic item textures.
 
 Everything except the storage window is **off by default**. Turn on what you like in the
 settings: `/ka` (or `/kloronaddons`).
@@ -42,6 +43,25 @@ Shown in the storage window only, or in every menu.
 - **Pet level** in the corner of pet items.
 - **Dungeon stars**: gold for normal stars, red for master stars.
 - **Enchanted book tier**: Sharpness VI shows as `6`.
+- **Tier numbers**: minions, runes, potions and Kuudra keys (Cobblestone Minion XI = `11`,
+  Burning Kuudra Key = `3`).
+- **Ability cooldowns**: an item is greyed out while its ability is on cooldown, like a vanilla
+  ender pearl, in the hotbar and every menu. The length comes from the item's description.
+
+### Inventory
+- **Item overview** (`Ctrl+O` or `/ka items`): everything in your Ender Chest, backpacks,
+  sacks and inventory in one grid, added up per item. Sort by amount or name, search, and
+  filter by where the items are. Hover an item to see where it is; click it to open that page.
+  It uses what you have already seen (open your sacks once so they are counted).
+- **Search in every menu**: `Ctrl+F` in any chest menu or your inventory opens a small search
+  bar above it. Matching items are outlined, everything else is darkened.
+- **Item lock**: hover an item and press `L` (change it in Options > Controls > KloronAddons).
+  Locked items get a small padlock and can't be dropped (`Q` or clicking outside the menu),
+  sold to NPC shops or salvaged. By default you can still move them into chests, backpacks
+  and the trade menu, and they stay locked there; this can be turned off. A blocked click is
+  simply not sent; the mod never moves items for you.
+- `/ka find <item>` lists the pages, backpacks and sacks that hold an item; click a result to
+  open it.
 
 ### Vanilla item textures
 SkyBlock items look the way they did before Hypixel's SkyBlock resource pack:
@@ -53,15 +73,35 @@ SkyBlock items look the way they did before Hypixel's SkyBlock resource pack:
 Works in menus, the hotbar and your hand. It only changes what you see: the resource pack
 stays loaded and nothing is sent to the server.
 
-### Themed chest menus
-Every chest menu (SkyBlock menu, bazaar, auction house, ...) is drawn in your theme instead of
-the grey chest texture. Clicking works exactly as before.
+### Menus & HUD
+- **Themed chest menus**: every chest menu (SkyBlock menu, bazaar, auction house, ...) is
+  drawn in your theme instead of the grey chest texture. Clicking works exactly as before.
+- **Themed tooltips** and a **themed scoreboard**.
+- **Short numbers**: `1,250,000` becomes `1.25M` on the scoreboard and, if you want, in item
+  descriptions.
+
+### Chat
+- **Compact chat**: a message that repeats within a minute replaces the old line with a
+  counter, `(x3)`.
+- **Timestamps** in front of messages.
+- **Hide server switch messages** ("Sending to server ...", "Warping...", ...).
+
+### Shortcuts
+- **Command keys** for `/storage`, `/pets`, `/wardrobe`, `/sacks` and `/equipment`. They have
+  no key until you set one in Options > Controls > KloronAddons. One press = one command.
+- **Share your theme**: `/ka theme export` copies a short code (only the look settings);
+  `/ka theme import <code>` (or without a code, from the clipboard) applies it.
 
 ### Level colours (tab list and chat)
 Hypixel's SkyBlock level colours stop at dark red (level 480). KloronAddons continues every
 40 levels (520, 560, ... 760+) with one of **8 colour sets**: Classic, Neon, Pastel, Inferno,
 Ocean, Royal, Metals and Galaxy. The highest tier is animated in every set. Shown in the tab
 list and, if you want, in chat. Only you see these colours.
+
+**KloronAddons users** (off by default): a small `✦` behind the names of players who also use
+the mod. The names come from [`users.json`](users.json) in this repository, downloaded once
+per game start, and only while the option is on. Nothing about you is sent. Want the mark
+yourself? Open an issue with your Minecraft name; ask the same way to be removed.
 
 ![Level colours](docs/images/level-colors.jpg)
 
@@ -83,6 +123,9 @@ list and, if you want, in chat. Only you see these colours.
 - Switching pages sends the same command you could type in chat, once per click,
   rate-limited to one every 350 ms.
 - It downloads nothing from any API and only shows what you have already seen yourself.
+  The one exception is the optional "KloronAddons users" list: a plain file from this GitHub
+  repository, downloaded only when you turn that option on.
+- Item lock only ever *stops* a click or drop from being sent; it never clicks for you.
 - Hypixel does not officially approve any mod. Using mods is always at your own risk.
 
 ## Building from source
@@ -93,6 +136,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.5.0**: item overview (`Ctrl+O`), search in every menu, item lock, tier numbers for minions / runes / potions / Kuudra keys, ability cooldowns, themed tooltips and scoreboard, short numbers, compact chat, timestamps, hiding server switch messages, command keys, `/ka find`, theme codes, KloronAddons users mark in the tab list. All new features are off by default. Settings reorganised into 10 categories.
 - **1.4.2**: with "Vanilla item textures" on, blaze slayer daggers change with their attunement again: Ashen = stone, Auric = gold, Spirit = iron, Crystal = diamond sword.
 - **1.4.1**: `Ctrl+F` in the storage window works even when another mod also uses `Ctrl+F` (`Cmd+F` on Mac). More colourful presets in the Custom Theme (navy, forest, purple, wine, brown; gold, sky, mint and pink text).
 - **1.4.0**: "Vanilla item textures" works without other mods: every known SkyBlock item gets its old look, including head textures.
