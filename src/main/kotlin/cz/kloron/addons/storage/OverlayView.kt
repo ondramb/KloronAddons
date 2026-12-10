@@ -589,7 +589,7 @@ class OverlayView {
             else s.keyPressed(event)
             return true
         }
-        if (event.hasControlDown() && event.key() == InputConstants.KEY_F) {
+        if (event.hasControlDownWithQuirk() && event.key() == InputConstants.KEY_F) {
             s.isFocused = true
             return true
         }

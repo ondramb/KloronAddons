@@ -594,7 +594,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
             if (search.keyPressed(event)) return true
         }
         // Ctrl+F jumps to the search field
-        if (event.hasControlDown() && event.key() == InputConstants.KEY_F) {
+        if (event.hasControlDownWithQuirk() && event.key() == InputConstants.KEY_F) {
             setFocused(search); search.isFocused = true; return true
         }
         return super.keyPressed(event)

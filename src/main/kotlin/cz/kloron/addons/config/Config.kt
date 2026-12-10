@@ -19,20 +19,20 @@ val colorPresets = listOf(
 
 /** Presets for the custom theme background: dark tints, plus two light ones. */
 private val backgroundPresets = listOf(
-    c(0xFF16161D), c(0xFF0B1020), c(0xFF0F1A14), c(0xFF1A1026),
-    c(0xFF221016), c(0xFF201A12), c(0xFFF4F4F7), c(0xFFF6F1E7),
+    c(0xFF16161D), c(0xFF1B2A4A), c(0xFF173A2B), c(0xFF2E1D4A), // graphite, navy, forest, purple
+    c(0xFF451A26), c(0xFF3D2B16), c(0xFFF4F4F7), c(0xFFF6F1E7), // wine, brown, light, paper
 )
 
 /** Presets for custom theme slots. */
 private val slotPresets = listOf(
-    c(0xFF0E0E13), c(0xFF070B16), c(0xFF09120D), c(0xFF120A1B),
-    c(0xFF180A0F), c(0xFF15110B), c(0xFFA9ABB7), c(0xFFB3A891),
+    c(0xFF0E0E13), c(0xFF101B33), c(0xFF0E2519), c(0xFF1E1233), // graphite, navy, forest, purple
+    c(0xFF2E0F18), c(0xFF2A1C0D), c(0xFFA9ABB7), c(0xFFB3A891), // wine, brown, grey, sand
 )
 
 /** Presets for custom theme text. */
 private val textPresets = listOf(
-    c(0xFFF1F1F4), c(0xFFFFFFFF), c(0xFFFBF3EA), c(0xFFE0F2FE),
-    c(0xFFEEF6F0), c(0xFFF5EEFF), c(0xFF18181B), c(0xFF2B2418),
+    c(0xFFF1F1F4), c(0xFFFFFFFF), c(0xFFFFE7A3), c(0xFFB8E1FF), // soft white, white, gold, sky
+    c(0xFFB9F5D0), c(0xFFF5C2E7), c(0xFF18181B), c(0xFF2B2418), // mint, pink, black, dark brown
 )
 
 /**

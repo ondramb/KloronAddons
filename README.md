@@ -93,6 +93,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.4.1**: `Ctrl+F` in the storage window works even when another mod also uses `Ctrl+F` (`Cmd+F` on Mac). More colourful presets in the Custom Theme (navy, forest, purple, wine, brown; gold, sky, mint and pink text).
 - **1.4.0**: "Vanilla item textures" works without other mods: every known SkyBlock item gets its old look, including head textures.
 - **1.3.1**: items that are plain paper underneath keep their resource pack texture.
 - **1.3.0**: "Vanilla item textures" option.
