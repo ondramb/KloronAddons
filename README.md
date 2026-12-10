@@ -103,7 +103,8 @@ Ocean, Royal, Metals and Galaxy. The highest tier is animated in every set. Show
 list and, if you want, in chat. Only you see these colours.
 
 **KloronAddons users** (off by default): a small KloronAddons icon behind the names of players who also use
-the mod. The list is downloaded once per game start, and only while the option is on.
+the mod. The list is downloaded when the game starts and again every 10 minutes, and only while
+the option is on. The icon is drawn as a picture, so server resource packs can't change it.
 Nothing about you is sent.
 
 **Show me to other users** (off by default): adds your Minecraft name to the public list so
@@ -149,6 +150,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.5.4**: The KloronAddons user icon in the tab list is now drawn as a picture instead of a text character, so it no longer turns into a Hypixel resource-pack icon in some lobbies. The user list is refreshed every 10 minutes, so new users show up without restarting the game.
 - **1.5.3**: "Show me to other users" now works (verified with the account's Mojang-certified chat key instead of Mojang's session server, which the list service can't reach). The tab-list mark is now the KloronAddons icon. New update check tells you in chat when a newer version is on GitHub.
 - **1.5.2**: "Show me to other users": join the KloronAddons user list from the settings (verified with Mojang, off by default, turn it off to be removed).
 - **1.5.1**: Fullbright option (new "World" category) with a toggle key.

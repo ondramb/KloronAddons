@@ -276,7 +276,7 @@ object Config {
     )
     val modUsers = toggle(
         "tab.modUsers", Category.TAB, false,
-        "KloronAddons users", "Shows a small mark behind the names of players who also use KloronAddons. The list is downloaded once per game start - nothing about you is sent. Off = nothing is downloaded."
+        "KloronAddons users", "Shows a small mark behind the names of players who also use KloronAddons. The list is downloaded when the game starts and every 10 minutes - nothing about you is sent. Off = nothing is downloaded."
     )
     val showMe = toggle(
         "tab.showMe", Category.TAB, false,

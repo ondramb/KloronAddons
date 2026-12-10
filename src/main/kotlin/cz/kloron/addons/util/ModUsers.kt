@@ -16,15 +16,25 @@ import java.security.Signature
 import java.time.Duration
 import java.util.Base64
 import java.util.concurrent.TimeUnit
-import net.minecraft.network.chat.FontDescription
+import net.minecraft.client.gui.Font
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
 import net.minecraft.resources.Identifier
+import java.util.Optional
 
 /**
  * "KloronAddons users" mark in the tab list.
  *
- * Seeing the mark (option "KloronAddons users"): the list of names is downloaded once per game
- * start from the mod's user-list service and the users.json file on GitHub. Nothing is sent.
+ * Seeing the mark (option "KloronAddons users"): the list of names is downloaded from the mod's
+ * user-list service and the users.json file on GitHub when the game starts and again every
+ * 10 minutes while the option is on. Nothing is sent.
+ *
+ * The icon is not a text character: [decorate] only appends a few tagged spaces, and the tab list
+ * mixin draws the icon texture over them ([drawMark]). A glyph could be swapped by a server
+ * resource pack (Hypixel maps its own icons to private-use characters) or lose its font when
+ * another mod rebuilds the name; a texture can't.
  *
  * Being on the list (option "Show me to other users", off by default): the player's name and UUID
  * are sent to the user-list service. To prove the account is really theirs, the request is signed
@@ -36,9 +46,13 @@ object ModUsers {
     private const val SERVICE = "https://kloronaddons-users.kloronaddons.workers.dev"
     private const val GITHUB_LIST = "https://raw.githubusercontent.com/ondramb/KloronAddons/main/users.json"
 
+    private const val RELOAD_MS = 10 * 60 * 1000L
+
     @Volatile
     private var names: Set<String> = emptySet()
-    private var requested = false
+    @Volatile
+    private var loading = false
+    private var loadedAt = 0L
 
     /** The "Show me" state we last tried to apply this game start (no retry loop on failures). */
     private var attempted: Boolean? = null
@@ -47,10 +61,12 @@ object ModUsers {
 
     private val client by lazy { HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build() }
 
-    /** The mod's icon as a text glyph (assets/kloronaddons/font/mark.json). */
-    private val mark: Component = Component.literal("\uE000").withStyle(
-        Style.EMPTY.withColor(0xFFFFFF).withFont(FontDescription.Resource(Identifier.fromNamespaceAndPath("kloronaddons", "mark")))
-    )
+    private val TEXTURE: Identifier = Identifier.fromNamespaceAndPath("kloronaddons", "textures/gui/user_mark.png")
+    private const val TAG = "kloronaddons:user_mark"
+    private const val SIZE = 8
+
+    /** Room for the icon: plain spaces (12 px), tagged so the renderer knows to draw the icon there. */
+    private val pad: Component = Component.literal("   ").withStyle(Style.EMPTY.withBold(false).withInsertion(TAG))
 
     // "[287] Name ...", "[MVP+] Name", or just "Name"
     private val nameRegex = Regex("^(?:\\[[^\\]]*] )*([A-Za-z0-9_]{3,16})(?![A-Za-z0-9_])")
@@ -65,8 +81,11 @@ object ModUsers {
     }
 
     private fun ensureLoaded() {
-        if (requested) return
-        requested = true
+        if (loading) return
+        val now = System.currentTimeMillis()
+        if (loadedAt != 0L && now - loadedAt < RELOAD_MS) return
+        loading = true
+        loadedAt = now
         Thread({
             val all = HashSet<String>()
             for (url in listOf("$SERVICE/users", GITHUB_LIST)) {
@@ -76,7 +95,8 @@ object ModUsers {
                     KloronAddons.LOGGER.warn("Could not load KloronAddons users from {}: {}", url, e.toString())
                 }
             }
-            names = all
+            if (all.isNotEmpty() || names.isEmpty()) names = all // keep the old list if both sources failed
+            loading = false
             KloronAddons.LOGGER.info("Loaded {} KloronAddons users", all.size)
         }, "KloronAddons-Users").apply { isDaemon = true }.start()
     }
@@ -89,7 +109,19 @@ object ModUsers {
         val self = Minecraft.getInstance().user.name.lowercase()
         val candidates = listOfNotNull(shown, info.profile.name.lowercase())
         if (candidates.none { it == self || it in names }) return name
-        return name.copy().append(Component.literal(" ")).append(mark)
+        return name.copy().append(pad)
+    }
+
+    /** Called by the tab list right after it drew [name] at [x], [y]: draws the icon over the tagged spaces. */
+    @JvmStatic
+    fun drawMark(graphics: GuiGraphicsExtractor, font: Font, name: Component, x: Int, y: Int) {
+        var tagged = false
+        name.visit(FormattedText.StyledContentConsumer<Unit> { style, _ ->
+            if (style.insertion == TAG) { tagged = true; Optional.of(Unit) } else Optional.empty()
+        }, Style.EMPTY)
+        if (!tagged) return
+        val right = x + font.width(name)
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, right - SIZE, y, 0f, 0f, SIZE, SIZE, 16, 16, 16, 16)
     }
 
     // ---- "Show me to other users" ------------------------------------------------------------
