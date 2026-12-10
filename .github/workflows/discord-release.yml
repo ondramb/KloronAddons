@@ -1,0 +1,54 @@
+name: Announce release on Discord
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post to #releases
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+          PING_ROLE: ${{ vars.DISCORD_PING_ROLE }}
+          NAME: ${{ github.event.release.name }}
+          TAG: ${{ github.event.release.tag_name }}
+          URL: ${{ github.event.release.html_url }}
+          BODY: ${{ github.event.release.body }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "DISCORD_RELEASES_WEBHOOK secret is not set, skipping."
+            exit 0
+          fi
+          if [ "$PRERELEASE" = "true" ]; then
+            echo "Pre-release, not announcing."
+            exit 0
+          fi
+          content=""
+          roles='[]'
+          if [ -n "$PING_ROLE" ]; then
+            content="<@&$PING_ROLE>"
+            roles="[\"$PING_ROLE\"]"
+          fi
+          payload=$(jq -n \
+            --arg content "$content" \
+            --argjson roles "$roles" \
+            --arg title "${NAME:-$TAG}" \
+            --arg url "$URL" \
+            --arg body "${BODY:0:3800}" \
+            '{
+              username: "KloronAddons",
+              content: $content,
+              allowed_mentions: {parse: [], roles: $roles},
+              embeds: [{
+                title: $title,
+                url: $url,
+                description: ($body + "\n\n**[Download](" + $url + ")**"),
+                color: 10181046
+              }]
+            }')
+          curl -sS --fail-with-body -H "Content-Type: application/json" -d "$payload" "$WEBHOOK"

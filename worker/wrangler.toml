@@ -1,0 +1,8 @@
+name = "kloronaddons-users"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# KV storage for the opt-in user list.
+[[kv_namespaces]]
+binding = "USERS"
+id = "30d9e7106c9e491e8b18bae0eeca2369"

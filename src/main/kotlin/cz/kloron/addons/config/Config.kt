@@ -272,7 +272,11 @@ object Config {
     )
     val modUsers = toggle(
         "tab.modUsers", Category.TAB, false,
-        "KloronAddons users", "Shows a small mark behind the names of players who also use KloronAddons. The list of players comes from the mod's GitHub page and is downloaded once per game start - nothing about you is sent. Off = nothing is downloaded. Want the mark yourself? Ask on GitHub to be added."
+        "KloronAddons users", "Shows a small mark behind the names of players who also use KloronAddons. The list is downloaded once per game start - nothing about you is sent. Off = nothing is downloaded."
+    )
+    val showMe = toggle(
+        "tab.showMe", Category.TAB, false,
+        "Show me to other users", "Adds your Minecraft name to the public KloronAddons user list, so other users see the mark behind your name. To prove the name is yours, the game confirms it with Mojang the same way as when you join a server - your login never leaves Minecraft's own connection to Mojang. Turn it off to be removed again."
     )
     val levelColorSet = choice(
         "tab.levelColorSet", Category.TAB, 0, cz.kloron.addons.ui.LevelColors.setNames,
@@ -324,6 +328,9 @@ object Config {
 
     /** Locked items (SkyBlock item UUIDs) and locked player-inventory slots (0-8 hotbar, 9-35 inventory). */
     val lockedItems = mutableSetOf<String>()
+
+    /** The name this installation put on the public user list ("Show me to other users"), if any. */
+    var listedAs: String? = null
     val lockedSlots = mutableSetOf<Int>()
 
     /** Page icons as saved item data (decoded when a world is loaded), keyed by page index. */
@@ -405,6 +412,7 @@ object Config {
             }
             root.getAsJsonArray("lockedItems")?.forEach { lockedItems += it.asString }
             root.getAsJsonArray("lockedSlots")?.forEach { lockedSlots += it.asInt }
+            listedAs = root.get("listedAs")?.takeIf { it.isJsonPrimitive }?.asString
         } catch (e: Exception) {
             KloronAddons.LOGGER.error("Could not read config, using defaults", e)
         }
@@ -426,6 +434,7 @@ object Config {
             root.add("pageIcons", JsonObject().apply { pageIcons.toSortedMap().forEach { (k, v) -> add(k.toString(), v) } })
             root.add("lockedItems", com.google.gson.JsonArray().apply { lockedItems.sorted().forEach { add(it) } })
             root.add("lockedSlots", com.google.gson.JsonArray().apply { lockedSlots.sorted().forEach { add(it) } })
+            listedAs?.let { root.addProperty("listedAs", it) }
             Files.createDirectories(file.parent)
             val tmp = file.resolveSibling("config.json.tmp")
             Files.writeString(tmp, gson.toJson(root))

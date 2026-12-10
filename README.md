@@ -103,9 +103,15 @@ Ocean, Royal, Metals and Galaxy. The highest tier is animated in every set. Show
 list and, if you want, in chat. Only you see these colours.
 
 **KloronAddons users** (off by default): a small `✦` behind the names of players who also use
-the mod. The names come from [`users.json`](users.json) in this repository, downloaded once
-per game start, and only while the option is on. Nothing about you is sent. Want the mark
-yourself? Open an issue with your Minecraft name; ask the same way to be removed.
+the mod. The list is downloaded once per game start, and only while the option is on.
+Nothing about you is sent.
+
+**Show me to other users** (off by default): adds your Minecraft name to the public list so
+other users see the mark behind your name. To prove the name is yours, the game tells
+Mojang's session server it joins a server id made for this - the same call it makes when you
+join any server - and the list service asks Mojang to confirm it. Your login token only goes
+to Mojang, never to the list service. Turn the option off and you are removed again.
+The list service is a small Cloudflare Worker; its code is in [`worker/`](worker).
 
 ![Level colours](docs/images/level-colors.jpg)
 
@@ -127,8 +133,8 @@ yourself? Open an issue with your Minecraft name; ask the same way to be removed
 - Switching pages sends the same command you could type in chat, once per click,
   rate-limited to one every 350 ms.
 - It downloads nothing from any API and only shows what you have already seen yourself.
-  The one exception is the optional "KloronAddons users" list: a plain file from this GitHub
-  repository, downloaded only when you turn that option on.
+  The one exception is the optional "KloronAddons users" list: it is downloaded only when you
+  turn that option on, and your name is sent only if you turn on "Show me to other users".
 - Item lock only ever *stops* a click or drop from being sent; it never clicks for you.
 - Hypixel does not officially approve any mod. Using mods is always at your own risk.
 
@@ -140,6 +146,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.5.2**: "Show me to other users": join the KloronAddons user list from the settings (verified with Mojang, off by default, turn it off to be removed).
 - **1.5.1**: Fullbright option (new "World" category) with a toggle key.
 - **1.5.0**: item overview (`Ctrl+O`), search in every menu, item lock, tier numbers for minions / runes / potions / Kuudra keys, ability cooldowns, themed tooltips and scoreboard, short numbers, compact chat, timestamps, hiding server switch messages, command keys, `/ka find`, theme codes, KloronAddons users mark in the tab list. All new features are off by default. Settings reorganised into 10 categories.
 - **1.4.2**: with "Vanilla item textures" on, blaze slayer daggers change with their attunement again: Ashen = stone, Auric = gold, Spirit = iron, Crystal = diamond sword.
