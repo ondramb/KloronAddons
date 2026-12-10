@@ -75,15 +75,32 @@ object VanillaItems {
         return cache.getOrPut(stack) { build(stack) }
     }
 
+    /** Blaze slayer daggers: the old look changed with the attunement (Ashen, Auric, Spirit, Crystal). */
+    private val attunedDaggers = setOf(
+        "FIREDUST_DAGGER", "BURSTFIRE_DAGGER", "HEARTFIRE_DAGGER", // Ashen / Auric
+        "MAWDUST_DAGGER", "BURSTMAW_DAGGER", "HEARTMAW_DAGGER",    // Spirit / Crystal
+    )
+
+    /** Sword for `td_attune_mode`: 0 Ashen = stone, 1 Auric = gold, 2 Spirit = iron, 3 Crystal = diamond. */
+    private fun attunedSword(mode: Int): Item? = when (mode) {
+        0 -> Items.STONE_SWORD
+        1 -> Items.GOLDEN_SWORD
+        2 -> Items.IRON_SWORD
+        3 -> Items.DIAMOND_SWORD
+        else -> null
+    }
+
     private fun build(stack: ItemStack): ItemStack {
-        val id = stack.get(DataComponents.CUSTOM_DATA)?.copyTag()?.getStringOr("id", "") ?: ""
+        val tag = stack.get(DataComponents.CUSTOM_DATA)?.copyTag()
+        val id = tag?.getStringOr("id", "") ?: ""
         val look = if (id.isEmpty()) null else looks[id]
         if (look == null) {
             // not in the list: items that only exist in the pack are plain paper underneath, keep their pack look
             if (stack.`is`(Items.PAPER) && Config.vanillaPaperItems.value == 0) return stack
             return stack.copy().also(::useOwnModel)
         }
-        val shown = if (stack.`is`(look.item)) stack.copy() else stack.transmuteCopy(look.item)
+        val item = (if (id in attunedDaggers) attunedSword(tag!!.getIntOr("td_attune_mode", -1)) else null) ?: look.item
+        val shown = if (stack.`is`(item)) stack.copy() else stack.transmuteCopy(item)
         useOwnModel(shown)
         look.profile?.let { shown.set(DataComponents.PROFILE, it) }
         return shown
