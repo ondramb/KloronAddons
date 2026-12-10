@@ -295,6 +295,16 @@ object Config {
         "Hide server switch messages", "Hides \"Sending to server ...\", \"Warping...\", \"Request join for ...\" and similar lines you see every time you change islands."
     )
 
+    // ---- World -----------------------------------------------------------------------------
+    val fullbright = toggle(
+        "world.fullbright", Category.WORLD, false,
+        "Fullbright", "Makes caves, the night and dark rooms bright, like a very high brightness (gamma). Your normal Brightness setting in Options stays as it is. Toggle it quickly with a key: Options > Controls > KloronAddons."
+    )
+    val fullbrightStrength = slider(
+        "world.fullbrightStrength", Category.WORLD, 1000, 100, 1500,
+        "Fullbright strength", "How bright it gets. 100% = vanilla \"Bright\", 1000% = everything is lit.", "%"
+    ).apply { enabledWhen = { fullbright.value }; disabledHint = "Turn on \"Fullbright\" first." }
+
     // ---- Shortcuts -------------------------------------------------------------------------
     val commandKeys = toggle(
         "keys.commands", Category.SHORTCUTS, false,
@@ -330,6 +340,7 @@ object Config {
         MENUS("Menus & HUD", "☰"),
         TAB("Tab List", "☺"),
         CHAT("Chat", "✉"),
+        WORLD("World", "☀"),
         SHORTCUTS("Shortcuts", "»"),
     }
 

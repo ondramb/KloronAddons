@@ -3,7 +3,7 @@
   "id": "kloronaddons",
   "version": "${version}",
   "name": "KloronAddons",
-  "description": "Client-side quality-of-life mod for Hypixel SkyBlock: a searchable storage window for your Ender Chest and backpacks, an item overview of everything you own, search in every menu, item lock, item overlays and ability cooldowns, themes for menus, tooltips and the scoreboard, chat tweaks, new level colours and classic item textures.",
+  "description": "Client-side quality-of-life mod for Hypixel SkyBlock: a searchable storage window for your Ender Chest and backpacks, an item overview of everything you own, search in every menu, item lock, item overlays and ability cooldowns, themes for menus, tooltips and the scoreboard, chat tweaks, fullbright, new level colours and classic item textures.",
   "contact": { "homepage": "https://github.com/ondramb/KloronAddons", "sources": "https://github.com/ondramb/KloronAddons", "issues": "https://github.com/ondramb/KloronAddons/issues" },
   "authors": ["Kloron"],
   "license": "CC0-1.0",

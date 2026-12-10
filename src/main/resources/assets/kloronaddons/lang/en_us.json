@@ -5,5 +5,6 @@
   "key.kloronaddons.pets": "Open /pets",
   "key.kloronaddons.wardrobe": "Open /wardrobe",
   "key.kloronaddons.sacks": "Open /sacks",
-  "key.kloronaddons.equipment": "Open /equipment"
+  "key.kloronaddons.equipment": "Open /equipment",
+  "key.kloronaddons.fullbright": "Toggle fullbright"
 }

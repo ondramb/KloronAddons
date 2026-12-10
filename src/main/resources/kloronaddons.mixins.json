@@ -12,6 +12,7 @@
     "HudMixin",
     "ItemModelResolverMixin",
     "KeyboardHandlerMixin",
+    "LightmapRenderStateExtractorMixin",
     "MultiPlayerGameModeMixin",
     "PlayerTabOverlayMixin",
     "TooltipRenderUtilMixin"

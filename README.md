@@ -86,6 +86,10 @@ stays loaded and nothing is sent to the server.
 - **Timestamps** in front of messages.
 - **Hide server switch messages** ("Sending to server ...", "Warping...", ...).
 
+### World
+- **Fullbright**: caves and the night are fully lit, with adjustable strength. Your own
+  Brightness setting is not changed. A key to toggle it can be set in Options > Controls.
+
 ### Shortcuts
 - **Command keys** for `/storage`, `/pets`, `/wardrobe`, `/sacks` and `/equipment`. They have
   no key until you set one in Options > Controls > KloronAddons. One press = one command.
@@ -136,6 +140,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.5.1**: Fullbright option (new "World" category) with a toggle key.
 - **1.5.0**: item overview (`Ctrl+O`), search in every menu, item lock, tier numbers for minions / runes / potions / Kuudra keys, ability cooldowns, themed tooltips and scoreboard, short numbers, compact chat, timestamps, hiding server switch messages, command keys, `/ka find`, theme codes, KloronAddons users mark in the tab list. All new features are off by default. Settings reorganised into 10 categories.
 - **1.4.2**: with "Vanilla item textures" on, blaze slayer daggers change with their attunement again: Ashen = stone, Auric = gold, Spirit = iron, Crystal = diamond sword.
 - **1.4.1**: `Ctrl+F` in the storage window works even when another mod also uses `Ctrl+F` (`Cmd+F` on Mac). More colourful presets in the Custom Theme (navy, forest, purple, wine, brown; gold, sky, mint and pink text).

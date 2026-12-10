@@ -26,6 +26,11 @@ object Keys {
     fun overviewMatches(event: net.minecraft.client.input.KeyEvent) =
         Config.itemOverview.value && event.hasControlDownWithQuirk() && event.key() == InputConstants.KEY_O
 
+    /** Toggles fullbright. No key until the player picks one. */
+    val fullbright: KeyMapping = KeyMappingHelper.registerKeyMapping(
+        KeyMapping("key.kloronaddons.fullbright", InputConstants.UNKNOWN.value, category)
+    )
+
     private val commands = listOf("storage", "pets", "wardrobe", "sacks", "equipment").map { cmd ->
         cmd to KeyMappingHelper.registerKeyMapping(
             KeyMapping("key.kloronaddons.$cmd", InputConstants.UNKNOWN.value, category)
@@ -38,6 +43,12 @@ object Keys {
 
     fun tick(mc: Minecraft) {
         while (lock.consumeClick()) {}
+        while (fullbright.consumeClick()) {
+            if (mc.gui.screen() != null) continue
+            Config.fullbright.set(!Config.fullbright.value)
+            Config.save()
+            Msg.actionBar(if (Config.fullbright.value) "Fullbright on" else "Fullbright off", net.minecraft.ChatFormatting.YELLOW)
+        }
         for ((cmd, key) in commands) {
             while (key.consumeClick()) {
                 if (!Config.commandKeys.value || mc.gui.screen() != null || !Hypixel.onHypixel) continue
