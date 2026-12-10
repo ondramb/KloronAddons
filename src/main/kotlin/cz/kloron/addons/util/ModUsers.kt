@@ -12,8 +12,13 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
-import java.security.MessageDigest
+import java.security.Signature
 import java.time.Duration
+import java.util.Base64
+import java.util.concurrent.TimeUnit
+import net.minecraft.network.chat.FontDescription
+import net.minecraft.network.chat.Style
+import net.minecraft.resources.Identifier
 
 /**
  * "KloronAddons users" mark in the tab list.
@@ -21,11 +26,11 @@ import java.time.Duration
  * Seeing the mark (option "KloronAddons users"): the list of names is downloaded once per game
  * start from the mod's user-list service and the users.json file on GitHub. Nothing is sent.
  *
- * Being on the list (option "Show me to other users", off by default): the player's name is sent
- * to the user-list service. To prove the name is really theirs, the game first tells Mojang's
- * session server it "joins" a server id made for this purpose - the same call it makes when you
- * join any server. The service then asks Mojang to confirm it. The login token only ever goes to
- * Mojang. Turning the option off removes the name again.
+ * Being on the list (option "Show me to other users", off by default): the player's name and UUID
+ * are sent to the user-list service. To prove the account is really theirs, the request is signed
+ * with the account's chat-signing key - the key pair Mojang hands every account and certifies
+ * together with its UUID. The service checks Mojang's certificate and the signature. The private
+ * key and the login token never leave the game. Turning the option off removes the name again.
  */
 object ModUsers {
     private const val SERVICE = "https://kloronaddons-users.kloronaddons.workers.dev"
@@ -41,6 +46,11 @@ object ModUsers {
     private var busy = false
 
     private val client by lazy { HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build() }
+
+    /** The mod's icon as a text glyph (assets/kloronaddons/font/mark.json). */
+    private val mark: Component = Component.literal("\uE000").withStyle(
+        Style.EMPTY.withColor(0xFFFFFF).withFont(FontDescription.Resource(Identifier.fromNamespaceAndPath("kloronaddons", "mark")))
+    )
 
     // "[287] Name ...", "[MVP+] Name", or just "Name"
     private val nameRegex = Regex("^(?:\\[[^\\]]*] )*([A-Za-z0-9_]{3,16})(?![A-Za-z0-9_])")
@@ -79,7 +89,7 @@ object ModUsers {
         val self = Minecraft.getInstance().user.name.lowercase()
         val candidates = listOfNotNull(shown, info.profile.name.lowercase())
         if (candidates.none { it == self || it in names }) return name
-        return name.copy().append(Component.literal(" ✦").withColor(Config.menuAccent.value and 0xFFFFFF))
+        return name.copy().append(Component.literal(" ")).append(mark)
     }
 
     // ---- "Show me to other users" ------------------------------------------------------------
@@ -101,19 +111,29 @@ object ModUsers {
         }
     }
 
-    private fun sha1Hex(text: String) =
-        MessageDigest.getInstance("SHA-1").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
-
     private fun send(action: String, mc: Minecraft) {
         val user = mc.user
         val name = user.name
         busy = true
         Thread({
             val result = try {
-                val serverId = sha1Hex("kloronaddons:$action:${name.lowercase()}:${System.currentTimeMillis() / 60000}")
-                // the same call the game makes when joining a server; only Mojang receives the token
-                mc.services().sessionService().joinServer(user.profileId, user.accessToken, serverId)
-                val body = JsonObject().apply { addProperty("name", name); addProperty("serverId", serverId) }.toString()
+                val keyPair = mc.profileKeyPairManager.prepareKeyPair().get(20, TimeUnit.SECONDS)
+                    .orElseThrow { IllegalStateException("no chat signing key for this account") }
+                val data = keyPair.publicKey().data()
+                val uuid = user.profileId.toString().replace("-", "")
+                val text = "kloronaddons:$action:$uuid:${name.lowercase()}:${System.currentTimeMillis() / 60000}"
+                val signature = Signature.getInstance("SHA256withRSA").run {
+                    initSign(keyPair.privateKey()); update(text.toByteArray()); sign()
+                }
+                val b64 = Base64.getEncoder()
+                val body = JsonObject().apply {
+                    addProperty("name", name)
+                    addProperty("uuid", uuid)
+                    addProperty("expiresAt", data.expiresAt().toEpochMilli())
+                    addProperty("publicKey", b64.encodeToString(data.key().encoded))
+                    addProperty("keySignature", b64.encodeToString(data.keySignature()))
+                    addProperty("signature", b64.encodeToString(signature))
+                }.toString()
                 val request = HttpRequest.newBuilder(URI.create("$SERVICE/$action")).timeout(Duration.ofSeconds(15))
                     .header("User-Agent", "KloronAddons/${KloronAddons.VERSION}")
                     .header("Content-Type", "application/json")

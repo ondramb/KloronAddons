@@ -1,11 +1,14 @@
 # KloronAddons user list (Cloudflare Worker)
 
 - `GET /users` - the public list, `{"users": [...]}`
-- `POST /register` / `POST /remove` - `{"name": "...", "serverId": "..."}`
+- `POST /register` / `POST /remove` - `{name, uuid, expiresAt, publicKey, keySignature, signature}`
 
 The mod only calls `/register` or `/remove` when the player turns "Show me to other users" on or
-off. `serverId` is `sha1("kloronaddons:<action>:<name lower-case>:<unix minute>")`. Before the
-call, the game "joins" that server id at Mojang's session server with the player's own session;
-the worker then checks it with Mojang's `hasJoined` endpoint. Tokens never reach the worker.
+off. Ownership is proven with the account's chat-signing key: `publicKey` + `expiresAt` +
+`keySignature` is the player certificate Mojang issued for that UUID, and `signature` is the
+player's SHA256withRSA signature of `kloronaddons:<action>:<uuid>:<name lower-case>:<unix minute>`.
+The worker checks Mojang's signature with Mojang's published player-certificate keys, then the
+player's signature, then that the UUID's current name matches (Mojang's APIs block Cloudflare,
+so the name comes from public mirrors: playerdb.co, minetools.eu). No login token is involved.
 
 Deploy: `npx wrangler deploy` (KV binding `USERS`).

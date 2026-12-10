@@ -88,6 +88,7 @@ object KloronAddons : ClientModInitializer {
             StorageOverlay.tick(mc)
             Keys.tick(mc)
             cz.kloron.addons.util.ModUsers.tick(mc)
+            cz.kloron.addons.util.UpdateCheck.tick(mc)
             if (Config.itemOverview.value) SackCache.tick(mc)
         }
 

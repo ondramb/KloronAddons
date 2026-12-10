@@ -81,6 +81,10 @@ object Config {
         "general.animations", Category.GENERAL, true,
         "Animations", "Smooth hover fades, switches and scrolling."
     )
+    val updateCheck = toggle(
+        "general.updateCheck", Category.GENERAL, true,
+        "Update check", "Once per game start, after you join a world, checks GitHub for a newer KloronAddons version and tells you in chat. Only the public release list is downloaded - nothing about you is sent."
+    )
 
     // ---- Custom theme ----------------------------------------------------------------------
     val customBackground = color(
@@ -276,7 +280,7 @@ object Config {
     )
     val showMe = toggle(
         "tab.showMe", Category.TAB, false,
-        "Show me to other users", "Adds your Minecraft name to the public KloronAddons user list, so other users see the mark behind your name. To prove the name is yours, the game confirms it with Mojang the same way as when you join a server - your login never leaves Minecraft's own connection to Mojang. Turn it off to be removed again."
+        "Show me to other users", "Adds your Minecraft name to the public KloronAddons user list, so other users see the mark behind your name. To prove the account is yours, the request is signed with your account's chat-signing key, which Mojang certifies - your login and private key never leave the game. Turn it off to be removed again."
     )
     val levelColorSet = choice(
         "tab.levelColorSet", Category.TAB, 0, cz.kloron.addons.ui.LevelColors.setNames,

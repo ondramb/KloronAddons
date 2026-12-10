@@ -1,18 +1,29 @@
 /**
  * KloronAddons users list (opt-in).
  *
- * GET  /users     -> {"users": ["Name", ...]}           (public, cached for 5 minutes)
- * POST /register  {"name": "...", "serverId": "..."}    -> adds the player
- * POST /remove    {"name": "...", "serverId": "..."}    -> removes the player
+ * GET  /users     -> {"users": ["Name", ...]}   (public, cached for 5 minutes)
+ * POST /register  -> adds the player
+ * POST /remove    -> removes the player
  *
- * Ownership check: before calling us, the mod calls Mojang's join endpoint with the player's own
- * session (the same call the game makes when joining any server) for a serverId that is
- * sha1("kloronaddons:<action>:<name lower-case>:<unix minute>"). We then ask Mojang's
- * hasJoined endpoint whether that player really did so. The player's token never reaches us.
+ * POST body: {name, uuid, expiresAt, publicKey, keySignature, signature}
+ *
+ * Ownership check, without any login token: every Minecraft account gets a chat-signing key pair
+ * from Mojang, and Mojang signs the public half together with the player's UUID ("player
+ * certificate"). The mod sends that public key with Mojang's signature, plus a signature of
+ * "kloronaddons:<action>:<uuid>:<name lower-case>:<unix minute>" made with the private key.
+ * We check Mojang's signature with Mojang's published keys, then the player's signature, then
+ * that the name belongs to that UUID. (Mojang's own APIs block Cloudflare, so the name lookup
+ * uses public mirrors of Mojang's profile data.)
  */
 const NAME = /^[A-Za-z0-9_]{3,16}$/;
-const HEX = /^[0-9a-f]{40}$/;
+const UUID = /^[0-9a-f]{32}$/;
 const WINDOW_MINUTES = 5;
+
+// https://api.minecraftservices.com/publickeys -> playerCertificateKeys
+const MOJANG_CERT_KEYS = [
+  "MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAylB4B6m5lz7jwrcFz6Fd/fnfUhcvlxsTSn5kIK/2aGG1C3kMy4VjhwlxF6BFUSnfxhNswPjh3ZitkBxEAFY25uzkJFRwHwVA9mdwjashXILtR6OqdLXXFVyUPIURLOSWqGNBtb08EN5fMnG8iFLgEJIBMxs9BvF3s3/FhuHyPKiVTZmXY0WY4ZyYqvoKR+XjaTRPPvBsDa4WI2u1zxXMeHlodT3lnCzVvyOYBLXL6CJgByuOxccJ8hnXfF9yY4F0aeL080Jz/3+EBNG8RO4ByhtBf4Ny8NQ6stWsjfeUIvH7bU/4zCYcYOq4WrInXHqS8qruDmIl7P5XXGcabuzQstPf/h2CRAUpP/PlHXcMlvewjmGU6MfDK+lifScNYwjPxRo4nKTGFZf/0aqHCh/EAsQyLKrOIYRE0lDG3bzBh8ogIMLAugsAfBb6M3mqCqKaTMAf/VAjh5FFJnjS+7bE+bZEV0qwax1CEoPPJL1fIQjOS8zj086gjpGRCtSy9+bTPTfTR/SJ+VUB5G2IeCItkNHpJX2ygojFZ9n5Fnj7R9ZnOM+L8nyIjPu3aePvtcrXlyLhH/hvOfIOjPxOlqW+O5QwSFP4OEcyLAUgDdUgyW36Z5mB285uKW/ighzZsOTevVUG2QwDItObIV6i8RCxFbN2oDHyPaO5j1tTaBNyVt8CAwEAAQ==",
+  "MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAt4t9NPuu7cktclnaH7eZj0omkLcJHeLz5MKsyJEntHZ0INtuBjSSul3Pp3pBeJN8k3ADdcdBLUN90bcAi7WsQqTx3Ft363q3W7TbM8j2iTEdp/0uVspoRt/DP1tkaWFs/w2WwUv9jbVoBUzfUc4pSTIxRwdjmqjZQfvjwKNDbOx3IhP2H0WXodbISejPi1wBZqNW4m1rnZAXp/EpUguxA8mobCa4vUCBkyFDyXdl69/wUSJHyCPmgcMJ364OlAhIqtwVPShBZObvrK/f0BYk6ShJD3N7TFDatSYsIIdcTKRknaIm91s+EsMrdB9U4Yw+ZJ/pyCB4S3vk8zfDCnb0DWIxYH3/EMzaxl77djmTmMzi/JDITup5z3jfWtRZmrAhU2/+W5IO5hEpo3/bCS9PXIY5xb41Lmp2ZO8dXKtyD66Chchy0W129n8vPl2GIruOdrxsjZAHnneyAb9jm0uaGaphwnEnuecX/qgHY6ZMtayvLLsPst8PO6R1vufMy8WqjK+j7LnC1krL7CPDg0NEhyQTmw5l+NCNjSlvB1juM9V4PARg0bYCOkGXm7ydRCjSSH8CJXZpwnd5cBB5WKAX3KPzutRgMi/LFwNSMZzFuUyXaYOZPpD259yqph1LmGqegEdDriACVU+dVEONFMm8eIuBofe7ljmsAFKW9BINwK0CAwEAAQ=="
+];
 
 function json(status, data, extra = {}) {
   return new Response(JSON.stringify(data), {
@@ -21,27 +32,67 @@ function json(status, data, extra = {}) {
   });
 }
 
-async function sha1Hex(text) {
-  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+function uuidBytes(hex) {
+  return Uint8Array.from(hex.match(/../g).map((h) => parseInt(h, 16)));
 }
 
-/** The serverId must be one the mod could have made in the last few minutes for this action and name. */
-async function serverIdValid(action, name, serverId) {
-  const minute = Math.floor(Date.now() / 60000);
-  for (let m = minute - WINDOW_MINUTES; m <= minute + 1; m++) {
-    if ((await sha1Hex(`kloronaddons:${action}:${name.toLowerCase()}:${m}`)) === serverId) return true;
+/** uuid (16 bytes) + expiresAt (8 bytes, big endian ms) + public key (X.509 DER), as the game signs it. */
+function certificatePayload(uuid, expiresAt, publicKey) {
+  const out = new Uint8Array(24 + publicKey.length);
+  out.set(uuidBytes(uuid), 0);
+  new DataView(out.buffer).setBigInt64(16, BigInt(expiresAt));
+  out.set(publicKey, 24);
+  return out;
+}
+
+async function verify(spki, hash, signature, data) {
+  const key = await crypto.subtle.importKey("spki", spki, { name: "RSASSA-PKCS1-v1_5", hash }, false, ["verify"]);
+  return crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, signature, data);
+}
+
+async function mojangSigned(uuid, expiresAt, publicKey, keySignature) {
+  const payload = certificatePayload(uuid, expiresAt, publicKey);
+  for (const k of MOJANG_CERT_KEYS) {
+    try {
+      if (await verify(b64(k), "SHA-1", keySignature, payload)) return true;
+    } catch {}
   }
   return false;
 }
 
-/** Asks Mojang whether this player joined with this serverId. Returns the canonical name or null. */
-async function mojangName(name, serverId) {
-  const url = `https://sessionserver.mojang.com/session/minecraft/hasJoined?username=${encodeURIComponent(name)}&serverId=${serverId}`;
-  const res = await fetch(url);
-  if (res.status !== 200) return null;
-  const profile = await res.json();
-  return profile && typeof profile.name === "string" && profile.name.toLowerCase() === name.toLowerCase() ? profile.name : null;
+async function playerSigned(action, uuid, name, publicKey, signature) {
+  const minute = Math.floor(Date.now() / 60000);
+  for (let m = minute - WINDOW_MINUTES; m <= minute + 1; m++) {
+    const text = new TextEncoder().encode(`kloronaddons:${action}:${uuid}:${name.toLowerCase()}:${m}`);
+    try {
+      if (await verify(publicKey, "SHA-256", signature, text)) return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/** Current name of this UUID, from public mirrors of Mojang's profile data. */
+async function currentName(uuid) {
+  try {
+    const r = await fetch(`https://playerdb.co/api/player/minecraft/${uuid}`, { headers: { "User-Agent": "KloronAddons-UserList/1.0" } });
+    if (r.ok) {
+      const d = await r.json();
+      const n = d?.data?.player?.username;
+      if (typeof n === "string") return n;
+    }
+  } catch {}
+  try {
+    const r = await fetch(`https://api.minetools.eu/uuid/${uuid}`, { headers: { "User-Agent": "KloronAddons-UserList/1.0" } });
+    if (r.ok) {
+      const d = await r.json();
+      if (typeof d?.name === "string") return d.name;
+    }
+  } catch {}
+  return null;
 }
 
 async function rebuild(env, changedLower, canonical) {
@@ -83,15 +134,27 @@ export default {
         return json(400, { error: "bad request" });
       }
       const name = String(body?.name ?? "");
-      const serverId = String(body?.serverId ?? "");
-      if (!NAME.test(name) || !HEX.test(serverId)) return json(400, { error: "bad request" });
-      if (!(await serverIdValid(action, name, serverId))) return json(403, { error: "expired" });
-      const canonical = await mojangName(name, serverId);
-      if (!canonical) return json(403, { error: "not verified" });
+      const uuid = String(body?.uuid ?? "").replace(/-/g, "").toLowerCase();
+      const expiresAt = Number(body?.expiresAt);
+      let publicKey, keySignature, signature;
+      try {
+        publicKey = b64(String(body.publicKey));
+        keySignature = b64(String(body.keySignature));
+        signature = b64(String(body.signature));
+      } catch {
+        return json(400, { error: "bad request" });
+      }
+      if (!NAME.test(name) || !UUID.test(uuid) || !Number.isSafeInteger(expiresAt)) return json(400, { error: "bad request" });
+      if (expiresAt < Date.now()) return json(403, { error: "key expired" });
+      if (!(await mojangSigned(uuid, expiresAt, publicKey, keySignature))) return json(403, { error: "key not signed by Mojang" });
+      if (!(await playerSigned(action, uuid, name, publicKey, signature))) return json(403, { error: "bad signature" });
+      const canonical = await currentName(uuid);
+      if (!canonical) return json(503, { error: "name lookup unavailable" });
+      if (canonical.toLowerCase() !== name.toLowerCase()) return json(403, { error: "name does not match account" });
 
       const lower = canonical.toLowerCase();
       if (action === "register") {
-        await env.USERS.put(`u:${lower}`, "", { metadata: { name: canonical } });
+        await env.USERS.put(`u:${lower}`, "", { metadata: { name: canonical, uuid } });
         const count = await rebuild(env, lower, canonical);
         return json(200, { ok: true, name: canonical, count });
       }
