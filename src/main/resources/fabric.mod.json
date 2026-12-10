@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "kloronaddons",
+  "version": "${version}",
+  "name": "KloronAddons",
+  "description": "Client-side mod for Hypixel SkyBlock: one searchable window for your Ender Chest and backpacks, themes, item overlays, themed chest menus, new level colours and classic item textures.",
+  "contact": { "homepage": "https://github.com/ondramb/KloronAddons", "sources": "https://github.com/ondramb/KloronAddons", "issues": "https://github.com/ondramb/KloronAddons/issues" },
+  "authors": ["Kloron"],
+  "license": "CC0-1.0",
+  "icon": "assets/kloronaddons/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [{ "adapter": "kotlin", "value": "cz.kloron.addons.KloronAddons" }]
+  },
+  "mixins": ["kloronaddons.mixins.json"],
+  "accessWidener": "kloronaddons.accesswidener",
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25",
+    "fabric-api": "*",
+    "fabric-language-kotlin": ">=${fabric_kotlin_version}"
+  }
+}

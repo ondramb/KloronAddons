@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "cz.kloron.addons.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "AbstractContainerScreenMixin",
+    "ContainerScreenMixin",
+    "GuiMixin",
+    "ItemModelResolverMixin",
+    "KeyboardHandlerMixin",
+    "PlayerTabOverlayMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

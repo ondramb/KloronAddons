@@ -1,0 +1,23 @@
+# Gradle / Kotlin
+.gradle/
+.kotlin/
+build/
+out/
+
+# Dev client (test world, options, configs, logs)
+run/
+
+# Local release builds (published as GitHub Releases instead)
+dist/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Old local screenshots
+screenshots/
