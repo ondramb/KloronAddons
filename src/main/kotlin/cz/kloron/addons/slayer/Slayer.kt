@@ -12,6 +12,7 @@ import cz.kloron.addons.util.Msg
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
+import net.minecraft.world.entity.EntityTypes
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
@@ -35,6 +36,17 @@ object Slayer {
             fun of(name: String) = entries.firstOrNull { name.startsWith(it.boss) }
                 ?: if (name.startsWith("Bloodfiend")) VAMPIRE else null
         }
+    }
+
+    /** Whether hitting [e] is slaying for the current quest (Rift mobs vary too much, so any mob counts there). */
+    fun isQuestMob(e: net.minecraft.world.entity.Entity): Boolean = when (type) {
+        Type.ZOMBIE, Type.ATONED -> e.type == EntityTypes.ZOMBIE || e.type == EntityTypes.ZOMBIE_VILLAGER
+        Type.SPIDER, Type.CONJOINED -> e.type == EntityTypes.SPIDER || e.type == EntityTypes.CAVE_SPIDER
+        Type.WOLF -> e.type == EntityTypes.WOLF
+        Type.ENDERMAN -> e.type == EntityTypes.ENDERMAN
+        Type.BLAZE -> e.type == EntityTypes.BLAZE
+        Type.VAMPIRE -> true
+        null -> false
     }
 
     enum class Phase { NONE, GRINDING, BOSS, SLAIN }
@@ -148,11 +160,13 @@ object Slayer {
     private fun questElapsed(now: Long) = now - questStart - questPaused - frozenFor(now)
     private fun sessionElapsed(now: Long) = now - sessionStart - sessionPaused - frozenFor(now)
 
-    /** "Pause session": quest, spawn and session times stop until you hit a mob, progress moves or you click Continue. */
+    /** "Pause session": quest, spawn and session times stop until you hit a slayer mob, progress moves or you click Continue. */
     fun pauseSession() {
         if (manuallyPaused) return
+        // a boss fight is always slaying: the pause would end on the next tick
+        if (phase == Phase.BOSS) { Msg.chat("A boss is up - the session can't pause during the fight.", ChatFormatting.GRAY); return }
         manualPauseAt = System.currentTimeMillis()
-        Msg.chat("Slayer session paused. It goes on when you hit a mob or click Continue.", ChatFormatting.GRAY)
+        Msg.chat("Slayer session paused. It goes on when you hit a slayer mob or click Continue.", ChatFormatting.GRAY)
     }
 
     fun continueSession() {
@@ -162,8 +176,8 @@ object Slayer {
     }
 
     /** You hit a mob: during a quest that counts as slaying (and ends a pause). */
-    fun onAttack() {
-        if (!Config.slayers.value || type == null) return
+    fun onAttack(e: net.minecraft.world.entity.Entity) {
+        if (!Config.slayers.value || type == null || !isQuestMob(e)) return
         if (manuallyPaused) continueSession() else activity()
     }
 
@@ -364,7 +378,7 @@ object Slayer {
                     out += Row.Bar("${fmt(cur)} / ${fmt(max)}", "${(f * 100).toInt()}%", f, colorOf(t))
                 }
                 if (Config.panelQuestTime.value && questStart > 0) out += Row.Stat("Quest time", clock(questElapsed(now)))
-                if (manuallyPaused) out += Row.Note("Paused - hit a mob to go on", 0xFF9CA3AF.toInt())
+                if (manuallyPaused) out += Row.Note("Paused - hit a slayer mob", 0xFF9CA3AF.toInt())
                 else if (paused) out += Row.Note("Paused - no progress", 0xFF9CA3AF.toInt())
             }
         }
@@ -430,12 +444,16 @@ object Slayer {
 
     val sessionKillCount get() = sessionKills
 
-    /** Starts a new session: bosses this session and bosses per hour count from now. */
+    /** Starts a new session: the running quest, bosses this session and bosses per hour count from now. */
     fun resetSession() {
         val now = System.currentTimeMillis()
-        sessionKills = 0; sessionKillMs = 0L; sessionStart = now; sessionPaused = 0L; lastActivity = now; manualPauseAt = 0L
+        sessionKills = 0; sessionKillMs = 0L; sessionStart = now; sessionPaused = 0L; lastActivity = now; manualPauseAt = 0L; away = false
+        // the running quest counts from now too
+        // (not during a boss fight: the kill would get a spawn time of zero)
+        if (questStart > 0L && phase != Phase.BOSS) { questStart = now; questPaused = 0L }
         Msg.chat("Slayer session reset.", ChatFormatting.GRAY)
     }
 
     fun reset() = clear()
+
 }

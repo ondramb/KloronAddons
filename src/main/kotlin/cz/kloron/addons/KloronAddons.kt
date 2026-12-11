@@ -47,7 +47,7 @@ object KloronAddons : ClientModInitializer {
 
         // Client-side commands: handled locally by Fabric, never sent to the server.
         net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register { _, level, _, entity, _ ->
-            if (level.isClientSide && entity is net.minecraft.world.entity.LivingEntity && entity !is net.minecraft.world.entity.player.Player) cz.kloron.addons.slayer.Slayer.onAttack()
+            if (level.isClientSide && entity is net.minecraft.world.entity.LivingEntity && entity !is net.minecraft.world.entity.player.Player) cz.kloron.addons.slayer.Slayer.onAttack(entity)
             net.minecraft.world.InteractionResult.PASS
         }
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->

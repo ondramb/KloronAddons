@@ -112,9 +112,9 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
 - **Personal bests** of every slayer boss and tier (PB, average, kills) in chat with `/ka pb`
   or "Personal bests" in Slayers.
 - **Session controls** right under the slayer panel while your inventory is open: **Pause**
-  stops the quest, spawn and session times until you hit a mob, your quest progresses or you
-  click **Continue**; **Reset** (click twice) starts the session count and bosses per hour from
-  zero. Also `/ka session pause`, `continue` and `reset`.
+  stops the quest, spawn and session times until you hit a mob of your slayer, your quest progresses or you
+  click **Continue**; **Reset** (click twice) starts the running quest, the session count and
+  bosses per hour from zero. A boss fight always counts as slaying, so Pause does nothing during one. Also `/ka session pause`, `continue` and `reset`.
 - **Pause when idle**: when nothing happens for a minute (no progress, no boss; adjustable,
   0 = off) the times stop on their own, so going AFK doesn't spoil your averages, and the slayer
   panel hides until you slay again. It also hides after you switch islands.
@@ -226,6 +226,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.6.12**: The slayer panel comes back (and a paused session goes on) only when you hit a mob of your slayer (wolves for Sven, zombies for Revenant, ...), not any mob. Quest start, quest progress and a boss still bring it back too. Reset session also restarts the running quest time (during a boss fight only the session, so the kill keeps its spawn time), and Pause is refused during a boss fight, which always counts as slaying.
 - **1.6.11**: The slayer panel hides when you're idle (same time as the timer pause) or after you switch islands, and comes back on quest progress, a hit or a boss. Your inventory still shows it with its session buttons.
 - **1.6.10**: The Pause / Continue and Reset session buttons sit right under the slayer panel (while your inventory is open) instead of under the inventory, and follow the panel when you move it. Checked every screen in every theme and fixed what didn't look right: on the light themes the slayer panel is readable (darker slayer colours, no text shadow) and tooltips and the scoreboard keep a dark background, because Hypixel's white and grey text can't be read on a light one; the slayer panel no longer covers the storage window and other menus; on smaller screens every settings category fits next to "Reset all" and hints no longer cover the hotbar; the HUD editor's help bar moved to the top; a rarity letter no longer hides the first digit of a stack count ("64" looked like "54").
 - **1.6.9**: Session controls under your inventory: pause and continue the slayer session (it also goes on by itself when you hit a mob or your quest progresses) and reset it. Quest, spawn and session times stop after a minute without progress (adjustable), so AFK time doesn't count.

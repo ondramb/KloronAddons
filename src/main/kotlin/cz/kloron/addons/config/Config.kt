@@ -340,11 +340,11 @@ object Config {
     val panelLevel = panelLine("level", true, "Slayer level", "Your slayer level and the XP to the next one (from Hypixel's message after a kill).")
     val slayerResetSession = action(
         "slayer.resetSession", Category.SLAYERS, "Slayer session", "Reset",
-        "Starts a new session: bosses this session and bosses per hour count from now. While your inventory is open, the buttons \"Pause\" (times stop until you hit a mob or click Continue) and \"Reset\" are right under the slayer panel. Commands: /ka session pause, continue, reset."
+        "Starts a new session: the running quest time, bosses this session and bosses per hour count from now. While your inventory is open, the buttons \"Pause\" (times stop until you hit a slayer mob or click Continue) and \"Reset\" are right under the slayer panel. Commands: /ka session pause, continue, reset."
     ) { cz.kloron.addons.slayer.Slayer.resetSession() }
     val slayerIdleMinutes = slider(
         "slayer.idleMinutes", Category.SLAYERS, 1, 0, 10,
-        "Pause timers when idle", "When nothing happens for this long (no quest progress, no boss), the quest time, the spawn time and the session (bosses per hour) stop counting until you go on, so going AFK doesn't spoil your averages, and the slayer panel hides (it comes back on progress, a hit or a boss; your inventory still shows it). It also hides after you switch islands. 0 = never pause.", " min"
+        "Pause timers when idle", "When nothing happens for this long (no quest progress, no boss), the quest time, the spawn time and the session (bosses per hour) stop counting until you go on, so going AFK doesn't spoil your averages, and the slayer panel hides (it comes back on progress, a hit on a mob of your slayer or a boss; your inventory still shows it). It also hides after you switch islands. 0 = never pause.", " min"
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val slayerMoveHud = action(
         "slayer.moveHud", Category.SLAYERS, "Move and resize", "Edit HUD",
