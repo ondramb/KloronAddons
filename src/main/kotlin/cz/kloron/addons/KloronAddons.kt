@@ -46,6 +46,10 @@ object KloronAddons : ClientModInitializer {
         StorageOverlay.init()
 
         // Client-side commands: handled locally by Fabric, never sent to the server.
+        net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register { _, level, _, entity, _ ->
+            if (level.isClientSide && entity is net.minecraft.world.entity.LivingEntity && entity !is net.minecraft.world.entity.player.Player) cz.kloron.addons.slayer.Slayer.onAttack()
+            net.minecraft.world.InteractionResult.PASS
+        }
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
             for (name in listOf("ka", "kloronaddons")) {
                 dispatcher.register(
@@ -58,6 +62,10 @@ object KloronAddons : ClientModInitializer {
                         .then(ClientCommands.literal("items").executes { pendingOverview = true; 1 })
                         .then(ClientCommands.literal("hud").executes { pendingHud = true; 1 })
                         .then(ClientCommands.literal("pb").executes { cz.kloron.addons.slayer.Slayer.printBests(); 1 })
+                        .then(ClientCommands.literal("session")
+                            .then(ClientCommands.literal("reset").executes { cz.kloron.addons.slayer.Slayer.resetSession(); 1 })
+                            .then(ClientCommands.literal("pause").executes { cz.kloron.addons.slayer.Slayer.pauseSession(); 1 })
+                            .then(ClientCommands.literal("continue").executes { cz.kloron.addons.slayer.Slayer.continueSession(); 1 }))
                         .then(ClientCommands.literal("theme")
                             .then(ClientCommands.literal("export").executes { Commands.exportTheme(); 1 })
                             .then(ClientCommands.literal("import")

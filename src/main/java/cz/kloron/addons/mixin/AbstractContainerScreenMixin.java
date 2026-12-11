@@ -73,6 +73,7 @@ public abstract class AbstractContainerScreenMixin extends Screen {
     private void kloron$mouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         OverlayView view = kloron$view();
         if (view != null && view.mouseClicked((ContainerScreen) (Object) this, event)) cir.setReturnValue(true);
+        else if (view == null && cz.kloron.addons.slayer.SessionButton.mouseClicked((AbstractContainerScreen<?>) (Object) this, event.x(), event.y())) cir.setReturnValue(true);
         else if (view == null && MenuSearch.mouseClicked((AbstractContainerScreen<?>) (Object) this, event.x(), event.y())) cir.setReturnValue(true);
     }
 
@@ -122,6 +123,7 @@ public abstract class AbstractContainerScreenMixin extends Screen {
     @Inject(method = "extractContents", at = @At("TAIL"))
     private void kloron$renderTail(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo ci) {
         MenuSearch.drawBar(graphics, (AbstractContainerScreen<?>) (Object) this);
+        cz.kloron.addons.slayer.SessionButton.draw(graphics, (AbstractContainerScreen<?>) (Object) this, mouseX, mouseY);
     }
 
     // ---- themed chest menus: readable labels on the themed background ----------------------

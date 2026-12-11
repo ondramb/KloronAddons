@@ -106,10 +106,64 @@ object Slayer {
 
     private var tickCounter = 0
 
+    // ---- pause when idle ---------------------------------------------------------------------------
+    // Quest time, spawn time and the session (bosses per hour) stop counting once nothing has happened
+    // for a while (no progress, no boss): going AFK or doing something else doesn't spoil the averages.
+    private var lastActivity = 0L
+    /** Idle time not counted since the quest started / since the game started. */
+    private var questPaused = 0L
+    private var sessionPaused = 0L
+    private val idleMs get() = Config.slayerIdleMinutes.value * 60_000L
+
+    /** When you paused the session yourself ("Pause session"), else 0. */
+    private var manualPauseAt = 0L
+    val manuallyPaused get() = manualPauseAt > 0L
+
+    /** Since when the timers have stood still (paused by you, or idle past the limit), 0 while they run. */
+    private fun frozenSince(now: Long): Long {
+        val idleStart = if (idleMs > 0 && lastActivity > 0 && now - lastActivity > idleMs) lastActivity + idleMs else 0L
+        return listOf(manualPauseAt, idleStart).filter { it > 0L }.minOrNull() ?: 0L
+    }
+
+    private fun frozenFor(now: Long) = frozenSince(now).let { if (it > 0L) now - it else 0L }
+
+    /** Something happened (progress, a hit, a spawn, a kill, a new quest): timers run again and the stopped time is left out. */
+    private fun activity(now: Long = System.currentTimeMillis()) {
+        val frozen = frozenFor(now)
+        questPaused += frozen; sessionPaused += frozen
+        lastActivity = now
+        manualPauseAt = 0L
+    }
+
+    val paused get() = frozenFor(System.currentTimeMillis()) > 0L
+
+    private fun questElapsed(now: Long) = now - questStart - questPaused - frozenFor(now)
+    private fun sessionElapsed(now: Long) = now - sessionStart - sessionPaused - frozenFor(now)
+
+    /** "Pause session": quest, spawn and session times stop until you hit a mob, progress moves or you click Continue. */
+    fun pauseSession() {
+        if (manuallyPaused) return
+        manualPauseAt = System.currentTimeMillis()
+        Msg.chat("Slayer session paused. It goes on when you hit a mob or click Continue.", ChatFormatting.GRAY)
+    }
+
+    fun continueSession() {
+        if (!manuallyPaused) return
+        activity()
+        Msg.chat("Slayer session continues.", ChatFormatting.GRAY)
+    }
+
+    /** You hit a mob: during a quest that counts as slaying (and ends a pause). */
+    fun onAttack() {
+        if (!Config.slayers.value || type == null) return
+        if (manuallyPaused) continueSession() else activity()
+    }
+
     fun tick(mc: Minecraft) {
         if (!Config.slayers.value || mc.player == null) { SlayerWorld.tick(mc); return }
+        if (sessionStart == 0L) { sessionStart = System.currentTimeMillis(); lastActivity = sessionStart }
         if (++tickCounter % 5 == 0) readScoreboard()
-        if (sessionStart == 0L) sessionStart = System.currentTimeMillis()
+        if (phase == Phase.BOSS) activity() // fighting the boss is never idle
         SlayerWorld.tick(mc)
     }
 
@@ -125,7 +179,7 @@ object Slayer {
         val newTier = roman[m.groupValues[2]] ?: 1
         if (newType != type || newTier != tier) {
             type = newType; tier = newTier
-            if (questStart == 0L) questStart = System.currentTimeMillis()
+            if (questStart == 0L) { activity(); questStart = System.currentTimeMillis(); questPaused = 0L }
         }
         val status = lines.getOrNull(i + 2).orEmpty()
         val now = System.currentTimeMillis()
@@ -135,7 +189,9 @@ object Slayer {
             }
             status.startsWith("Boss slain") -> if (phase == Phase.BOSS) onBossSlain() else phase = Phase.SLAIN
             else -> progressLine.matchEntire(status)?.let {
-                progress = number(it.groupValues[1]) to number(it.groupValues[2])
+                val now2 = number(it.groupValues[1]) to number(it.groupValues[2])
+                if (now2 != progress) activity(now)
+                progress = now2
                 // progress on the sidebar means no boss is up (the spawn can lag a few seconds behind chat)
                 if (phase == Phase.NONE || phase == Phase.SLAIN || (phase == Phase.BOSS && now - bossSpawn > STALE_MS)) {
                     if (phase == Phase.BOSS) bossSpawn = 0L
@@ -148,6 +204,7 @@ object Slayer {
     private const val STALE_MS = 5000L
 
     private fun onBossSpawn() {
+        activity()
         phase = Phase.BOSS
         bossSpawn = System.currentTimeMillis()
         if (Config.slayerSpawnAlert.value) showAlert("BOSS SPAWNED", Access.badColor(), pitch = 1.5f)
@@ -166,8 +223,9 @@ object Slayer {
         val text = raw.stripFormatting().trim()
         when {
             text == "SLAYER QUEST STARTED!" -> {
+                activity()
                 questStart = System.currentTimeMillis(); bossSpawn = 0L; phase = Phase.GRINDING; progress = null
-                endedAt = questStart
+                endedAt = questStart; questPaused = 0L
             }
             spawnRegex.matches(text) -> if (phase != Phase.BOSS) onBossSpawn()
             // the first of these marks the kill: the healing line and the cocoon come right when the boss dies,
@@ -190,7 +248,7 @@ object Slayer {
         val t = type
         if (t != null && bossSpawn > 0L && now - bossSpawn > 1000L) {
             val kill = now - bossSpawn
-            val spawn = if (questStart > 0L) bossSpawn - questStart else 0L
+            val spawn = if (questStart > 0L) (bossSpawn - questStart - questPaused).coerceAtLeast(0L) else 0L
             val key = "${t.boss} ${tier}"
             val s = stats.getOrPut(key) { Stat() }
             val best = s.best == 0L || kill < s.best
@@ -296,7 +354,9 @@ object Slayer {
                     val f = if (max > 0) (cur / max).toFloat().coerceIn(0f, 1f) else 0f
                     out += Row.Bar("${fmt(cur)} / ${fmt(max)}", "${(f * 100).toInt()}%", f, colorOf(t))
                 }
-                if (Config.panelQuestTime.value && questStart > 0) out += Row.Stat("Quest time", clock(now - questStart))
+                if (Config.panelQuestTime.value && questStart > 0) out += Row.Stat("Quest time", clock(questElapsed(now)))
+                if (manuallyPaused) out += Row.Note("Session paused - hit a mob to go on", 0xFF9CA3AF.toInt())
+                else if (paused) out += Row.Note("Timers paused - no progress", 0xFF9CA3AF.toInt())
             }
         }
         if (s != null) {
@@ -308,7 +368,7 @@ object Slayer {
         }
         if (Config.panelLastKill.value) lastKillMs["${t.boss} $tier"]?.let { out += Row.Stat("Last kill", seconds(it)) }
         if (sessionKills > 0 && (Config.panelSession.value || Config.panelPerHour.value)) {
-            val hours = (now - sessionStart) / 3_600_000.0
+            val hours = sessionElapsed(now) / 3_600_000.0
             val perHour = if (hours > 0.01) (sessionKills / hours).toInt() else sessionKills
             if (Config.panelSession.value) out += Row.Stat("Session", "$sessionKills ${if (sessionKills == 1) "boss" else "bosses"}")
             if (Config.panelPerHour.value) out += Row.Stat("Per hour", "$perHour")
@@ -357,6 +417,15 @@ object Slayer {
                     .append(Component.literal(" - avg ${seconds(s.killMs / s.count)} - ${s.count} ${if (s.count == 1) "kill" else "kills"}").withStyle(ChatFormatting.DARK_GRAY))
             )
         }
+    }
+
+    val sessionKillCount get() = sessionKills
+
+    /** Starts a new session: bosses this session and bosses per hour count from now. */
+    fun resetSession() {
+        val now = System.currentTimeMillis()
+        sessionKills = 0; sessionKillMs = 0L; sessionStart = now; sessionPaused = 0L; lastActivity = now; manualPauseAt = 0L
+        Msg.chat("Slayer session reset.", ChatFormatting.GRAY)
     }
 
     fun reset() = clear()

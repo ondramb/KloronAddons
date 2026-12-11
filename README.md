@@ -111,6 +111,12 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   kept per boss and tier in `config/kloronaddons/slayer_stats.json`.
 - **Personal bests** of every slayer boss and tier (PB, average, kills) in chat with `/ka pb`
   or "Personal bests" in Slayers.
+- **Session controls** under your inventory: **Pause session** stops the quest, spawn and
+  session times until you hit a mob, your quest progresses or you click **Continue session**;
+  **Reset session** (click twice) starts the session count and bosses per hour from zero. Also
+  `/ka session pause`, `continue` and `reset`.
+- **Pause when idle**: when nothing happens for a minute (no progress, no boss; adjustable,
+  0 = off) the times stop on their own, so going AFK doesn't spoil your averages.
 - **Highlight your boss and minibosses** with an outline, a thick box with a see-through fill,
   or both (box width and fill adjustable). Never through walls: the outline shows only while you
   can see the mob and walls hide the box. **Hide other players' bosses** and their name tags
@@ -219,6 +225,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.6.9**: Session controls under your inventory: pause and continue the slayer session (it also goes on by itself when you hit a mob or your quest progresses) and reset it. Quest, spawn and session times stop after a minute without progress (adjustable), so AFK time doesn't count.
 - **1.6.8**: New slayer panel: clearer layout (boss in its slayer colour, progress bar, boss timer against your PB, values lined up) and you choose its lines in Slayers (quest time, PB, averages, last kill, total kills, session, per hour, slayer level). The dagger outline in the hotbar is gone. Blaze attunement and dagger helper only looks at your own boss and its demons, not at other players' Inferno Demonlords next to you, and only while your boss is up. Sven T5 helper no longer gets confused by minibosses (Follower Soul, Primal Soul, ...) or other mobs crowding the boss and the chiefs: each mob is matched to its own name tag every tick, and soul particles next to another mob don't count for a chief.
 - **1.6.7**: Slayer timer fixed for Hypixel's current messages: the kill is taken from the moment the boss dies ("SLAYER QUEST COMPLETE!", the cocoon or the slayer kill healing), and the boss timer no longer keeps running into the next quest. Kill times and PBs are recorded again. PB for the boss you fight in the slayer panel, and `/ka pb` (or "Personal bests" in Slayers) lists the PBs of all slayers.
 - **1.6.6**: The arrow to your boss is now a line from your crosshair to your boss (or the Sven T5 chief to hit), much easier to see; width adjustable. Vanilla item textures no longer turn ores and other world blocks Hypixel builds from items into their plain base block (a copper block instead of the ore). When joining the KloronAddons user list fails, the chat now says why and what to do.

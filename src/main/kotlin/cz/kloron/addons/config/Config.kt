@@ -338,6 +338,14 @@ object Config {
     val panelSession = panelLine("session", true, "Session", "Bosses killed since you started the game.")
     val panelPerHour = panelLine("perHour", true, "Bosses per hour", "How many bosses an hour you are killing this session.")
     val panelLevel = panelLine("level", true, "Slayer level", "Your slayer level and the XP to the next one (from Hypixel's message after a kill).")
+    val slayerResetSession = action(
+        "slayer.resetSession", Category.SLAYERS, "Slayer session", "Reset",
+        "Starts a new session: bosses this session and bosses per hour count from now. Under your inventory you also find \"Pause session\" (times stop until you hit a mob or click Continue) and \"Reset session\". Commands: /ka session pause, continue, reset."
+    ) { cz.kloron.addons.slayer.Slayer.resetSession() }
+    val slayerIdleMinutes = slider(
+        "slayer.idleMinutes", Category.SLAYERS, 1, 0, 10,
+        "Pause timers when idle", "When nothing happens for this long (no quest progress, no boss), the quest time, the spawn time and the session (bosses per hour) stop counting until you go on, so going AFK doesn't spoil your averages. 0 = never pause.", " min"
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val slayerMoveHud = action(
         "slayer.moveHud", Category.SLAYERS, "Move and resize", "Edit HUD",
         "Opens the HUD editor: drag the slayer panel, the Blaze attunement and dagger helper, the pillar timer and the alerts where you want them, and scroll over one to make it bigger or smaller. Also with /ka hud."
