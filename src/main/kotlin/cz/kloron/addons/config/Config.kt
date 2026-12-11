@@ -340,11 +340,15 @@ object Config {
     val panelLevel = panelLine("level", true, "Slayer level", "Your slayer level and the XP to the next one (from Hypixel's message after a kill).")
     val slayerResetSession = action(
         "slayer.resetSession", Category.SLAYERS, "Slayer session", "Reset",
-        "Starts a new session: the running quest time, bosses this session and bosses per hour count from now. While your inventory is open, the buttons \"Pause\" (times stop until you hit a slayer mob or click Continue) and \"Reset\" are right under the slayer panel. Commands: /ka session pause, continue, reset."
+        "Starts a new session: the running quest time, bosses this session and bosses per hour count from now. While the slayer panel is shown, the same buttons sit right under it when you open your inventory. Commands: /ka session pause, continue, reset."
     ) { cz.kloron.addons.slayer.Slayer.resetSession() }
-    val slayerIdleMinutes = slider(
-        "slayer.idleMinutes", Category.SLAYERS, 1, 0, 10,
-        "Pause timers when idle", "When nothing happens for this long (no quest progress, no boss), the quest time, the spawn time and the session (bosses per hour) stop counting until you go on, so going AFK doesn't spoil your averages, and the slayer panel hides (it comes back on progress, a hit on a mob of your slayer or a boss; your inventory still shows it). It also hides after you switch islands. 0 = never pause.", " min"
+    val slayerPauseSession = action(
+        "slayer.pauseSession", Category.SLAYERS, "Pause or continue the session", "Pause / Continue",
+        "Pause stops the quest, spawn and session times until you hit a mob of your slayer, your quest progresses or you continue here. Not during a boss fight, which always counts as slaying."
+    ) { cz.kloron.addons.slayer.Slayer.togglePause() }
+    val slayerIdleSeconds = slider(
+        "slayer.idleSeconds", Category.SLAYERS, 10, 0, 120,
+        "Pause timers when idle", "When nothing happens for this long (no quest progress, no boss), the quest time, the spawn time and the session (bosses per hour) stop counting until you go on, so going AFK doesn't spoil your averages, and the slayer panel hides (also in your inventory) until quest progress, a hit on a mob of your slayer, a new quest or a boss. It also hides after you switch islands. 0 = never pause.", " s"
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val slayerMoveHud = action(
         "slayer.moveHud", Category.SLAYERS, "Move and resize", "Edit HUD",

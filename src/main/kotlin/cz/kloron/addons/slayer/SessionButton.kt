@@ -13,8 +13,8 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.sounds.SoundEvents
 
 /**
- * Two buttons right under the slayer panel, shown while your inventory is open (the mouse is free
- * then): "Pause" / "Continue" and "Reset". Reset asks again on the first click, so a stray click
+ * Two buttons right under the slayer panel, shown while your inventory is open and the panel is
+ * shown (the mouse is free then; a hidden panel is changed from the settings or with commands): "Pause" / "Continue" and "Reset". Reset asks again on the first click, so a stray click
  * can't wipe the session. They follow the panel wherever you put it in the HUD editor.
  */
 object SessionButton {
@@ -67,7 +67,7 @@ object SessionButton {
         when {
             inRect(mx, my, p[0], p[1], p[2], p[3]) -> {
                 armedUntil = 0L
-                if (Slayer.manuallyPaused) Slayer.continueSession() else Slayer.pauseSession()
+                Slayer.togglePause()
             }
             inRect(mx, my, r[0], r[1], r[2], r[3]) -> {
                 if (now < armedUntil) { armedUntil = 0L; Slayer.resetSession() } else armedUntil = now + 3000L

@@ -125,15 +125,18 @@ object Slayer {
     /** Idle time not counted since the quest started / since the game started. */
     private var questPaused = 0L
     private var sessionPaused = 0L
-    private val idleMs get() = Config.slayerIdleMinutes.value * 60_000L
+    private val idleMs get() = Config.slayerIdleSeconds.value * 1000L
 
     /** When you paused the session yourself ("Pause session"), else 0. */
     private var manualPauseAt = 0L
     val manuallyPaused get() = manualPauseAt > 0L
 
     /** Since when the timers have stood still (paused by you, or idle past the limit), 0 while they run. */
+    /** When the idle limit ran out, 0 while you are slaying. */
+    private fun idleStart(now: Long) = if (idleMs > 0 && lastActivity > 0 && now - lastActivity > idleMs) lastActivity + idleMs else 0L
+
     private fun frozenSince(now: Long): Long {
-        val idleStart = if (idleMs > 0 && lastActivity > 0 && now - lastActivity > idleMs) lastActivity + idleMs else 0L
+        val idleStart = idleStart(now)
         return listOf(manualPauseAt, idleStart).filter { it > 0L }.minOrNull() ?: 0L
     }
 
@@ -143,6 +146,9 @@ object Slayer {
     private fun activity(now: Long = System.currentTimeMillis()) {
         val frozen = frozenFor(now)
         questPaused += frozen; sessionPaused += frozen
+        // the session and a quest read from the scoreboard start with your first slaying, not when you join
+        if (sessionStart == 0L) { sessionStart = now; sessionPaused = 0L }
+        if (questStart == 0L && type != null) { questStart = now; questPaused = 0L }
         lastActivity = now
         manualPauseAt = 0L
         away = false
@@ -152,10 +158,9 @@ object Slayer {
     private var away = false
     private var lastLevel: Any? = null
 
-    /** Panel hidden on the HUD (it stays in your inventory for its buttons): idle, paused or on another island. */
-    val panelHidden get() = away || paused
+    /** Panel hidden (also in your inventory, with its buttons): idle or on another island. A pause you made keeps it shown, with Continue. */
+    val panelHidden get() = away || (!manuallyPaused && idleStart(System.currentTimeMillis()) > 0L)
 
-    val paused get() = frozenFor(System.currentTimeMillis()) > 0L
 
     private fun questElapsed(now: Long) = now - questStart - questPaused - frozenFor(now)
     private fun sessionElapsed(now: Long) = now - sessionStart - sessionPaused - frozenFor(now)
@@ -168,6 +173,8 @@ object Slayer {
         manualPauseAt = System.currentTimeMillis()
         Msg.chat("Slayer session paused. It goes on when you hit a slayer mob or click Continue.", ChatFormatting.GRAY)
     }
+
+    fun togglePause() = if (manuallyPaused) continueSession() else pauseSession()
 
     fun continueSession() {
         if (!manuallyPaused) return
@@ -183,7 +190,7 @@ object Slayer {
 
     fun tick(mc: Minecraft) {
         if (!Config.slayers.value || mc.player == null) { SlayerWorld.tick(mc); return }
-        if (sessionStart == 0L) { sessionStart = System.currentTimeMillis(); lastActivity = sessionStart }
+        if (lastActivity == 0L) lastActivity = System.currentTimeMillis()
         if (mc.level !== lastLevel) { if (lastLevel != null) away = true; lastLevel = mc.level }
         if (++tickCounter % 5 == 0) readScoreboard()
         if (phase == Phase.BOSS) activity() // fighting the boss is never idle
@@ -202,7 +209,6 @@ object Slayer {
         val newTier = roman[m.groupValues[2]] ?: 1
         if (newType != type || newTier != tier) {
             type = newType; tier = newTier
-            if (questStart == 0L) { if (!away) activity(); questStart = System.currentTimeMillis(); questPaused = 0L }
         }
         val status = lines.getOrNull(i + 2).orEmpty()
         val now = System.currentTimeMillis()
@@ -379,7 +385,6 @@ object Slayer {
                 }
                 if (Config.panelQuestTime.value && questStart > 0) out += Row.Stat("Quest time", clock(questElapsed(now)))
                 if (manuallyPaused) out += Row.Note("Paused - hit a slayer mob", 0xFF9CA3AF.toInt())
-                else if (paused) out += Row.Note("Paused - no progress", 0xFF9CA3AF.toInt())
             }
         }
         if (s != null) {
@@ -455,5 +460,6 @@ object Slayer {
     }
 
     fun reset() = clear()
+
 
 }
