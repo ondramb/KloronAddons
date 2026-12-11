@@ -103,7 +103,7 @@ stays loaded and nothing is sent to the server.
 Off by default; turn on "Slayer helper" in the Slayers category. It reads your quest from the
 scoreboard and Hypixel's chat lines, and bosses from their name tags.
 - **Slayer panel**: boss and tier, progress to the boss, boss timer, average and best kill time,
-  bosses this session (and per hour) and your slayer level. Position adjustable.
+  bosses this session (and per hour) and your slayer level.
 - **Alerts**: big "BOSS SPAWNED", "MINIBOSS" and "QUEST FAILED" texts with an optional sound.
 - **Kill time in chat** after each boss, with your best time and the spawn time. Statistics are
   kept per boss and tier in `config/kloronaddons/slayer_stats.json`.
@@ -116,6 +116,10 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   (during Blaze quests or always) and the fire on your screen (World).
 - **Sven Packmaster T5**: outlines the chief wolf the boss's soul particles gather around and
   names it in the panel.
+
+**HUD editor** (`/ka hud` or "Edit HUD" in Slayers): drag the slayer panel, the attunement and
+dagger helper, the pillar timer and the alerts wherever you want them, scroll over one to make
+it bigger or smaller, right-click to put it back. Positions are saved.
 
 You still do all the fighting: nothing is switched, aimed or clicked for you.
 
@@ -199,6 +203,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.6.1**: HUD editor (`/ka hud`, or "Edit HUD" in Slayers): move and resize the slayer panel, the Blaze attunement and dagger helper, the fire pillar timer and the slayer alerts with the mouse. Replaces the two panel position sliders (your old panel position is kept).
 - **1.6.0**: New **Slayers** category: slayer panel with quest progress, boss timer and kill-time statistics, spawn/miniboss alerts, outline for your own boss and minibosses (only while visible), hiding other players' bosses, Inferno Demonlord attunement and dagger helper, fire pillar countdown, hiding fire particles and the fire overlay, and a Sven Packmaster T5 soul chief helper. New **Accessibility** category: colour-vision modes, rarity letters, thicker outlines, reduce motion, a High Contrast theme and an Accessible level colour set.
 - **1.5.4**: The KloronAddons user icon in the tab list is now drawn as a picture instead of a text character, so it no longer turns into a Hypixel resource-pack icon in some lobbies. The user list is refreshed every 10 minutes, so new users show up without restarting the game.
 - **1.5.3**: "Show me to other users" now works (verified with the account's Mojang-certified chat key instead of Mojang's session server, which the list service can't reach). The tab-list mark is now the KloronAddons icon. New update check tells you in chat when a newer version is on GitHub.

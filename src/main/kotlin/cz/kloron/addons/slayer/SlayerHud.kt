@@ -2,68 +2,101 @@ package cz.kloron.addons.slayer
 
 import cz.kloron.addons.config.Config
 import cz.kloron.addons.ui.Draw
+import cz.kloron.addons.ui.HudEditorScreen
+import cz.kloron.addons.ui.HudLayout
 import cz.kloron.addons.ui.Theme
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.resources.Identifier
+import kotlin.math.ceil
 
-/** Slayer panel (quest, times, stats) and the big texts around the crosshair. Drawing only. */
+/**
+ * Slayer panel (quest, times, stats) and the big slayer texts. Each one is a [HudLayout] element,
+ * so players can move and resize it in the HUD editor. Drawing only.
+ */
 object SlayerHud {
+    /** One HUD element ready to draw: its size before scaling and how to draw it at (0,0). */
+    class Piece(val element: HudLayout.Element, val w: Int, val h: Int, val draw: (GuiGraphicsExtractor) -> Unit)
+
     fun init() {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("kloronaddons", "slayer")) { g, _ -> draw(g) }
     }
 
     private fun draw(g: GuiGraphicsExtractor) {
         val mc = Minecraft.getInstance()
-        if (mc.gui.hud.isHidden || !Slayer.active) return
-        val w = g.guiWidth()
-        val h = g.guiHeight()
-        if (Config.slayerHud.value) panel(g, w, h)
-        centre(g, w, h)
+        // the editor draws its own copies
+        if (mc.gui.hud.isHidden || !Slayer.active || mc.gui.screen() is HudEditorScreen) return
+        for (p in pieces(sample = false)) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
     }
 
-    private fun panel(g: GuiGraphicsExtractor, w: Int, h: Int) {
-        val lines = Slayer.hudLines().toMutableList()
-        SlayerWorld.soulChiefName?.let { lines.add(1, "Hit the $it" to 0xFFFFAA00.toInt()) }
-        if (lines.isEmpty()) return
+    /** The elements to draw now, or with [sample] all of them with example content (HUD editor). */
+    fun pieces(sample: Boolean): List<Piece> {
+        val out = ArrayList<Piece>()
+        val now = System.currentTimeMillis()
+
+        if (sample || Config.slayerHud.value) {
+            val lines = if (sample) listOf(
+                "Inferno Demonlord IV" to 0xFFFFFFFF.toInt(),
+                "Boss: 0:23" to 0xFFFF5555.toInt(),
+                "Avg kill 24.1s - best 19.8s" to 0xFFB0B0B0.toInt(),
+                "Session: 12 bosses - 31/h" to 0xFFB0B0B0.toInt(),
+            ) else Slayer.hudLines().toMutableList().also { l ->
+                SlayerWorld.soulChiefName?.let { l.add(1, "Hit the $it" to 0xFFFFAA00.toInt()) }
+            }
+            if (lines.isNotEmpty()) out += panel(lines)
+        }
+
+        val alert = Slayer.alert
+        if (sample) out += big(HudLayout.alerts, "BOSS SPAWNED", 0xFFFF5555.toInt(), 2.5f)
+        else if (alert != null && now < Slayer.alertUntil) out += big(HudLayout.alerts, alert, Slayer.alertColor, 2.5f)
+
+        val pillar = if (sample) 4 else SlayerWorld.pillarSeconds
+        if (pillar != null) out += big(HudLayout.pillar, "PILLAR ${pillar}s", if (pillar <= 2) 0xFFFF5555.toInt() else 0xFFFFAA00.toInt(), 2.5f)
+
+        if (sample) out += attunement("ASHEN", SlayerWorld.Attunement.ASHEN.color, "Firedust Dagger - ready")
+        else SlayerWorld.attunement?.let { out += attunement(it.name, it.color, SlayerWorld.daggerHint()) }
+        return out
+    }
+
+    private fun panel(lines: List<Pair<String, Int>>): Piece {
         val pad = 4
-        val bw = lines.maxOf { Draw.width(it.first) } + pad * 2
+        val bw = lines.maxOf { Draw.width(it.first) } + pad * 2 + 1
         val bh = lines.size * 10 + pad * 2 - 1
-        val x = ((w - bw) * Config.slayerHudX.value / 100f).toInt()
-        val y = ((h - bh) * Config.slayerHudY.value / 100f).toInt()
-        Theme.useMenu()
-        Draw.roundBordered(g, x, y, bw, bh, Theme.PANEL, Theme.PANEL_BORDER)
-        g.fill(x + 1, y + 1, x + 3, y + bh - 1, Theme.accent)
-        lines.forEachIndexed { i, (text, color) -> Draw.text(g, text, x + pad + 1, y + pad + i * 10, color, true) }
+        return Piece(HudLayout.slayerPanel, bw, bh) { g ->
+            Theme.useMenu()
+            Draw.roundBordered(g, 0, 0, bw, bh, Theme.PANEL, Theme.PANEL_BORDER)
+            g.fill(1, 1, 3, bh - 1, Theme.accent)
+            lines.forEachIndexed { i, (text, color) -> Draw.text(g, text, pad + 1, pad + i * 10, color, true) }
+        }
     }
 
-    private fun big(g: GuiGraphicsExtractor, text: String, cx: Int, y: Int, scale: Float, color: Int) {
-        val font = Minecraft.getInstance().font
+    /** Text scaled by [k] inside its element. */
+    private fun big(e: HudLayout.Element, text: String, color: Int, k: Float): Piece {
+        val w = ceil(Draw.width(text) * k).toInt()
+        val h = ceil(9 * k).toInt()
+        return Piece(e, w, h) { g -> scaledText(g, text, 0f, 0f, k, color) }
+    }
+
+    /** Needed attunement (big) with the dagger hint under it, both centred. */
+    private fun attunement(name: String, color: Int, hint: String?): Piece {
+        val k = 1.6f
+        val nameW = Draw.width(name) * k
+        val hintW = hint?.let { Draw.width(it) } ?: 0
+        val w = ceil(maxOf(nameW, hintW.toFloat())).toInt()
+        val h = if (hint != null) 25 else ceil(9 * k).toInt()
+        return Piece(HudLayout.attunement, w, h) { g ->
+            scaledText(g, name, (w - nameW) / 2f, 0f, k, color)
+            if (hint != null) Draw.text(g, hint, (w - hintW) / 2, 16, 0xFFE0E0E0.toInt(), true)
+        }
+    }
+
+    private fun scaledText(g: GuiGraphicsExtractor, text: String, x: Float, y: Float, k: Float, color: Int) {
         val pose = g.pose()
         pose.pushMatrix()
-        pose.translate(cx.toFloat(), y.toFloat())
-        pose.scale(scale, scale)
-        g.text(font, text, -font.width(text) / 2, 0, color, true)
+        pose.translate(x, y)
+        pose.scale(k, k)
+        g.text(Minecraft.getInstance().font, text, 0, 0, color, true)
         pose.popMatrix()
-    }
-
-    private fun centre(g: GuiGraphicsExtractor, w: Int, h: Int) {
-        val cx = w / 2
-        val cy = h / 2
-        val now = System.currentTimeMillis()
-        val alert = Slayer.alert
-        when {
-            alert != null && now < Slayer.alertUntil -> big(g, alert, cx, cy - 50, 2.5f, Slayer.alertColor)
-            SlayerWorld.pillarSeconds != null -> {
-                val s = SlayerWorld.pillarSeconds!!
-                big(g, "PILLAR ${s}s", cx, cy - 50, 2.5f, if (s <= 2) 0xFFFF5555.toInt() else 0xFFFFAA00.toInt())
-            }
-        }
-        val need = SlayerWorld.attunement
-        if (need != null) {
-            big(g, need.name, cx, cy + 12, 1.6f, need.color)
-            SlayerWorld.daggerHint()?.let { big(g, it, cx, cy + 27, 1f, 0xFFE0E0E0.toInt()) }
-        }
     }
 }

@@ -327,14 +327,10 @@ object Config {
         "slayer.hud", Category.SLAYERS, true,
         "Slayer panel", "A small panel with your quest: boss and tier, progress to the boss, boss timer, average and best kill time, bosses this session and your slayer level."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
-    val slayerHudX = slider(
-        "slayer.hudX", Category.SLAYERS, 1, 0, 100,
-        "Panel position: left - right", "0% = left edge, 100% = right edge.", "%"
-    ).apply { enabledWhen = { slayers.value && slayerHud.value }; disabledHint = "Turn on \"Slayer panel\" first." }
-    val slayerHudY = slider(
-        "slayer.hudY", Category.SLAYERS, 35, 0, 100,
-        "Panel position: top - bottom", "0% = top, 100% = bottom.", "%"
-    ).apply { enabledWhen = { slayers.value && slayerHud.value }; disabledHint = "Turn on \"Slayer panel\" first." }
+    val slayerMoveHud = action(
+        "slayer.moveHud", Category.SLAYERS, "Move and resize", "Edit HUD",
+        "Opens the HUD editor: drag the slayer panel, the Blaze attunement and dagger helper, the pillar timer and the alerts where you want them, and scroll over one to make it bigger or smaller. Also with /ka hud."
+    )
     val slayerSpawnAlert = toggle(
         "slayer.spawnAlert", Category.SLAYERS, true,
         "Boss spawn alert", "Big \"BOSS SPAWNED\" text in the middle of the screen when your boss appears, and \"QUEST FAILED\" when the quest fails."
@@ -481,6 +477,8 @@ object Config {
         fun format(v: Int = value) = "$v$suffix"
     }
     class ColorOption(key: String, cat: Category, def: Int, name: String, desc: String, val presets: List<Int>) : Option<Int>(key, cat, def, name, desc)
+    /** A card with a button that opens something (no value to save). */
+    class Action(key: String, cat: Category, name: String, desc: String, val button: String, val run: () -> Unit) : Option<Unit>(key, cat, Unit, name, desc)
     /** A card with text only, no control (tips about keys and commands). */
     class Info(key: String, cat: Category, name: String, desc: String) : Option<Unit>(key, cat, Unit, name, desc)
     class Choice(key: String, cat: Category, def: Int, val labels: List<String>, name: String, desc: String) : Option<Int>(key, cat, def, name, desc) {
@@ -494,6 +492,8 @@ object Config {
     private fun color(key: String, cat: Category, def: Int, name: String, desc: String, presets: List<Int> = colorPresets) =
         ColorOption(key, cat, def, name, desc, presets).also(options::add)
     private fun info(cat: Category, name: String, desc: String) = Info("info.${name.lowercase().replace(' ', '_')}", cat, name, desc).also(options::add)
+    private fun action(key: String, cat: Category, name: String, button: String, desc: String) =
+        Action(key, cat, name, desc, button) { cz.kloron.addons.ui.HudEditorScreen.open() }.also(options::add)
     private fun choice(key: String, cat: Category, def: Int, labels: List<String>, name: String, desc: String) =
         Choice(key, cat, def, labels, name, desc).also(options::add)
 
@@ -512,8 +512,15 @@ object Config {
                         val i = option.labels.indexOfFirst { it.equals(el.asString, ignoreCase = true) }
                         if (i >= 0) option.set(i)
                     }
-                    is Info -> {}
+                    is Info, is Action -> {}
                 }
+            }
+            if (root.has("hudLayout")) cz.kloron.addons.ui.HudLayout.load(root.getAsJsonObject("hudLayout"))
+            else {
+                // 1.6.0 kept the slayer panel position as two sliders
+                val p = cz.kloron.addons.ui.HudLayout.slayerPanel
+                root.get("slayer.hudX")?.let { p.x = (it.asInt / 100f).coerceIn(0f, 1f) }
+                root.get("slayer.hudY")?.let { p.y = (it.asInt / 100f).coerceIn(0f, 1f) }
             }
             root.getAsJsonObject("pageNames")?.entrySet()?.forEach { (k, v) ->
                 k.toIntOrNull()?.let { pageNames[it] = v.asString }
@@ -539,8 +546,9 @@ object Config {
                 is Slider -> root.addProperty(option.key, option.value)
                 is ColorOption -> root.addProperty(option.key, option.value.toLong() and 0xFFFFFFFFL)
                 is Choice -> root.addProperty(option.key, option.label)
-                is Info -> {}
+                is Info, is Action -> {}
             }
+            root.add("hudLayout", cz.kloron.addons.ui.HudLayout.save())
             root.add("pageNames", JsonObject().apply { pageNames.toSortedMap().forEach { (k, v) -> addProperty(k.toString(), v) } })
             root.add("pageIcons", JsonObject().apply { pageIcons.toSortedMap().forEach { (k, v) -> add(k.toString(), v) } })
             root.add("lockedItems", com.google.gson.JsonArray().apply { lockedItems.sorted().forEach { add(it) } })

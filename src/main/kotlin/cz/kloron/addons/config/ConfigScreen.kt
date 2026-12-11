@@ -242,6 +242,12 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
                     is Config.ColorOption -> drawSwatches(g, option, ctrlX, ctrlCy, mouseX, mouseY)
                     is Config.Choice -> drawChoice(g, option, ctrlCy, mouseX, mouseY)
                     is Config.Info -> g.fill(cardX + 2, y + 4, cardX + 4, y + rh - 4, Theme.accent)
+                    is Config.Action -> {
+                        val (bx, by, bw) = choiceRect(ctrlCy)
+                        val bh = inRect(mouseX, mouseY, bx, by, bw, 16)
+                        Draw.roundBordered(g, bx, by, bw, 16, if (bh) Theme.accent else Theme.FIELD, if (bh) Theme.accent else Theme.SURFACE_BORDER)
+                        Draw.centered(g, option.button, bx + bw / 2, by + 4, if (bh) 0xFF000000.toInt() else Theme.TEXT)
+                    }
                 }
                 if (!enabled) {
                     // grey the control out and explain why on hover (toggles are narrow, so only cover the switch)
@@ -556,6 +562,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
                     }
                     is Config.Choice -> {}
                     is Config.Info -> {}
+                    is Config.Action -> option.run()
                 }
                 return true
             }

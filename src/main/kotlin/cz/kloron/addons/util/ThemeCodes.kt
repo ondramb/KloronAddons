@@ -24,7 +24,7 @@ object ThemeCodes {
             is Config.Slider -> root.addProperty(o.key, o.value)
             is Config.ColorOption -> root.addProperty(o.key, o.value.toLong() and 0xFFFFFFFFL)
             is Config.Choice -> root.addProperty(o.key, o.label)
-            is Config.Info -> {}
+            is Config.Info, is Config.Action -> {}
         }
         val raw = root.toString().toByteArray()
         val deflater = Deflater(Deflater.BEST_COMPRESSION).apply { setInput(raw); finish() }
@@ -61,7 +61,7 @@ object ThemeCodes {
                     if (i < 0) continue
                     o.set(i)
                 }
-                is Config.Info -> continue
+                is Config.Info, is Config.Action -> continue
             }
             applied++
         }

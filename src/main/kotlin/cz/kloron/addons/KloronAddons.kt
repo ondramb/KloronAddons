@@ -39,6 +39,7 @@ object KloronAddons : ClientModInitializer {
     /** Screen to open on the next tick (opening it directly from a command would be closed by the chat screen). */
     private var pendingConfig = false
     private var pendingOverview = false
+    private var pendingHud = false
 
     override fun onInitializeClient() {
         Config.load()
@@ -55,6 +56,7 @@ object KloronAddons : ClientModInitializer {
                                 .executes { Commands.find(StringArgumentType.getString(it, "item")); 1 }
                         ).executes { Msg.chat("Usage: /ka find <item name>"); 1 })
                         .then(ClientCommands.literal("items").executes { pendingOverview = true; 1 })
+                        .then(ClientCommands.literal("hud").executes { pendingHud = true; 1 })
                         .then(ClientCommands.literal("theme")
                             .then(ClientCommands.literal("export").executes { Commands.exportTheme(); 1 })
                             .then(ClientCommands.literal("import")
@@ -81,6 +83,10 @@ object KloronAddons : ClientModInitializer {
             if (pendingConfig) {
                 pendingConfig = false
                 mc.gui.setScreen(ConfigScreen(null))
+            }
+            if (pendingHud) {
+                pendingHud = false
+                mc.gui.setScreen(cz.kloron.addons.ui.HudEditorScreen(null))
             }
             if (pendingOverview) {
                 pendingOverview = false
