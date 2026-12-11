@@ -111,6 +111,9 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   or both (box width and fill adjustable). Never through walls: the outline shows only while you
   can see the mob and walls hide the box. **Hide other players' bosses** and their name tags
   (optional).
+- **Arrow to your boss**: when your boss (or the Sven T5 chief to hit) teleports beside or behind
+  you, an arrow around the crosshair shows which way to turn. Only while nothing blocks your view
+  to it.
 - **Inferno Demonlord**: the attunement the demon you aim at needs (ASHEN, SPIRIT, AURIC,
   CRYSTAL) under the crosshair, which dagger to use and whether you have to switch it, and an
   outline around that dagger in your hotbar. A countdown for the nearest fire pillar with a
@@ -122,7 +125,7 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   is and from its soul particles; stunned chiefs are skipped.
 
 **HUD editor** (`/ka hud` or "Edit HUD" in Slayers): drag the slayer panel, the attunement and
-dagger helper, the pillar timer and the alerts wherever you want them, scroll over one to make
+dagger helper, the pillar timer, the alerts and the arrow to your boss wherever you want them, scroll over one to make
 it bigger or smaller, right-click to put it back. Positions are saved.
 
 You still do all the fighting: nothing is switched, aimed or clicked for you.
@@ -207,6 +210,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.6.5**: Arrow to your boss: when your boss (or the Sven T5 chief to hit) is beside or behind you, an arrow around the crosshair shows which way to turn - only while nothing blocks your view to it. Movable and resizable in the HUD editor.
 - **1.6.4**: Sven T5 picks the right chief: while the boss is invisible it stays with the chief it possessed, so the chief right next to it is marked (as CaribouStonks does), and only the soul particles of the possessed chief count. Before, the chief the boss stood next to before vanishing was used, which was often wrong.
 - **1.6.3**: Slayer bosses are found with Hypixel's new owner tag ("Name's SLAYER BOSS", also on the Sven T5 chiefs) as well as the old "Spawned by". Sven T5: the boss "Packmaster Soul" is told apart from the chiefs, and only your own chiefs are used. New minibosses Follower Soul and Primal Soul are highlighted.
 - **1.6.2**: Sven Packmaster T5 helper rewritten: the boss and then the possessed chief are marked through the whole fight, the chief is picked more reliably (where the boss vanished, soul particles, stunned chiefs skipped, no flickering between chiefs). New highlight style for slayer mobs: outline, box or both, with box width and fill settings, and an arrow above the Sven chief.

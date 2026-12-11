@@ -9,7 +9,10 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.resources.Identifier
+import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.ceil
+import net.minecraft.util.Mth
 
 /**
  * Slayer panel (quest, times, stats) and the big slayer texts. Each one is a [HudLayout] element,
@@ -59,6 +62,9 @@ object SlayerHud {
 
         if (sample) out += attunement("ASHEN", SlayerWorld.Attunement.ASHEN.color, "Firedust Dagger - ready")
         else SlayerWorld.attunement?.let { out += attunement(it.name, it.color, SlayerWorld.daggerHint()) }
+
+        if (sample) out += arrow(120f, Config.slayerBossColor.value)
+        else arrowAngle()?.let { out += arrow(it, SlayerWorld.arrowColor) }
         return out
     }
 
@@ -91,6 +97,35 @@ object SlayerHud {
         return Piece(HudLayout.attunement, w, h) { g ->
             scaledText(g, name, (w - nameW) / 2f, 0f, k, color)
             if (hint != null) Draw.text(g, hint, (w - hintW) / 2, 16, 0xFFE0E0E0.toInt(), true)
+        }
+    }
+
+    /** How far to turn (degrees, + = right) to face the arrow target, or null when it is already in view. */
+    private fun arrowAngle(): Float? {
+        val target = SlayerWorld.arrowTarget ?: return null
+        val player = Minecraft.getInstance().player ?: return null
+        val dx = target.x - player.x
+        val dz = target.z - player.z
+        val yaw = Math.toDegrees(atan2(dz, dx)).toFloat() - 90f
+        val turn = Mth.wrapDegrees(yaw - player.yRot)
+        return if (abs(turn) < 50f) null else turn
+    }
+
+    /** An arrow around the crosshair pointing [angle] degrees clockwise from straight up. */
+    private fun arrow(angle: Float, color: Int): Piece {
+        val size = 64
+        return Piece(HudLayout.arrow, size, size) { g ->
+            val pose = g.pose()
+            pose.pushMatrix()
+            pose.translate(size / 2f, size / 2f)
+            pose.rotate(Math.toRadians(angle.toDouble()).toFloat())
+            // arrow head pointing away from the centre, with a dark edge so it shows on any background
+            val tip = -31
+            for (i in 0..9) g.fill(-i - 1, tip + i, i + 2, tip + i + 2, 0xC0000000.toInt())
+            for (i in 0..8) g.fill(-i, tip + 1 + i, i + 1, tip + 2 + i, 0xFF000000.toInt() or color)
+            g.fill(-3, tip + 10, 4, tip + 17, 0xC0000000.toInt())
+            g.fill(-2, tip + 10, 3, tip + 16, 0xFF000000.toInt() or color)
+            pose.popMatrix()
         }
     }
 

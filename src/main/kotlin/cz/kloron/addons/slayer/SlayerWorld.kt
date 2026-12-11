@@ -71,6 +71,11 @@ object SlayerWorld {
 
     var soulChief: Entity? = null
         private set
+    /** What the HUD arrow points at (your boss, or the Sven chief to hit) and its colour; only while nothing blocks the view to it. */
+    var arrowTarget: Entity? = null
+        private set
+    var arrowColor = 0
+        private set
     var soulChiefName: String? = null
         private set
 
@@ -110,7 +115,7 @@ object SlayerWorld {
         val level = mc.level ?: return
         val player = mc.player ?: return
         glow.clear(); hidden.clear(); marks.clear()
-        ownBoss = null; attunement = null; pillarSeconds = null; soulChief = null; soulChiefName = null
+        ownBoss = null; attunement = null; pillarSeconds = null; soulChief = null; soulChiefName = null; arrowTarget = null
         if (!Config.slayers.value || !Hypixel.inSkyblock) { svenReset(); return }
 
         val me = player.gameProfile.name
@@ -166,7 +171,20 @@ object SlayerWorld {
             val boss = ownBoss ?: level.getEntity(lastBossId)?.takeIf { it.isAlive && it.distanceToSqr(player) < 48.0 * 48.0 }
             sven(boss, stands)
         } else svenReset()
+        arrowTarget(player)
         drawMarks()
+    }
+
+    private fun arrowTarget(player: Player) {
+        if (!Config.slayerArrow.value) return
+        val (target, color) = when {
+            possessing && soulChief != null && Config.svenSolver.value -> soulChief!! to Config.slayerSolverColor.value
+            possessing -> return
+            else -> (ownBoss?.takeIf { !it.isInvisible } ?: return) to Config.slayerBossColor.value
+        }
+        // never through walls: only when you could see it by turning around
+        if (target.distanceToSqr(player) > 40.0 * 40.0 || !player.hasLineOfSight(target)) return
+        arrowTarget = target; arrowColor = color
     }
 
     /** Chief name tags that belong to another player's Sven (they carry that player's owner tag). */
