@@ -118,14 +118,19 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
 - **Line to your boss**: a line from your crosshair to your boss (or to the Sven T5 chief to
   hit), so you see at once where it went when it teleports behind you. Only while nothing blocks
   your view to it; width adjustable.
-- **Inferno Demonlord**: the attunement the demon you aim at needs (ASHEN, SPIRIT, AURIC,
-  CRYSTAL) under the crosshair, which dagger to use and whether you have to switch it. A countdown for the nearest fire pillar with a
+- **Inferno Demonlord**: the attunement your demon needs (ASHEN, SPIRIT, AURIC, CRYSTAL) under
+  the crosshair, which dagger to use and whether you have to switch it. Only your own boss and its
+  demons count, not other players' Demonlords next to you. A countdown for the nearest fire pillar with a
   sound for the last 3 seconds. Optionally hide the dagger warnings in chat, fire particles
   (during Blaze quests or always) and the fire on your screen (World).
 - **Sven Packmaster T5**: while the boss is visible it is marked as usual; when it turns
   invisible and hides its soul in a chief wolf, that chief gets the box, outline and an arrow
   above it, and the panel says which one to hit. The chief is found from where the invisible boss
-  is and from its soul particles; stunned chiefs are skipped.
+  is and from its soul particles; stunned chiefs are skipped. Every wolf is matched to its own
+  name tag, so minibosses (Follower Soul, Primal Soul, ...) and other mobs crowding the fight
+  don't throw it off.
+
+![Slayer panel](docs/images/slayer-panel.png)
 
 **HUD editor** (`/ka hud` or "Edit HUD" in Slayers): drag the slayer panel, the attunement and
 dagger helper, the pillar timer and the alerts wherever you want them, scroll over one to make
@@ -202,7 +207,8 @@ Join the [KloronAddons Discord](https://discord.gg/MWUa3jFdb7) for release annou
   release list on GitHub, nothing about you is sent.
 - Item lock only ever *stops* a click or drop from being sent; it never clicks for you.
 - The slayer helper only reads what the game already shows: outlines appear only on mobs you
-  can see, boxes are hidden by walls, and it never switches items, aims or attacks for you.
+  can see, boxes are hidden by walls, the line to your boss shows only while nothing blocks your
+  view to it, and it never switches items, aims or attacks for you.
 - Hypixel does not officially approve any mod. Using mods is always at your own risk.
 
 ## Building from source
