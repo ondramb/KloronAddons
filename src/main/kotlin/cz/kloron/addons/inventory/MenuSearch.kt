@@ -3,6 +3,7 @@ package cz.kloron.addons.inventory
 import com.mojang.blaze3d.platform.InputConstants
 import cz.kloron.addons.config.Config
 import cz.kloron.addons.storage.StorageOverlay
+import cz.kloron.addons.ui.Access
 import cz.kloron.addons.ui.Colors
 import cz.kloron.addons.ui.Draw
 import cz.kloron.addons.ui.TextInput
@@ -120,8 +121,9 @@ object MenuSearch {
         if (matches(stack)) {
             Theme.useMenu()
             val c = Theme.accent
-            g.fill(x - 1, y - 1, x + 17, y, c); g.fill(x - 1, y + 16, x + 17, y + 17, c)
-            g.fill(x - 1, y, x, y + 16, c); g.fill(x + 16, y, x + 17, y + 16, c)
+            val t = Access.outline
+            g.fill(x - t, y - t, x + 16 + t, y, c); g.fill(x - t, y + 16, x + 16 + t, y + 16 + t, c)
+            g.fill(x - t, y, x, y + 16, c); g.fill(x + 16, y, x + 16 + t, y + 16, c)
         } else {
             g.fill(x, y, x + 16, y + 16, Colors.withAlpha(0x0C0C10, 0xC8))
         }

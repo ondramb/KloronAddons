@@ -95,6 +95,34 @@ stays loaded and nothing is sent to the server.
 ### World
 - **Fullbright**: caves and the night are fully lit, with adjustable strength. Your own
   Brightness setting is not changed. A key to toggle it can be set in Options > Controls.
+- **Hide fire on screen**: the flames over your view while you burn are not drawn.
+
+### Slayers
+Off by default; turn on "Slayer helper" in the Slayers category. It reads your quest from the
+scoreboard and Hypixel's chat lines, and bosses from their name tags.
+- **Slayer panel**: boss and tier, progress to the boss, boss timer, average and best kill time,
+  bosses this session (and per hour) and your slayer level. Position adjustable.
+- **Alerts**: big "BOSS SPAWNED", "MINIBOSS" and "QUEST FAILED" texts with an optional sound.
+- **Kill time in chat** after each boss, with your best time and the spawn time. Statistics are
+  kept per boss and tier in `config/kloronaddons/slayer_stats.json`.
+- **Highlight your boss and minibosses** with an outline, only while you can see them (never
+  through walls). **Hide other players' bosses** and their name tags (optional).
+- **Inferno Demonlord**: the attunement the demon you aim at needs (ASHEN, SPIRIT, AURIC,
+  CRYSTAL) under the crosshair, which dagger to use and whether you have to switch it, and an
+  outline around that dagger in your hotbar. A countdown for the nearest fire pillar with a
+  sound for the last 3 seconds. Optionally hide the dagger warnings in chat, fire particles
+  (during Blaze quests or always) and the fire on your screen (World).
+- **Sven Packmaster T5**: outlines the chief wolf the boss's soul particles gather around and
+  names it in the panel.
+
+You still do all the fighting: nothing is switched, aimed or clicked for you.
+
+### Accessibility
+- **Colour vision** modes for red-weak, green-weak, blue-weak and no colour vision: item rarity
+  colours, the page fill bar and the slayer texts switch to colours you can tell apart.
+- **Rarity letters** (C, U, R, E, L, M, D, S, VS) on items, so rarity is not shown by colour only.
+- **Thicker outlines** for search matches, **Reduce motion** (stops all KloronAddons animations),
+  a **High Contrast** menu theme and an **Accessible** level colour set.
 
 ### Shortcuts
 - **Command keys** for `/storage`, `/pets`, `/wardrobe`, `/sacks` and `/equipment`. They have
@@ -153,6 +181,8 @@ The list service is a small Cloudflare Worker; its code is in [`worker/`](worker
   (on by default, can be turned off in General): once per game start it reads the public
   release list on GitHub, nothing about you is sent.
 - Item lock only ever *stops* a click or drop from being sent; it never clicks for you.
+- The slayer helper only reads what the game already shows: outlines appear only on mobs you
+  can see, and it never switches items, aims or attacks for you.
 - Hypixel does not officially approve any mod. Using mods is always at your own risk.
 
 ## Building from source
@@ -163,6 +193,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.6.0**: New **Slayers** category: slayer panel with quest progress, boss timer and kill-time statistics, spawn/miniboss alerts, outline for your own boss and minibosses (only while visible), hiding other players' bosses, Inferno Demonlord attunement and dagger helper, fire pillar countdown, hiding fire particles and the fire overlay, and a Sven Packmaster T5 soul chief helper. New **Accessibility** category: colour-vision modes, rarity letters, thicker outlines, reduce motion, a High Contrast theme and an Accessible level colour set.
 - **1.5.4**: The KloronAddons user icon in the tab list is now drawn as a picture instead of a text character, so it no longer turns into a Hypixel resource-pack icon in some lobbies. The user list is refreshed every 10 minutes, so new users show up without restarting the game.
 - **1.5.3**: "Show me to other users" now works (verified with the account's Mojang-certified chat key instead of Mojang's session server, which the list service can't reach). The tab-list mark is now the KloronAddons icon. New update check tells you in chat when a newer version is on GitHub.
 - **1.5.2**: "Show me to other users": join the KloronAddons user list from the settings (verified with Mojang, off by default, turn it off to be removed).

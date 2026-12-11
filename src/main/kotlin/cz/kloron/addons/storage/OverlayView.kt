@@ -340,8 +340,8 @@ class OverlayView {
             if (fillBar && renaming != card.page) {
                 val frac = filled!! / card.items!!.size.toFloat()
                 val barColor = when {
-                    frac >= 1f -> 0xFFF43F5E.toInt()
-                    frac >= 0.8f -> 0xFFF59E0B.toInt()
+                    frac >= 1f -> cz.kloron.addons.ui.Access.fullColor()
+                    frac >= 0.8f -> cz.kloron.addons.ui.Access.almostFullColor()
                     else -> accent
                 }
                 val bx = r.x + PAD + 1
@@ -438,7 +438,14 @@ class OverlayView {
     private fun drawItem(g: GuiGraphicsExtractor, stack: ItemStack, x: Int, y: Int, hovered: Boolean, countText: String?, quickCraft: Boolean) {
         val searching = query.isNotEmpty()
         val match = searching && matches(stack)
-        if (match) g.fill(x - 1, y - 1, x + 17, y + 17, Colors.alpha(Theme.accent, 0.55f))
+        if (match) {
+            g.fill(x - 1, y - 1, x + 17, y + 17, Colors.alpha(Theme.accent, 0.55f))
+            if (cz.kloron.addons.ui.Access.outline > 1) {
+                val c = Theme.accent
+                g.fill(x - 2, y - 2, x + 18, y - 1, c); g.fill(x - 2, y + 17, x + 18, y + 18, c)
+                g.fill(x - 2, y - 1, x - 1, y + 17, c); g.fill(x + 17, y - 1, x + 18, y + 17, c)
+            }
+        }
         if (quickCraft) g.fill(x, y, x + 16, y + 16, 0x80FFFFFF.toInt())
         if (!stack.isEmpty) {
             ItemExtras.drawBehind(g, stack, x, y, inStorage = true)

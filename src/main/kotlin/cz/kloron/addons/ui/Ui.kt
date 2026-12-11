@@ -33,6 +33,8 @@ object Theme {
             c(0xFF111116), c(0xFF26262E), c(0xFFF1F1F4), c(0xFFA1A1AA), c(0xFF6B6B76)),
         Palette("Graphite", c(0xF21E1E1E), c(0xFF353535), c(0xFF282828), c(0xFF323232), c(0xFF3D3D3D),
             c(0xFF1A1A1A), c(0xFF313131), c(0xFFF5F5F5), c(0xFFB0B0B0), c(0xFF7A7A7A)),
+        Palette("High Contrast", c(0xFF000000), c(0xFFFFFFFF), c(0xFF000000), c(0xFF262626), c(0xFFBFBFBF),
+            c(0xFF000000), c(0xFF9A9A9A), c(0xFFFFFFFF), c(0xFFEDEDED), c(0xFFC8C8C8)),
         Palette("Abyss", c(0xF5050506), c(0xFF1C1C20), c(0xFF0C0C0E), c(0xFF151518), c(0xFF232328),
             c(0xFF000000), c(0xFF1A1A1E), c(0xFFFAFAFA), c(0xFF9B9BA3), c(0xFF5E5E66)),
         // ---- cool
@@ -125,7 +127,7 @@ object Theme {
     /** The accent colour with the chosen effect applied (Static / Pulse / Rainbow). */
     private fun animatedAccent(): Int {
         val effect = Config.accentEffect.value
-        if (effect == 0) return accentColor
+        if (effect == 0 || Access.reduceMotion) return accentColor
         val period = 13f - Config.accentSpeed.value          // seconds for one full cycle: 12 (slow) .. 3 (fast)
         val t = (System.currentTimeMillis() % (period * 1000).toLong()) / (period * 1000f)
         return when (effect) {
@@ -252,7 +254,7 @@ class Anim(initial: Float = 0f, private val speed: Float = 14f) {
         val now = System.nanoTime()
         val dt = ((now - last) / 1_000_000_000.0).toFloat().coerceAtMost(0.1f)
         last = now
-        if (!Config.animations.value) {
+        if (!Config.animations.value || Access.reduceMotion) {
             value = target
             return value
         }

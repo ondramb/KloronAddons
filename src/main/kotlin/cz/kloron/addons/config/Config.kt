@@ -313,6 +313,89 @@ object Config {
         "Fullbright strength", "How bright it gets. 100% = vanilla \"Bright\", 1000% = everything is lit.", "%"
     ).apply { enabledWhen = { fullbright.value }; disabledHint = "Turn on \"Fullbright\" first." }
 
+    val hideFireOverlay = toggle(
+        "world.hideFireOverlay", Category.WORLD, false,
+        "Hide fire on screen", "Does not draw the flames over your view while you are burning (lava, fire, Blaze slayer). You still burn and take damage as normal."
+    )
+
+    // ---- Slayers ---------------------------------------------------------------------------
+    val slayers = toggle(
+        "slayer.enabled", Category.SLAYERS, false,
+        "Slayer helper", "Turns on everything in this category. It reads your slayer quest from the scoreboard and Hypixel's chat lines and the bosses from their name tags. It never attacks, switches items or clicks for you."
+    )
+    val slayerHud = toggle(
+        "slayer.hud", Category.SLAYERS, true,
+        "Slayer panel", "A small panel with your quest: boss and tier, progress to the boss, boss timer, average and best kill time, bosses this session and your slayer level."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val slayerHudX = slider(
+        "slayer.hudX", Category.SLAYERS, 1, 0, 100,
+        "Panel position: left - right", "0% = left edge, 100% = right edge.", "%"
+    ).apply { enabledWhen = { slayers.value && slayerHud.value }; disabledHint = "Turn on \"Slayer panel\" first." }
+    val slayerHudY = slider(
+        "slayer.hudY", Category.SLAYERS, 35, 0, 100,
+        "Panel position: top - bottom", "0% = top, 100% = bottom.", "%"
+    ).apply { enabledWhen = { slayers.value && slayerHud.value }; disabledHint = "Turn on \"Slayer panel\" first." }
+    val slayerSpawnAlert = toggle(
+        "slayer.spawnAlert", Category.SLAYERS, true,
+        "Boss spawn alert", "Big \"BOSS SPAWNED\" text in the middle of the screen when your boss appears, and \"QUEST FAILED\" when the quest fails."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val slayerMinibossAlert = toggle(
+        "slayer.minibossAlert", Category.SLAYERS, true,
+        "Miniboss alert", "Big \"MINIBOSS\" text when Hypixel announces a slayer miniboss."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val slayerSounds = toggle(
+        "slayer.sounds", Category.SLAYERS, true,
+        "Alert sounds", "Plays a short sound with the alerts and counts the last 3 seconds of a fire pillar. Also helps if you can't watch the screen all the time."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val slayerTimes = toggle(
+        "slayer.times", Category.SLAYERS, true,
+        "Kill time in chat", "After each boss: \"Inferno Demonlord IV slain in 23.4s (best 19.1s) - spawned in 41.0s\". Times are kept per boss and tier."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val slayerHighlightBoss = toggle(
+        "slayer.highlightBoss", Category.SLAYERS, true,
+        "Highlight your boss", "Outlines your own boss (the one \"Spawned by\" you) - only while you can see it, never through walls."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val slayerBossColor = color(
+        "slayer.bossColor", Category.SLAYERS, 0xFFF43F5E.toInt(),
+        "Boss outline colour", "Colour of your boss's outline."
+    ).apply { enabledWhen = { slayers.value && slayerHighlightBoss.value }; disabledHint = "Turn on \"Highlight your boss\" first." }
+    val slayerHighlightMiniboss = toggle(
+        "slayer.highlightMiniboss", Category.SLAYERS, true,
+        "Highlight minibosses", "Outlines slayer minibosses near you while you have a slayer quest - only while you can see them."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val slayerMinibossColor = color(
+        "slayer.minibossColor", Category.SLAYERS, 0xFFF59E0B.toInt(),
+        "Miniboss outline colour", "Colour of the miniboss outline."
+    ).apply { enabledWhen = { slayers.value && slayerHighlightMiniboss.value }; disabledHint = "Turn on \"Highlight minibosses\" first." }
+    val slayerHideOthers = toggle(
+        "slayer.hideOthers", Category.SLAYERS, false,
+        "Hide other players' bosses", "Other players' slayer bosses and their name tags are not drawn, so you see your own. They are still there: you can still hit them by accident."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val blazeAttunement = toggle(
+        "slayer.blazeAttunement", Category.SLAYERS, true,
+        "Blaze: attunement helper", "Inferno Demonlord: shows the attunement the demon you aim at needs (ASHEN, SPIRIT, AURIC, CRYSTAL) under the crosshair, which dagger to use, and outlines that dagger in your hotbar. You switch daggers yourself."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val blazePillars = toggle(
+        "slayer.blazePillars", Category.SLAYERS, true,
+        "Blaze: fire pillar timer", "Big countdown until the nearest fire pillar explodes, with a sound for the last 3 seconds."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val blazeHideDaggerWarnings = toggle(
+        "slayer.blazeHideWarnings", Category.SLAYERS, false,
+        "Blaze: hide dagger warnings", "Hides \"Strike using the ... attunement on your dagger!\" and \"Your hit was reduced by Hellion Shield!\" in chat."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val blazeHideFire = choice(
+        "slayer.blazeHideFire", Category.SLAYERS, 0, listOf("Off", "During Blaze quests", "Always"),
+        "Hide fire particles", "Flames, smoke and lava particles sent by the server are not drawn. Clears the view in Blaze fights and raises FPS on the Crimson Isle. Torches and other blocks keep their flames."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val svenSolver = toggle(
+        "slayer.svenSolver", Category.SLAYERS, true,
+        "Sven T5: soul chief", "Sven Packmaster T5: outlines the chief wolf (Warrior, Ranger, Howling, Explosive) that the boss's soul particles gather around, and names it in the slayer panel."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val slayerSolverColor = color(
+        "slayer.solverColor", Category.SLAYERS, 0xFF10B981.toInt(),
+        "Sven T5 outline colour", "Colour of the soul chief's outline."
+    ).apply { enabledWhen = { slayers.value && svenSolver.value }; disabledHint = "Turn on \"Sven T5: soul chief\" first." }
+
     // ---- Shortcuts -------------------------------------------------------------------------
     val commandKeys = toggle(
         "keys.commands", Category.SHORTCUTS, false,
@@ -325,6 +408,28 @@ object Config {
     val infoTheme = info(
         Category.SHORTCUTS, "Share your theme",
         "/ka theme export copies your look (General, Custom Theme and Storage Style settings) as a short code. Friends paste it with /ka theme import <code>, or just /ka theme import to use the code from the clipboard."
+    )
+
+    // ---- Accessibility -----------------------------------------------------------------------
+    val colorVision = choice(
+        "access.colorVision", Category.ACCESS, 0, cz.kloron.addons.ui.Access.modeNames,
+        "Colour vision", "Swaps the colours KloronAddons draws (rarities, fill bars, slayer texts) for ones you can tell apart. Red- or green-weak: blue, orange, yellow. Blue-weak: red, teal, pink. No colour: brightness steps and rarity letters."
+    )
+    val rarityLetters = toggle(
+        "access.rarityLetters", Category.ACCESS, false,
+        "Rarity letters", "Writes the rarity as a small letter in the bottom left corner of items with a rarity colour: C, U, R, E, L, M, D, S, VS. Works with \"Rarity colours\" in Item Overlays."
+    )
+    val thickOutlines = toggle(
+        "access.thickOutlines", Category.ACCESS, false,
+        "Thicker outlines", "Draws search matches and other outlines 2 pixels wide instead of 1, so they are easier to see."
+    )
+    val reduceMotion = toggle(
+        "access.reduceMotion", Category.ACCESS, false,
+        "Reduce motion", "Stops everything KloronAddons animates: window animations, the Pulse and Rainbow accent effects and the moving level colours."
+    )
+    val infoAccess = info(
+        Category.ACCESS, "More options",
+        "For high contrast menus pick the \"High Contrast\" theme in General. For level colours you can tell apart pick the \"Accessible\" colour set in Tab List. Minecraft's own Options > Accessibility has the narrator, text background and a high contrast mode for the rest of the game."
     )
 
     /** Custom names of storage pages, keyed by page index (0-8 ender chest, 9+ backpacks). */
@@ -352,7 +457,9 @@ object Config {
         TAB("Tab List", "☺"),
         CHAT("Chat", "✉"),
         WORLD("World", "☀"),
+        SLAYERS("Slayers", "⚔"),
         SHORTCUTS("Shortcuts", "»"),
+        ACCESS("Accessibility", "☻"),
     }
 
     sealed class Option<T>(val key: String, val category: Category, val default: T, val name: String, val description: String) {

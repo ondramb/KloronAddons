@@ -75,6 +75,12 @@ object LevelColors {
             Tier.Gradient("Supernova", 0xFFDD55, 0xFF3D7F), Tier.Gradient("Eclipse", 0xFF9A3D, 0x5B3DFF),
             Tier.Wave("Wormhole", 0x7B2FFF, 0x2EE6FF),
         )),
+        // for colour vision deficiencies: Okabe-Ito colours, every tier differs in brightness or hue pair, nothing moves
+        ColorSet("Accessible", listOf(
+            Tier.Solid("Sky", 0x56B4E9), Tier.Solid("Orange", 0xE69F00), Tier.Solid("Yellow", 0xF0E442),
+            Tier.Gradient("Deep Blue", 0x0072B2, 0x56B4E9), Tier.Gradient("Sunrise", 0xD55E00, 0xF0E442),
+            Tier.Gradient("Orchid", 0xCC79A7, 0xFFFFFF), Tier.Gradient("Blue to Orange", 0x0072B2, 0xE69F00),
+        )),
     )
 
     val setNames: List<String> get() = sets.map { it.name }
@@ -146,10 +152,10 @@ object LevelColors {
             is Tier.Solid -> tier.rgb
             is Tier.Gradient -> Colors.lerp(tier.from or (0xFF shl 24), tier.to or (0xFF shl 24), t) and 0xFFFFFF
             is Tier.Wave -> {
-                val phase = System.currentTimeMillis() % 2400 / 2400.0 * Math.PI * 2 - index * 0.9
+                val phase = Access.clock() % 2400 / 2400.0 * Math.PI * 2 - index * 0.9
                 Colors.lerp(tier.from or (0xFF shl 24), tier.to or (0xFF shl 24), ((Math.sin(phase) + 1) / 2).toFloat()) and 0xFFFFFF
             }
-            is Tier.Rainbow -> Colors.hsv(System.currentTimeMillis() % 3000 / 3000f + index * 0.12f, tier.saturation, 1f) and 0xFFFFFF
+            is Tier.Rainbow -> Colors.hsv(Access.clock() % 3000 / 3000f + index * 0.12f, tier.saturation, 1f) and 0xFFFFFF
         }
     }
 }

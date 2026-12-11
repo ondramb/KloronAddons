@@ -6,16 +6,23 @@
   "client": [
     "AbstractContainerScreenMixin",
     "ChatComponentMixin",
+    "ClientPacketListenerMixin",
     "ContainerScreenMixin",
+    "EntityMixin",
+    "EntityRenderDispatcherMixin",
     "GuiGraphicsExtractorMixin",
     "GuiMixin",
     "HudMixin",
     "ItemModelResolverMixin",
     "KeyboardHandlerMixin",
     "LightmapRenderStateExtractorMixin",
+    "MinecraftMixin",
     "MultiPlayerGameModeMixin",
     "PlayerTabOverlayMixin",
+    "ScreenEffectRendererMixin",
     "TooltipRenderUtilMixin"
   ],
-  "injectors": { "defaultRequire": 1 }
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

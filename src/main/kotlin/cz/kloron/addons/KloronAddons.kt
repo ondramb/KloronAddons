@@ -65,6 +65,7 @@ object KloronAddons : ClientModInitializer {
             }
         }
         Keys.init()
+        cz.kloron.addons.slayer.SlayerHud.init()
 
         // tooltips: short numbers (only how the text is shown)
         ItemTooltipCallback.EVENT.register { _, _, _, lines ->
@@ -90,6 +91,7 @@ object KloronAddons : ClientModInitializer {
             cz.kloron.addons.util.ModUsers.tick(mc)
             cz.kloron.addons.util.UpdateCheck.tick(mc)
             if (Config.itemOverview.value) SackCache.tick(mc)
+            cz.kloron.addons.slayer.Slayer.tick(mc)
         }
 
         // "/ec" -> "/storage" (only the bare command typed by the player, see StorageOverlay.rewriteCommand)
@@ -100,12 +102,15 @@ object KloronAddons : ClientModInitializer {
             if (overlay) message else LevelColors.recolorChat(message)
         }
 
-        ClientReceiveMessageEvents.ALLOW_GAME.register { message, overlay -> overlay || ChatTweaks.allow(message.string) }
+        ClientReceiveMessageEvents.ALLOW_GAME.register { message, overlay ->
+            overlay || (ChatTweaks.allow(message.string) && cz.kloron.addons.slayer.SlayerWorld.allowChat(message.string))
+        }
 
         ClientReceiveMessageEvents.GAME.register { message, overlay ->
             if (!overlay) {
                 Hypixel.onChat(message.string)
                 Cooldowns.onChat(message.string)
+                cz.kloron.addons.slayer.Slayer.onChat(message.string)
             }
         }
 
@@ -113,6 +118,8 @@ object KloronAddons : ClientModInitializer {
             StorageOverlay.onDisconnect()
             SackCache.saveNow()
             Hypixel.reset()
+            cz.kloron.addons.slayer.Slayer.reset()
+            cz.kloron.addons.slayer.SlayerWorld.reset()
         }
         ClientLifecycleEvents.CLIENT_STOPPING.register {
             StorageOverlay.onDisconnect()

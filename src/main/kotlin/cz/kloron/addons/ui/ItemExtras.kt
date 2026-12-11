@@ -14,15 +14,14 @@ import java.util.WeakHashMap
  * nothing is sent or downloaded, and it only changes what is drawn.
  */
 object ItemExtras {
+    /** [rarity] is an index into [Access]' rarity lists, so the colours follow the colour vision setting. */
     private class Info(val rarity: Int?, val label: String?, val labelColor: Int)
 
     private val cache = WeakHashMap<ItemStack, Info>()
 
+    /** Longest first, so "VERY SPECIAL" wins over "SPECIAL" and "UNCOMMON" over "COMMON". */
     private val rarities = listOf(
-        "VERY SPECIAL" to 0xFFFF5555.toInt(), "SPECIAL" to 0xFFFF5555.toInt(), "ULTIMATE" to 0xFFAA0000.toInt(),
-        "ADMIN" to 0xFFAA0000.toInt(), "DIVINE" to 0xFF55FFFF.toInt(), "MYTHIC" to 0xFFFF55FF.toInt(),
-        "LEGENDARY" to 0xFFFFAA00.toInt(), "EPIC" to 0xFFAA00AA.toInt(), "RARE" to 0xFF5555FF.toInt(),
-        "UNCOMMON" to 0xFF55FF55.toInt(), "COMMON" to 0xFFFFFFFF.toInt(),
+        "VERY SPECIAL", "SPECIAL", "ULTIMATE", "ADMIN", "DIVINE", "MYTHIC", "LEGENDARY", "EPIC", "RARE", "UNCOMMON", "COMMON",
     )
     private val petRegex = Regex("^\\[Lvl (\\d{1,3})]")
     private val enchantRegex = Regex("^[A-Za-z' -]+ ([IVXLC]{1,7})$")
@@ -39,8 +38,8 @@ object ItemExtras {
     @JvmStatic
     fun drawBehind(g: GuiGraphicsExtractor, stack: ItemStack, x: Int, y: Int, inStorage: Boolean) {
         if (stack.isEmpty || !active(inStorage) || !Config.itemRarity.value || Config.itemRarityStyle.value != 0) return
-        val color = info(stack).rarity ?: return
-        g.fill(x, y, x + 16, y + 16, Colors.alpha(color, strength()))
+        val rarity = info(stack).rarity ?: return
+        g.fill(x, y, x + 16, y + 16, Colors.alpha(Access.rarityColor(rarity), strength()))
     }
 
     /** Drawn after the item and its count: outline / corner rarity marks and the small corner label. */
@@ -49,13 +48,27 @@ object ItemExtras {
         if (stack.isEmpty || !active(inStorage)) return
         val info = info(stack)
         if (Config.itemRarity.value && info.rarity != null) {
-            val c = Colors.alpha(info.rarity, (strength() + 0.35f).coerceAtMost(1f))
+            val color = Access.rarityColor(info.rarity)
+            val c = Colors.alpha(color, (strength() + 0.35f).coerceAtMost(1f))
             when (Config.itemRarityStyle.value) {
                 1 -> {
                     g.fill(x, y, x + 16, y + 1, c); g.fill(x, y + 15, x + 16, y + 16, c)
                     g.fill(x, y + 1, x + 1, y + 15, c); g.fill(x + 15, y + 1, x + 16, y + 15, c)
                 }
                 2 -> for (i in 0 until 4) g.fill(x + 12 + i, y + i, x + 16, y + i + 1, c)
+            }
+            if (Access.showLetters) {
+                // white letter on a dark tag in the bottom-left corner: readable on any colour
+                val letter = Access.rarityLetter(info.rarity)
+                val font = Minecraft.getInstance().font
+                val w = (font.width(letter) * 0.75f).toInt() + 2
+                g.fill(x, y + 10, x + w, y + 16, 0xD0000000.toInt())
+                val pose = g.pose()
+                pose.pushMatrix()
+                pose.translate(x + 1f, y + 10.5f)
+                pose.scale(0.75f, 0.75f)
+                g.text(font, letter, 0, 0, 0xFFFFFFFF.toInt(), false)
+                pose.popMatrix()
             }
         }
         val label = info.label ?: return
@@ -111,8 +124,8 @@ object ItemExtras {
             // recombobulated items wrap the line in an obfuscated "a" on both sides
             val line = raw.removePrefix("a ").removeSuffix(" a").trim()
             if (line.isEmpty() || line != line.uppercase()) continue
-            for ((word, color) in rarities) {
-                if (line == word || line.startsWith("$word ")) return color
+            for (word in rarities) {
+                if (line == word || line.startsWith("$word ")) return Access.rarityIndex(word)
             }
         }
         return null
