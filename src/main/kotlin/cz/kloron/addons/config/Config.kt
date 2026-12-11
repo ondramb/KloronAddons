@@ -344,7 +344,7 @@ object Config {
     ) { cz.kloron.addons.slayer.Slayer.resetSession() }
     val slayerIdleMinutes = slider(
         "slayer.idleMinutes", Category.SLAYERS, 1, 0, 10,
-        "Pause timers when idle", "When nothing happens for this long (no quest progress, no boss), the quest time, the spawn time and the session (bosses per hour) stop counting until you go on, so going AFK doesn't spoil your averages. 0 = never pause.", " min"
+        "Pause timers when idle", "When nothing happens for this long (no quest progress, no boss), the quest time, the spawn time and the session (bosses per hour) stop counting until you go on, so going AFK doesn't spoil your averages, and the slayer panel hides (it comes back on progress, a hit or a boss; your inventory still shows it). It also hides after you switch islands. 0 = never pause.", " min"
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val slayerMoveHud = action(
         "slayer.moveHud", Category.SLAYERS, "Move and resize", "Edit HUD",

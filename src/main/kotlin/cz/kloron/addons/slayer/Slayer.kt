@@ -133,7 +133,15 @@ object Slayer {
         questPaused += frozen; sessionPaused += frozen
         lastActivity = now
         manualPauseAt = 0L
+        away = false
     }
+
+    /** Switched island since the last progress, hit or boss: the panel hides until you slay again. */
+    private var away = false
+    private var lastLevel: Any? = null
+
+    /** Panel hidden on the HUD (it stays in your inventory for its buttons): idle, paused or on another island. */
+    val panelHidden get() = away || paused
 
     val paused get() = frozenFor(System.currentTimeMillis()) > 0L
 
@@ -162,6 +170,7 @@ object Slayer {
     fun tick(mc: Minecraft) {
         if (!Config.slayers.value || mc.player == null) { SlayerWorld.tick(mc); return }
         if (sessionStart == 0L) { sessionStart = System.currentTimeMillis(); lastActivity = sessionStart }
+        if (mc.level !== lastLevel) { if (lastLevel != null) away = true; lastLevel = mc.level }
         if (++tickCounter % 5 == 0) readScoreboard()
         if (phase == Phase.BOSS) activity() // fighting the boss is never idle
         SlayerWorld.tick(mc)
@@ -179,7 +188,7 @@ object Slayer {
         val newTier = roman[m.groupValues[2]] ?: 1
         if (newType != type || newTier != tier) {
             type = newType; tier = newTier
-            if (questStart == 0L) { activity(); questStart = System.currentTimeMillis(); questPaused = 0L }
+            if (questStart == 0L) { if (!away) activity(); questStart = System.currentTimeMillis(); questPaused = 0L }
         }
         val status = lines.getOrNull(i + 2).orEmpty()
         val now = System.currentTimeMillis()
@@ -190,7 +199,7 @@ object Slayer {
             status.startsWith("Boss slain") -> if (phase == Phase.BOSS) onBossSlain() else phase = Phase.SLAIN
             else -> progressLine.matchEntire(status)?.let {
                 val now2 = number(it.groupValues[1]) to number(it.groupValues[2])
-                if (now2 != progress) activity(now)
+                if (progress != null && now2 != progress) activity(now)
                 progress = now2
                 // progress on the sidebar means no boss is up (the spawn can lag a few seconds behind chat)
                 if (phase == Phase.NONE || phase == Phase.SLAIN || (phase == Phase.BOSS && now - bossSpawn > STALE_MS)) {

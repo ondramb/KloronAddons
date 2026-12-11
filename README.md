@@ -116,7 +116,8 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   click **Continue**; **Reset** (click twice) starts the session count and bosses per hour from
   zero. Also `/ka session pause`, `continue` and `reset`.
 - **Pause when idle**: when nothing happens for a minute (no progress, no boss; adjustable,
-  0 = off) the times stop on their own, so going AFK doesn't spoil your averages.
+  0 = off) the times stop on their own, so going AFK doesn't spoil your averages, and the slayer
+  panel hides until you slay again. It also hides after you switch islands.
 - **Highlight your boss and minibosses** with an outline, a thick box with a see-through fill,
   or both (box width and fill adjustable). Never through walls: the outline shows only while you
   can see the mob and walls hide the box. **Hide other players' bosses** and their name tags
@@ -225,6 +226,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.6.11**: The slayer panel hides when you're idle (same time as the timer pause) or after you switch islands, and comes back on quest progress, a hit or a boss. Your inventory still shows it with its session buttons.
 - **1.6.10**: The Pause / Continue and Reset session buttons sit right under the slayer panel (while your inventory is open) instead of under the inventory, and follow the panel when you move it. Checked every screen in every theme and fixed what didn't look right: on the light themes the slayer panel is readable (darker slayer colours, no text shadow) and tooltips and the scoreboard keep a dark background, because Hypixel's white and grey text can't be read on a light one; the slayer panel no longer covers the storage window and other menus; on smaller screens every settings category fits next to "Reset all" and hints no longer cover the hotbar; the HUD editor's help bar moved to the top; a rarity letter no longer hides the first digit of a stack count ("64" looked like "54").
 - **1.6.9**: Session controls under your inventory: pause and continue the slayer session (it also goes on by itself when you hit a mob or your quest progresses) and reset it. Quest, spawn and session times stop after a minute without progress (adjustable), so AFK time doesn't count.
 - **1.6.8**: New slayer panel: clearer layout (boss in its slayer colour, progress bar, boss timer against your PB, values lined up) and you choose its lines in Slayers (quest time, PB, averages, last kill, total kills, session, per hour, slayer level). The dagger outline in the hotbar is gone. Blaze attunement and dagger helper only looks at your own boss and its demons, not at other players' Inferno Demonlords next to you, and only while your boss is up. Sven T5 helper no longer gets confused by minibosses (Follower Soul, Primal Soul, ...) or other mobs crowding the boss and the chiefs: each mob is matched to its own name tag every tick, and soul particles next to another mob don't count for a chief.

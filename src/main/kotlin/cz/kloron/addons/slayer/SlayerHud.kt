@@ -40,7 +40,8 @@ object SlayerHud {
         val out = ArrayList<Piece>()
         val now = System.currentTimeMillis()
 
-        if (sample || Config.slayerHud.value) {
+        val hidden = !sample && Slayer.panelHidden && Minecraft.getInstance().gui.screen() !is net.minecraft.client.gui.screens.inventory.InventoryScreen
+        if (sample || (Config.slayerHud.value && !hidden)) {
             val rows = if (sample) Slayer.samplePanel() else Slayer.panelRows().toMutableList().also { r ->
                 if (Config.svenSolver.value && SlayerWorld.possessing && r.isNotEmpty()) {
                     val chief = SlayerWorld.soulChiefName
