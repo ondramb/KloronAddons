@@ -102,11 +102,13 @@ stays loaded and nothing is sent to the server.
 ### Slayers
 Off by default; turn on "Slayer helper" in the Slayers category. It reads your quest from the
 scoreboard and Hypixel's chat lines, and bosses from their name tags.
-- **Slayer panel**: boss and tier, progress to the boss, boss timer, average and best kill time,
-  bosses this session (and per hour) and your slayer level.
+- **Slayer panel**: boss and tier, progress to the boss, boss timer with your personal best (PB)
+  for that boss, average kill time, bosses this session (and per hour) and your slayer level.
 - **Alerts**: big "BOSS SPAWNED", "MINIBOSS" and "QUEST FAILED" texts with an optional sound.
-- **Kill time in chat** after each boss, with your best time and the spawn time. Statistics are
+- **Kill time in chat** after each boss, with your PB and the spawn time. Statistics are
   kept per boss and tier in `config/kloronaddons/slayer_stats.json`.
+- **Personal bests** of every slayer boss and tier (PB, average, kills) in chat with `/ka pb`
+  or "Personal bests" in Slayers.
 - **Highlight your boss and minibosses** with an outline, a thick box with a see-through fill,
   or both (box width and fill adjustable). Never through walls: the outline shows only while you
   can see the mob and walls hide the box. **Hide other players' bosses** and their name tags
@@ -210,6 +212,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.6.7**: Slayer timer fixed for Hypixel's current messages: the kill is taken from the moment the boss dies ("SLAYER QUEST COMPLETE!", the cocoon or the slayer kill healing), and the boss timer no longer keeps running into the next quest. Kill times and PBs are recorded again. PB for the boss you fight in the slayer panel, and `/ka pb` (or "Personal bests" in Slayers) lists the PBs of all slayers.
 - **1.6.6**: The arrow to your boss is now a line from your crosshair to your boss (or the Sven T5 chief to hit), much easier to see; width adjustable. Vanilla item textures no longer turn ores and other world blocks Hypixel builds from items into their plain base block (a copper block instead of the ore). When joining the KloronAddons user list fails, the chat now says why and what to do.
 - **1.6.5**: Arrow to your boss: when your boss (or the Sven T5 chief to hit) is beside or behind you, an arrow around the crosshair shows which way to turn - only while nothing blocks your view to it. Movable and resizable in the HUD editor.
 - **1.6.4**: Sven T5 picks the right chief: while the boss is invisible it stays with the chief it possessed, so the chief right next to it is marked (as CaribouStonks does), and only the soul particles of the possessed chief count. Before, the chief the boss stood next to before vanishing was used, which was often wrong.

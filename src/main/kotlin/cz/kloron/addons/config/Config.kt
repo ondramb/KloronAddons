@@ -331,6 +331,10 @@ object Config {
         "slayer.moveHud", Category.SLAYERS, "Move and resize", "Edit HUD",
         "Opens the HUD editor: drag the slayer panel, the Blaze attunement and dagger helper, the pillar timer and the alerts where you want them, and scroll over one to make it bigger or smaller. Also with /ka hud."
     )
+    val slayerBests = action(
+        "slayer.bests", Category.SLAYERS, "Personal bests", "Show in chat",
+        "Your fastest kill (PB), average kill time and number of kills for every slayer boss and tier, in chat. Also with /ka pb. Your PB for the boss you are fighting is in the slayer panel."
+    ) { net.minecraft.client.Minecraft.getInstance().gui.setScreen(null); cz.kloron.addons.slayer.Slayer.printBests() }
     val slayerSpawnAlert = toggle(
         "slayer.spawnAlert", Category.SLAYERS, true,
         "Boss spawn alert", "Big \"BOSS SPAWNED\" text in the middle of the screen when your boss appears, and \"QUEST FAILED\" when the quest fails."
@@ -512,8 +516,8 @@ object Config {
     private fun color(key: String, cat: Category, def: Int, name: String, desc: String, presets: List<Int> = colorPresets) =
         ColorOption(key, cat, def, name, desc, presets).also(options::add)
     private fun info(cat: Category, name: String, desc: String) = Info("info.${name.lowercase().replace(' ', '_')}", cat, name, desc).also(options::add)
-    private fun action(key: String, cat: Category, name: String, button: String, desc: String) =
-        Action(key, cat, name, desc, button) { cz.kloron.addons.ui.HudEditorScreen.open() }.also(options::add)
+    private fun action(key: String, cat: Category, name: String, button: String, desc: String, run: () -> Unit = { cz.kloron.addons.ui.HudEditorScreen.open() }) =
+        Action(key, cat, name, desc, button, run).also(options::add)
     private fun choice(key: String, cat: Category, def: Int, labels: List<String>, name: String, desc: String) =
         Choice(key, cat, def, labels, name, desc).also(options::add)
 

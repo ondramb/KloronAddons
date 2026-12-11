@@ -57,6 +57,7 @@ object KloronAddons : ClientModInitializer {
                         ).executes { Msg.chat("Usage: /ka find <item name>"); 1 })
                         .then(ClientCommands.literal("items").executes { pendingOverview = true; 1 })
                         .then(ClientCommands.literal("hud").executes { pendingHud = true; 1 })
+                        .then(ClientCommands.literal("pb").executes { cz.kloron.addons.slayer.Slayer.printBests(); 1 })
                         .then(ClientCommands.literal("theme")
                             .then(ClientCommands.literal("export").executes { Commands.exportTheme(); 1 })
                             .then(ClientCommands.literal("import")
