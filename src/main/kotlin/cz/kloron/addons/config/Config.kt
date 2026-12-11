@@ -397,7 +397,7 @@ object Config {
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val svenSolver = toggle(
         "slayer.svenSolver", Category.SLAYERS, true,
-        "Sven T5: soul chief", "Sven Packmaster T5: when the boss turns invisible and hides its soul in a chief wolf (Warrior, Ranger, Howling, Explosive), marks that chief with \"HIT\" above it and names it in the slayer panel. Found from where the boss vanished and from its soul particles."
+        "Sven T5: soul chief", "Sven Packmaster T5: when the boss turns invisible and hides its soul in a chief wolf (Warrior, Ranger, Howling, Explosive), marks that chief with \"HIT\" above it and names it in the slayer panel. Found from where the invisible boss is and from its soul particles."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val slayerSolverColor = color(
         "slayer.solverColor", Category.SLAYERS, 0xFF10B981.toInt(),

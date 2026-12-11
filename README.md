@@ -118,8 +118,8 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   (during Blaze quests or always) and the fire on your screen (World).
 - **Sven Packmaster T5**: while the boss is visible it is marked as usual; when it turns
   invisible and hides its soul in a chief wolf, that chief gets the box, outline and an arrow
-  above it, and the panel says which one to hit. The chief is found from where the boss vanished
-  and from its soul particles; stunned chiefs are skipped.
+  above it, and the panel says which one to hit. The chief is found from where the invisible boss
+  is and from its soul particles; stunned chiefs are skipped.
 
 **HUD editor** (`/ka hud` or "Edit HUD" in Slayers): drag the slayer panel, the attunement and
 dagger helper, the pillar timer and the alerts wherever you want them, scroll over one to make
@@ -207,6 +207,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.6.4**: Sven T5 picks the right chief: while the boss is invisible it stays with the chief it possessed, so the chief right next to it is marked (as CaribouStonks does), and only the soul particles of the possessed chief count. Before, the chief the boss stood next to before vanishing was used, which was often wrong.
 - **1.6.3**: Slayer bosses are found with Hypixel's new owner tag ("Name's SLAYER BOSS", also on the Sven T5 chiefs) as well as the old "Spawned by". Sven T5: the boss "Packmaster Soul" is told apart from the chiefs, and only your own chiefs are used. New minibosses Follower Soul and Primal Soul are highlighted.
 - **1.6.2**: Sven Packmaster T5 helper rewritten: the boss and then the possessed chief are marked through the whole fight, the chief is picked more reliably (where the boss vanished, soul particles, stunned chiefs skipped, no flickering between chiefs). New highlight style for slayer mobs: outline, box or both, with box width and fill settings, and an arrow above the Sven chief.
 - **1.6.1**: HUD editor (`/ka hud`, or "Edit HUD" in Slayers): move and resize the slayer panel, the Blaze attunement and dagger helper, the fire pillar timer and the slayer alerts with the mouse. Replaces the two panel position sliders (your old panel position is kept).

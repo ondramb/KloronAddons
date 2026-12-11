@@ -80,6 +80,7 @@ object SlayerWorld {
 
     /** Highlights [e] in the chosen style: the outline only while you can see it, the box like any block would be hidden. */
     private fun mark(e: Entity, color: Int, player: Player?, label: String? = null) {
+        if (marks.any { it.entity === e } || e.id in glow) return
         val style = Config.slayerHighlightStyle.value
         if (style != 1 && player != null && player.hasLineOfSight(e)) glow[e.id] = color
         if (style != 0 || label != null) marks += Mark(e, color, style != 0, label)
@@ -143,7 +144,7 @@ object SlayerWorld {
                 if (miniboss) continue
                 // keep the boss we already found, so a chief wolf walking under the tag doesn't take its place
                 val body = (if (mine) (level.getEntity(lastBossId) as? LivingEntity)?.takeIf { it.isAlive && near(it, stand, 6.0, 6.0) } else null)
-                    ?: bodyUnder(label?.first ?: stand, stands)
+                    ?: bodyUnder(label?.first ?: stand, stands, exclude = chiefs.keys)
                 if (mine) {
                     lastBossId = body?.id ?: lastBossId
                     if (body == null) continue
@@ -178,7 +179,7 @@ object SlayerWorld {
     }
 
     /** The mob a name tag stand belongs to: the closest living entity right below it, preferring the slayer's mob type. */
-    private fun bodyUnder(stand: ArmorStand, stands: List<ArmorStand>): LivingEntity? {
+    private fun bodyUnder(stand: ArmorStand, stands: List<ArmorStand>, exclude: Set<Int> = emptySet()): LivingEntity? {
         val level = stand.level()
         val box = stand.boundingBox.inflate(1.5, 0.0, 1.5).expandTowards(0.0, -4.5, 0.0)
         val want = when (Slayer.type) {
@@ -188,7 +189,7 @@ object SlayerWorld {
             Slayer.Type.BLAZE -> EntityTypes.BLAZE
             else -> null
         }
-        return level.getEntities(stand, box) { it is LivingEntity && it !is ArmorStand && it !is Player && it.isAlive }
+        return level.getEntities(stand, box) { it is LivingEntity && it !is ArmorStand && it !is Player && it.isAlive && it.id !in exclude }
             .minByOrNull { it.distanceToSqr(stand) + if (want != null && it.type != want) 1000.0 else 0.0 } as LivingEntity?
     }
 
@@ -300,20 +301,23 @@ object SlayerWorld {
         if (now != possessing) { possessing = now; possessed = null }
         if (possessing) {
             for (c in chiefs.values) c.evidence *= 0.9
+            // the invisible boss stays with the chief it possessed: credit the one chief right next to it
+            chiefs.values.filter { !it.stunned }
+                .map { it to (it.entity.x - boss.x).let { dx -> dx * dx } + (it.entity.z - boss.z).let { dz -> dz * dz } }
+                .filter { it.second <= 2.25 }
+                .minByOrNull { it.second }
+                ?.let { it.first.evidence += 1.5 }
             val current = possessed?.takeIf { !it.gone && !it.stunned }
-            val best = chiefs.values.filter { !it.stunned && it.evidence >= 3.0 }.maxByOrNull { it.evidence }
+            val best = chiefs.values.filter { !it.stunned && it.evidence > 3.0 }.maxByOrNull { it.evidence }
             possessed = when {
                 best == null -> current
                 current == null -> best
-                best !== current && best.evidence > current.evidence + 2.0 -> best
+                best !== current && best.evidence >= current.evidence + 2.0 -> best
                 else -> current
             }
         } else {
-            for (c in chiefs.values) {
-                c.evidence *= 0.97
-                val dx = c.entity.x - boss.x; val dz = c.entity.z - boss.z
-                if (!c.stunned && dx * dx + dz * dz <= 2.25) c.evidence += 1.5
-            }
+            // while the boss is out, no chief has its soul
+            for (c in chiefs.values) c.evidence = 0.0
         }
 
         val chief = possessed ?: return
@@ -341,10 +345,11 @@ object SlayerWorld {
 
     /** A particle packet from the server. Returns false when it should not be shown. */
     @JvmStatic
-    fun onParticle(type: ParticleType<*>, x: Double, y: Double, z: Double): Boolean {
+    fun onParticle(type: ParticleType<*>, x: Double, y: Double, z: Double, count: Int): Boolean {
         if (!Config.slayers.value || !Hypixel.inSkyblock) return true
-        if (type == ParticleTypes.SOUL && possessing) {
-            // each soul particle counts for the one chief it is closest to (within 2 blocks of its body)
+        // the possessed chief's soul shows as packets of exactly 2 SOUL particles; other soul effects use other counts
+        if (type == ParticleTypes.SOUL && count == 2 && possessing) {
+            // each such packet counts for the one chief it is closest to (within 2 blocks of its body)
             chiefs.values.filter { !it.stunned && !it.gone }
                 .map { it to it.entity.distanceToSqr(x, y - 0.5, z) }
                 .filter { it.second <= 4.0 }

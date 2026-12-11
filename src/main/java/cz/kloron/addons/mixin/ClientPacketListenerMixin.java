@@ -16,6 +16,6 @@ public abstract class ClientPacketListenerMixin {
     private void kloron$particles(ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
         // the packet arrives on the network thread first and is handed to the game thread; act only there
         if (!Minecraft.getInstance().isSameThread()) return;
-        if (!SlayerWorld.onParticle(packet.particle().getType(), packet.x(), packet.y(), packet.z())) ci.cancel();
+        if (!SlayerWorld.onParticle(packet.particle().getType(), packet.x(), packet.y(), packet.z(), packet.count())) ci.cancel();
     }
 }
