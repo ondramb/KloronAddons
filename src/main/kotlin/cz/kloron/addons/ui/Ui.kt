@@ -119,6 +119,15 @@ object Theme {
         opacity = Config.storageOpacity.value / 100f
     }
 
+    /**
+     * For boxes behind text coloured by the server (tooltips, the scoreboard): Hypixel writes white and
+     * grey text, which can't be read on a light background, so light themes fall back to a dark one here.
+     */
+    fun useMenuForServerText() {
+        useMenu()
+        if (palette.light) palette = palettes[0]
+    }
+
     /** Settings preview of the Custom Theme category: the custom palette, whatever theme is picked. */
     fun useCustomPreview() {
         palette = customPalette()

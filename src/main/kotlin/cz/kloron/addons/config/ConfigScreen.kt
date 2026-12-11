@@ -97,7 +97,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
     private val showPreview get() = !searching && category in previewCategories
 
     /** Sidebar rows shrink a little on small screens so every category and "Reset all" fit. */
-    private val sidebarStep get() = ((ph - HEADER_H - 40) / Config.Category.entries.size).coerceIn(17, 23)
+    private val sidebarStep get() = ((ph - HEADER_H - 40) / Config.Category.entries.size).coerceIn(13, 23)
     private val sidebarRowH get() = sidebarStep - 3
     private val resetAllArmed get() = System.currentTimeMillis() < resetAllArmedUntil
 
@@ -182,8 +182,8 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
         // option list
         drawOptions(g, mouseX, mouseY)
 
-        // footer hint under the panel
-        Draw.centered(g, "Changes are saved automatically  ·  Esc to close", width / 2, py + ph + 6, Theme.TEXT_MUTED)
+        // footer hint under the panel, only when there is room above the hotbar
+        if (py + ph + 16 <= height - 24) Draw.centered(g, "Changes are saved automatically  ·  Esc to close", width / 2, py + ph + 6, Theme.TEXT_MUTED)
     }
 
     private fun drawOptions(g: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {

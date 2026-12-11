@@ -27,7 +27,11 @@ object SlayerHud {
     private fun draw(g: GuiGraphicsExtractor) {
         val mc = Minecraft.getInstance()
         // the editor draws its own copies
-        if (mc.gui.hud.isHidden || !Slayer.active || mc.gui.screen() is HudEditorScreen) return
+        if (mc.gui.hud.isHidden || !Slayer.active) return
+        // with a menu open the panel stays only for your inventory (its session buttons) and chat:
+        // big windows like the storage or the item overview would be covered by it
+        val screen = mc.gui.screen()
+        if (screen != null && screen !is net.minecraft.client.gui.screens.inventory.InventoryScreen && screen !is net.minecraft.client.gui.screens.ChatScreen) return
         for (p in pieces(sample = false)) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
     }
 
@@ -82,6 +86,10 @@ object SlayerHud {
         val bh = rows.sumOf { height(it) } + pad * 2 - 2
         return Piece(HudLayout.slayerPanel, bw, bh) { g ->
             Theme.useMenu()
+            // light themes: dark text without shadow, pale slayer colours darkened so they stay readable
+            val light = Theme.isLight
+            val shadow = !light
+            fun ink(c: Int) = if (light && Colors.luminance(c) > 0.35f) Colors.lerp(c, 0xFF000000.toInt(), 0.5f) else c
             Draw.roundBordered(g, 0, 0, bw, bh, Theme.PANEL, Theme.PANEL_BORDER)
             val x = pad + 2
             val right = bw - pad
@@ -89,23 +97,24 @@ object SlayerHud {
             for (r in rows) {
                 when (r) {
                     is Slayer.Row.Title -> {
-                        g.fill(1, 1, 3, bh - 1, r.color)
-                        Draw.text(g, r.text, x, y, r.color, true)
-                        g.fill(x, y + 11, right, y + 12, Colors.withAlpha(r.color, 70))
+                        val c = ink(r.color)
+                        g.fill(1, 1, 3, bh - 1, c)
+                        Draw.text(g, r.text, x, y, c, shadow)
+                        g.fill(x, y + 11, right, y + 12, Colors.withAlpha(c, 70))
                     }
                     is Slayer.Row.Bar -> {
-                        Draw.text(g, r.left, x, y, Theme.TEXT, true)
-                        Draw.text(g, r.right, right - Draw.width(r.right), y, Theme.TEXT_DIM, true)
+                        Draw.text(g, r.left, x, y, Theme.TEXT, shadow)
+                        Draw.text(g, r.right, right - Draw.width(r.right), y, Theme.TEXT_DIM, shadow)
                         val by = y + 10
-                        g.fill(x, by, right, by + 4, Colors.withAlpha(0x000000, 110))
+                        g.fill(x, by, right, by + 4, Colors.withAlpha(0x000000, if (light) 40 else 110))
                         val fill = x + ((right - x) * r.fraction).toInt()
-                        if (fill > x) g.fill(x, by, fill, by + 4, 0xFF000000.toInt() or (r.color and 0xFFFFFF))
+                        if (fill > x) g.fill(x, by, fill, by + 4, 0xFF000000.toInt() or (ink(r.color) and 0xFFFFFF))
                     }
                     is Slayer.Row.Stat -> {
-                        Draw.text(g, r.label, x, y, Theme.TEXT_MUTED, true)
-                        Draw.text(g, r.value, right - Draw.width(r.value), y, if (r.valueColor != 0) r.valueColor else Theme.TEXT, true)
+                        Draw.text(g, r.label, x, y, Theme.TEXT_MUTED, shadow)
+                        Draw.text(g, r.value, right - Draw.width(r.value), y, if (r.valueColor != 0) ink(r.valueColor) else Theme.TEXT, shadow)
                     }
-                    is Slayer.Row.Note -> Draw.text(g, r.text, x, y, r.color, true)
+                    is Slayer.Row.Note -> Draw.text(g, r.text, x, y, ink(r.color), shadow)
                 }
                 y += height(r)
             }

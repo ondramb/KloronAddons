@@ -423,7 +423,8 @@ class OverlayView {
         }
 
         // hints
-        if (Config.storageShowEmptyHint.value) {
+        // (only with room above the hotbar, it would be drawn over it otherwise)
+        if (Config.storageShowEmptyHint.value && pp.y + pp.h + 14 <= height - 23) {
             val hint = if (Config.storagePageIcons.value)
                 "Click a page: open  ·  Right-click a name: rename  ·  Click a name holding an item: set icon  ·  Ctrl+F: search"
             else "Click a page: open  ·  Right-click a name: rename  ·  Ctrl+F: search"

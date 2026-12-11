@@ -355,8 +355,8 @@ object Slayer {
                     out += Row.Bar("${fmt(cur)} / ${fmt(max)}", "${(f * 100).toInt()}%", f, colorOf(t))
                 }
                 if (Config.panelQuestTime.value && questStart > 0) out += Row.Stat("Quest time", clock(questElapsed(now)))
-                if (manuallyPaused) out += Row.Note("Session paused - hit a mob to go on", 0xFF9CA3AF.toInt())
-                else if (paused) out += Row.Note("Timers paused - no progress", 0xFF9CA3AF.toInt())
+                if (manuallyPaused) out += Row.Note("Paused - hit a mob to go on", 0xFF9CA3AF.toInt())
+                else if (paused) out += Row.Note("Paused - no progress", 0xFF9CA3AF.toInt())
             }
         }
         if (s != null) {

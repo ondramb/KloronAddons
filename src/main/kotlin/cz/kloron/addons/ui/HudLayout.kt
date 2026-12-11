@@ -26,7 +26,7 @@ object HudLayout {
 
     val slayerPanel = Element("slayer.panel", "Slayer panel", 0.01f, 0.35f)
     val alerts = Element("slayer.alerts", "Slayer alerts", 0.5f, 0.24f)
-    val pillar = Element("slayer.pillar", "Blaze: fire pillar timer", 0.5f, 0.36f)
+    val pillar = Element("slayer.pillar", "Blaze: fire pillar timer", 0.5f, 0.40f)
     val attunement = Element("slayer.attunement", "Blaze: attunement and dagger", 0.5f, 0.61f)
 
     val all = listOf(slayerPanel, alerts, pillar, attunement)

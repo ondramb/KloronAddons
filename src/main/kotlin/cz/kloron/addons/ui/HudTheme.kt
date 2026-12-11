@@ -13,7 +13,7 @@ object HudTheme {
     /** Replaces the two plain boxes of the sidebar: [title] = the header row. */
     @JvmStatic
     fun scoreboardBox(g: GuiGraphicsExtractor, x1: Int, y1: Int, x2: Int, y2: Int, title: Boolean) {
-        Theme.useMenu()
+        Theme.useMenuForServerText()
         if (title) {
             g.fill(x1, y1, x2, y2, Colors.alpha(Theme.SURFACE, 0.92f))
             g.fill(x1, y2 - 1, x2, y2, Theme.accent)
@@ -27,7 +27,7 @@ object HudTheme {
     @JvmStatic
     fun tooltip(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int): Boolean {
         if (!Config.themedTooltips.value) return false
-        Theme.useMenu()
+        Theme.useMenuForServerText()
         Draw.roundBordered(g, x - 4, y - 4, w + 8, h + 8, Colors.withAlpha(Theme.PANEL, 0xF2), Theme.accent)
         return true
     }

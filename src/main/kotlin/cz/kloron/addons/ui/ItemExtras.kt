@@ -58,14 +58,19 @@ object ItemExtras {
                 2 -> for (i in 0 until 4) g.fill(x + 12 + i, y + i, x + 16, y + i + 1, c)
             }
             if (Access.showLetters) {
-                // white letter on a dark tag in the bottom-left corner: readable on any colour
+                // white letter on a dark tag in the bottom-left corner: readable on any colour. A stack of
+                // 10+ shows a two-digit count there, which the tag would cut ("64" read as "54"), so the
+                // letter moves to the top-right corner then.
                 val letter = Access.rarityLetter(info.rarity)
                 val font = Minecraft.getInstance().font
                 val w = (font.width(letter) * 0.75f).toInt() + 2
-                g.fill(x, y + 10, x + w, y + 16, 0xD0000000.toInt())
+                val top = stack.count >= 10
+                val lx = if (top) x + 16 - w else x
+                val ly = if (top) y else y + 10
+                g.fill(lx, ly, lx + w, ly + 6, 0xD0000000.toInt())
                 val pose = g.pose()
                 pose.pushMatrix()
-                pose.translate(x + 1f, y + 10.5f)
+                pose.translate(lx + 1f, ly + 0.5f)
                 pose.scale(0.75f, 0.75f)
                 g.text(font, letter, 0, 0, 0xFFFFFFFF.toInt(), false)
                 pose.popMatrix()

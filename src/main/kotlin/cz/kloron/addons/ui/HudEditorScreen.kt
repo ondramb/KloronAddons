@@ -43,6 +43,8 @@ class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("K
     private fun boxAt(mx: Double, my: Double) =
         boxes().lastOrNull { mx >= it.x - 2 && mx < it.x + it.w + 2 && my >= it.y - 2 && my < it.y + it.h + 2 }
 
+    private val BAR_Y = 16
+
     override fun isPauseScreen() = false
 
     override fun onClose() {
@@ -83,13 +85,16 @@ class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("K
         val resetLabel = if (System.currentTimeMillis() < resetArmedUntil) "Click again to reset all" else "Reset all"
         val barW = Draw.width(help) + Draw.width(resetLabel) + 34
         val bx = (width - barW) / 2
-        val by = height - 22
+        // at the top, under the title: at the bottom it would cover the hotbar
+        val by = BAR_Y
         Draw.roundBordered(g, bx, by, barW, 16, Theme.PANEL, Theme.PANEL_BORDER)
         Draw.text(g, help, bx + 8, by + 4, Theme.TEXT_MUTED)
         val rx = bx + barW - Draw.width(resetLabel) - 8
         val resetHover = mouseX >= rx - 4 && mouseX < bx + barW && mouseY >= by && mouseY < by + 16
         Draw.text(g, resetLabel, rx, by + 4, if (resetHover) accent else Theme.TEXT)
-        Draw.centered(g, "KloronAddons HUD", width / 2, 6, Theme.TEXT)
+        // drawn over the game world, so always white with a shadow (a dark theme text colour would vanish there)
+        val title = "KloronAddons HUD"
+        Draw.text(g, title, (width - Draw.width(title)) / 2, 5, 0xFFFFFFFF.toInt(), true)
     }
 
     private fun outline(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int, c: Int) {
@@ -103,7 +108,7 @@ class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("K
         val barW = Draw.width(help) + Draw.width(resetLabel) + 34
         val bx = (width - barW) / 2
         val rx = bx + barW - Draw.width(resetLabel) - 8
-        return mx >= rx - 4 && mx < bx + barW && my >= height - 22 && my < height - 6
+        return mx >= rx - 4 && mx < bx + barW && my >= BAR_Y && my < BAR_Y + 16
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
