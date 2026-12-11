@@ -207,6 +207,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.6.3**: Slayer bosses are found with Hypixel's new owner tag ("Name's SLAYER BOSS", also on the Sven T5 chiefs) as well as the old "Spawned by". Sven T5: the boss "Packmaster Soul" is told apart from the chiefs, and only your own chiefs are used. New minibosses Follower Soul and Primal Soul are highlighted.
 - **1.6.2**: Sven Packmaster T5 helper rewritten: the boss and then the possessed chief are marked through the whole fight, the chief is picked more reliably (where the boss vanished, soul particles, stunned chiefs skipped, no flickering between chiefs). New highlight style for slayer mobs: outline, box or both, with box width and fill settings, and an arrow above the Sven chief.
 - **1.6.1**: HUD editor (`/ka hud`, or "Edit HUD" in Slayers): move and resize the slayer panel, the Blaze attunement and dagger helper, the fire pillar timer and the slayer alerts with the mouse. Replaces the two panel position sliders (your old panel position is kept).
 - **1.6.0**: New **Slayers** category: slayer panel with quest progress, boss timer and kill-time statistics, spawn/miniboss alerts, outline for your own boss and minibosses (only while visible), hiding other players' bosses, Inferno Demonlord attunement and dagger helper, fire pillar countdown, hiding fire particles and the fire overlay, and a Sven Packmaster T5 soul chief helper. New **Accessibility** category: colour-vision modes, rarity letters, thicker outlines, reduce motion, a High Contrast theme and an Accessible level colour set.
