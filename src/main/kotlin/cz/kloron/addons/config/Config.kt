@@ -349,20 +349,32 @@ object Config {
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val slayerHighlightBoss = toggle(
         "slayer.highlightBoss", Category.SLAYERS, true,
-        "Highlight your boss", "Outlines your own boss (the one \"Spawned by\" you) - only while you can see it, never through walls."
+        "Highlight your boss", "Marks your own boss (the one \"Spawned by\" you) in the style below - never through walls."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val slayerBossColor = color(
         "slayer.bossColor", Category.SLAYERS, 0xFFF43F5E.toInt(),
-        "Boss outline colour", "Colour of your boss's outline."
+        "Boss colour", "Colour of your boss's outline and box."
     ).apply { enabledWhen = { slayers.value && slayerHighlightBoss.value }; disabledHint = "Turn on \"Highlight your boss\" first." }
     val slayerHighlightMiniboss = toggle(
         "slayer.highlightMiniboss", Category.SLAYERS, true,
-        "Highlight minibosses", "Outlines slayer minibosses near you while you have a slayer quest - only while you can see them."
+        "Highlight minibosses", "Marks slayer minibosses near you while you have a slayer quest - never through walls."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val slayerMinibossColor = color(
         "slayer.minibossColor", Category.SLAYERS, 0xFFF59E0B.toInt(),
-        "Miniboss outline colour", "Colour of the miniboss outline."
+        "Miniboss colour", "Colour of the miniboss outline and box."
     ).apply { enabledWhen = { slayers.value && slayerHighlightMiniboss.value }; disabledHint = "Turn on \"Highlight minibosses\" first." }
+    val slayerHighlightStyle = choice(
+        "slayer.highlightStyle", Category.SLAYERS, 2, listOf("Outline", "Box", "Outline and box"),
+        "Highlight style", "How your boss, minibosses and the Sven T5 soul chief are marked. Outline is Minecraft's glow, shown only while you can see the mob. Box is a thick frame with a see-through fill that walls hide like any block."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val slayerBoxWidth = slider(
+        "slayer.boxWidth", Category.SLAYERS, 4, 1, 10,
+        "Box line width", "How thick the box lines are."
+    ).apply { enabledWhen = { slayers.value && slayerHighlightStyle.value != 0 }; disabledHint = "Pick a highlight style with a box first." }
+    val slayerBoxFill = slider(
+        "slayer.boxFill", Category.SLAYERS, 25, 0, 80,
+        "Box fill", "How strongly the inside of the box is coloured. 0 leaves only the frame.", "%"
+    ).apply { enabledWhen = { slayers.value && slayerHighlightStyle.value != 0 }; disabledHint = "Pick a highlight style with a box first." }
     val slayerHideOthers = toggle(
         "slayer.hideOthers", Category.SLAYERS, false,
         "Hide other players' bosses", "Other players' slayer bosses and their name tags are not drawn, so you see your own. They are still there: you can still hit them by accident."
@@ -385,11 +397,11 @@ object Config {
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val svenSolver = toggle(
         "slayer.svenSolver", Category.SLAYERS, true,
-        "Sven T5: soul chief", "Sven Packmaster T5: outlines the chief wolf (Warrior, Ranger, Howling, Explosive) that the boss's soul particles gather around, and names it in the slayer panel."
+        "Sven T5: soul chief", "Sven Packmaster T5: when the boss turns invisible and hides its soul in a chief wolf (Warrior, Ranger, Howling, Explosive), marks that chief with \"HIT\" above it and names it in the slayer panel. Found from where the boss vanished and from its soul particles."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val slayerSolverColor = color(
         "slayer.solverColor", Category.SLAYERS, 0xFF10B981.toInt(),
-        "Sven T5 outline colour", "Colour of the soul chief's outline."
+        "Sven T5 colour", "Colour of the soul chief's outline, box and \"HIT\" sign."
     ).apply { enabledWhen = { slayers.value && svenSolver.value }; disabledHint = "Turn on \"Sven T5: soul chief\" first." }
 
     // ---- Shortcuts -------------------------------------------------------------------------

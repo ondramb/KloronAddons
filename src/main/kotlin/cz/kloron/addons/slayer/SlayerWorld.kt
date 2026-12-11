@@ -8,6 +8,9 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.core.particles.ParticleType
 import net.minecraft.core.particles.ParticleTypes
+import net.minecraft.gizmos.GizmoStyle
+import net.minecraft.gizmos.Gizmos
+import net.minecraft.world.phys.Vec3
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
@@ -46,6 +49,7 @@ object SlayerWorld {
 
     var ownBoss: Entity? = null
         private set
+    private var lastBossId = -1
 
     /** Attunement the targeted demon needs right now. */
     var attunement: Attunement? = null
@@ -58,22 +62,48 @@ object SlayerWorld {
     /** Last attunement Hypixel announced for each dagger (title shown when you switch it). */
     private val daggerState = HashMap<String, Attunement>()
 
-    // Sven T5: chief entity id -> soul evidence
-    private val chiefEvidence = HashMap<Int, Double>()
     var soulChief: Entity? = null
         private set
     var soulChiefName: String? = null
         private set
 
-    private var tick = 0
+    /** Boxes and labels drawn this tick (they are depth tested, so walls hide them). */
+    private class Mark(val entity: Entity, val color: Int, val box: Boolean, val label: String?)
+    private val marks = ArrayList<Mark>()
+
+    /** Highlights [e] in the chosen style: the outline only while you can see it, the box like any block would be hidden. */
+    private fun mark(e: Entity, color: Int, player: Player?, label: String? = null) {
+        val style = Config.slayerHighlightStyle.value
+        if (style != 1 && player != null && player.hasLineOfSight(e)) glow[e.id] = color
+        if (style != 0 || label != null) marks += Mark(e, color, style != 0, label)
+    }
+
+    private fun drawMarks() {
+        if (marks.isEmpty()) return
+        val width = Config.slayerBoxWidth.value.toFloat()
+        val fillAlpha = (Config.slayerBoxFill.value * 255 / 100).coerceIn(0, 255)
+        for (m in marks) {
+            val rgb = m.color and 0xFFFFFF
+            if (m.box) {
+                val fill = (fillAlpha shl 24) or rgb
+                val style = if (fillAlpha > 0) GizmoStyle.strokeAndFill(0xFF000000.toInt() or rgb, width, fill) else GizmoStyle.stroke(0xFF000000.toInt() or rgb, width)
+                Gizmos.cuboid(m.entity.boundingBox.inflate(0.08), style)
+            }
+            if (m.label != null) {
+                // a big arrow pointing down at the mob, above its name tags
+                val e = m.entity
+                val top = e.y + e.bbHeight
+                Gizmos.arrow(Vec3(e.x, top + 3.2, e.z), Vec3(e.x, top + 0.6, e.z), 0xFF000000.toInt() or rgb, width + 2f)
+            }
+        }
+    }
 
     fun tick(mc: Minecraft) {
         val level = mc.level ?: return
         val player = mc.player ?: return
-        if (++tick % 2 != 0) return
-        glow.clear(); hidden.clear()
+        glow.clear(); hidden.clear(); marks.clear()
         ownBoss = null; attunement = null; pillarSeconds = null; soulChief = null; soulChiefName = null
-        if (!Config.slayers.value || !Hypixel.inSkyblock) return
+        if (!Config.slayers.value || !Hypixel.inSkyblock) { svenReset(); return }
 
         val me = player.gameProfile.name
         val stands = ArrayList<ArmorStand>()
@@ -84,23 +114,32 @@ object SlayerWorld {
             val name = stand.customName?.string?.stripFormatting()?.trim() ?: continue
             if (name.startsWith("Spawned by: ")) {
                 val owner = name.removePrefix("Spawned by: ").trim()
-                val body = bodyUnder(stand, stands)
-                if (owner.equals(me, ignoreCase = true)) {
+                val mine = owner.equals(me, ignoreCase = true)
+                // keep the boss we already found, so a chief wolf walking under the tag doesn't take its place
+                val body = (if (mine) (level.getEntity(lastBossId) as? LivingEntity)?.takeIf { it.isAlive && near(it, stand, 6.0, 6.0) } else null)
+                    ?: bodyUnder(stand, stands)
+                if (mine) {
+                    lastBossId = body?.id ?: lastBossId
                     if (body == null) continue
                     ownBoss = body
-                    if (Config.slayerHighlightBoss.value && player.hasLineOfSight(body)) glow[body.id] = Config.slayerBossColor.value
+                    if (Config.slayerHighlightBoss.value && !body.isInvisible) mark(body, Config.slayerBossColor.value, player)
                 } else if (Config.slayerHideOthers.value) {
                     if (body != null) hidden += body.id
                     for (s in stands) if (near(s, stand, 1.5, 3.5)) hidden += s.id
                 }
             } else if (Config.slayerHighlightMiniboss.value && type != null && minibossNames.any { name.contains(it) }) {
                 val body = bodyUnder(stand, stands) ?: continue
-                if (body.id !in hidden && player.hasLineOfSight(body)) glow[body.id] = Config.slayerMinibossColor.value
+                if (body.id !in hidden) mark(body, Config.slayerMinibossColor.value, player)
             }
         }
 
         if (type == Slayer.Type.BLAZE) blaze(mc, player, stands)
-        if (type == Slayer.Type.WOLF && Slayer.tier >= 5 && Slayer.phase == Slayer.Phase.BOSS) sven(player, stands) else chiefEvidence.clear()
+        if (type == Slayer.Type.WOLF && Slayer.tier >= 5 && Slayer.phase == Slayer.Phase.BOSS) {
+            // the boss's name tag can vanish while its soul is in a chief: keep using the boss we found
+            val boss = ownBoss ?: level.getEntity(lastBossId)?.takeIf { it.isAlive && it.distanceToSqr(player) < 48.0 * 48.0 }
+            sven(boss, stands)
+        } else svenReset()
+        drawMarks()
     }
 
     /** The mob a name tag stand belongs to: the closest living entity right below it. */
@@ -189,21 +228,66 @@ object SlayerWorld {
     }
 
     // ---- Sven Packmaster T5 ---------------------------------------------------------------------
-    /** Chiefs near the boss; the one surrounded by soul particles is the one to hit. */
-    private fun sven(player: Player, stands: List<ArmorStand>) {
-        val chiefs = HashMap<Int, Pair<LivingEntity, String>>()
+    // Mid-fight the boss turns invisible and its soul goes into one of the four chief wolves next to it.
+    // Evidence for each chief: being right next to the boss just before it vanishes, then the SOUL
+    // particles the server sends around the possessed chief. A chief at 1 HP is stunned and is not it.
+    private class Chief(val entity: LivingEntity, val name: String) {
+        var evidence = 0.0
+        val stunned get() = entity.health <= 1f
+        val gone get() = entity.isRemoved || !entity.isAlive
+    }
+    private val chiefs = HashMap<Int, Chief>()
+    private var possessed: Chief? = null
+    /** The boss is invisible: its soul is in a chief. */
+    var possessing = false
+        private set
+
+    private fun sven(boss: Entity?, stands: List<ArmorStand>) {
+        if (boss == null) { possessed = null; return }
+        chiefs.values.removeIf { it.gone }
         for (s in stands) {
             val name = s.customName!!.string.stripFormatting()
             val chief = chiefNames.firstOrNull { name.contains(it) } ?: continue
-            val body = bodyUnder(s, stands) ?: continue
-            chiefs[body.id] = body to chief
+            if (chiefs.values.any { it.name == chief } || s.distanceToSqr(boss) > 24.0 * 24.0) continue
+            val body = chiefBody(s, boss) ?: continue
+            chiefs[body.id] = Chief(body, chief)
         }
-        chiefEvidence.keys.retainAll(chiefs.keys)
-        for (k in chiefEvidence.keys.toList()) chiefEvidence[k] = chiefEvidence[k]!! * 0.99
-        val best = chiefEvidence.filter { it.value >= 2.0 }.maxByOrNull { it.value } ?: return
-        val (body, name) = chiefs[best.key] ?: return
-        soulChief = body; soulChiefName = name
-        if (Config.svenSolver.value) glow[body.id] = Config.slayerSolverColor.value
+
+        val now = boss.isInvisible
+        if (now != possessing) { possessing = now; possessed = null }
+        if (possessing) {
+            for (c in chiefs.values) c.evidence *= 0.9
+            val current = possessed?.takeIf { !it.gone && !it.stunned }
+            val best = chiefs.values.filter { !it.stunned && it.evidence >= 3.0 }.maxByOrNull { it.evidence }
+            possessed = when {
+                best == null -> current
+                current == null -> best
+                best !== current && best.evidence > current.evidence + 2.0 -> best
+                else -> current
+            }
+        } else {
+            for (c in chiefs.values) {
+                c.evidence *= 0.97
+                val dx = c.entity.x - boss.x; val dz = c.entity.z - boss.z
+                if (!c.stunned && dx * dx + dz * dz <= 2.25) c.evidence += 1.5
+            }
+        }
+
+        val chief = possessed ?: return
+        soulChief = chief.entity; soulChiefName = chief.name
+        if (Config.svenSolver.value) mark(chief.entity, Config.slayerSolverColor.value, player = Minecraft.getInstance().player, label = "HIT")
+    }
+
+    /** The chief wolf under a chief name tag (not the boss, not a chief we already know). */
+    private fun chiefBody(stand: ArmorStand, boss: Entity): LivingEntity? {
+        val box = stand.boundingBox.inflate(1.5, 0.0, 1.5).expandTowards(0.0, -4.5, 0.0)
+        return stand.level().getEntities(stand, box) {
+            it is LivingEntity && it !is ArmorStand && it !is Player && it.isAlive && it !== boss && it.id !in chiefs
+        }.minByOrNull { it.distanceToSqr(stand) } as LivingEntity?
+    }
+
+    private fun svenReset() {
+        chiefs.clear(); possessed = null; possessing = false
     }
 
     // ---- hooks from mixins ----------------------------------------------------------------------
@@ -216,13 +300,13 @@ object SlayerWorld {
     @JvmStatic
     fun onParticle(type: ParticleType<*>, x: Double, y: Double, z: Double): Boolean {
         if (!Config.slayers.value || !Hypixel.inSkyblock) return true
-        if (type == ParticleTypes.SOUL && Slayer.type == Slayer.Type.WOLF && Slayer.tier >= 5) {
-            val level = Minecraft.getInstance().level
-            // each soul particle counts for the one chief closest to it (within 4 blocks)
-            val nearest = level?.let { l ->
-                candidateChiefs().mapNotNull { l.getEntity(it) }.filter { it.distanceToSqr(x, y, z) < 16.0 }.minByOrNull { it.distanceToSqr(x, y, z) }
-            }
-            if (nearest != null) chiefEvidence[nearest.id] = (chiefEvidence[nearest.id] ?: 0.0) + 4.0
+        if (type == ParticleTypes.SOUL && possessing) {
+            // each soul particle counts for the one chief it is closest to (within 2 blocks of its body)
+            chiefs.values.filter { !it.stunned && !it.gone }
+                .map { it to it.entity.distanceToSqr(x, y - 0.5, z) }
+                .filter { it.second <= 4.0 }
+                .minByOrNull { it.second }
+                ?.let { it.first.evidence += 4.0 }
         }
         val hide = when (Config.blazeHideFire.value) {
             1 -> Slayer.type == Slayer.Type.BLAZE
@@ -230,16 +314,6 @@ object SlayerWorld {
             else -> false
         }
         return !(hide && type in fireParticles)
-    }
-
-    /** Living entities below chief name tags (used before any soul particle was seen). */
-    private fun candidateChiefs(): List<Int> {
-        val mc = Minecraft.getInstance()
-        val level = mc.level ?: return emptyList()
-        val player = mc.player ?: return emptyList()
-        val stands = level.entitiesForRendering().filterIsInstance<ArmorStand>()
-            .filter { it.hasCustomName() && it.distanceToSqr(player) < 48.0 * 48.0 }
-        return stands.filter { s -> chiefNames.any { s.customName!!.string.contains(it) } }.mapNotNull { bodyUnder(it, stands)?.id }
     }
 
     @JvmStatic
@@ -256,6 +330,6 @@ object SlayerWorld {
     }
 
     fun reset() {
-        glow.clear(); hidden.clear(); chiefEvidence.clear(); daggerState.clear()
+        glow.clear(); hidden.clear(); marks.clear(); daggerState.clear(); svenReset(); lastBossId = -1
     }
 }

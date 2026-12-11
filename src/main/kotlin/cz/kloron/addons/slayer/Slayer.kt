@@ -105,7 +105,7 @@ object Slayer {
     private var tickCounter = 0
 
     fun tick(mc: Minecraft) {
-        if (!Config.slayers.value || mc.player == null) return
+        if (!Config.slayers.value || mc.player == null) { SlayerWorld.tick(mc); return }
         if (++tickCounter % 5 == 0) readScoreboard()
         if (sessionStart == 0L) sessionStart = System.currentTimeMillis()
         SlayerWorld.tick(mc)

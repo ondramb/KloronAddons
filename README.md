@@ -107,15 +107,19 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
 - **Alerts**: big "BOSS SPAWNED", "MINIBOSS" and "QUEST FAILED" texts with an optional sound.
 - **Kill time in chat** after each boss, with your best time and the spawn time. Statistics are
   kept per boss and tier in `config/kloronaddons/slayer_stats.json`.
-- **Highlight your boss and minibosses** with an outline, only while you can see them (never
-  through walls). **Hide other players' bosses** and their name tags (optional).
+- **Highlight your boss and minibosses** with an outline, a thick box with a see-through fill,
+  or both (box width and fill adjustable). Never through walls: the outline shows only while you
+  can see the mob and walls hide the box. **Hide other players' bosses** and their name tags
+  (optional).
 - **Inferno Demonlord**: the attunement the demon you aim at needs (ASHEN, SPIRIT, AURIC,
   CRYSTAL) under the crosshair, which dagger to use and whether you have to switch it, and an
   outline around that dagger in your hotbar. A countdown for the nearest fire pillar with a
   sound for the last 3 seconds. Optionally hide the dagger warnings in chat, fire particles
   (during Blaze quests or always) and the fire on your screen (World).
-- **Sven Packmaster T5**: outlines the chief wolf the boss's soul particles gather around and
-  names it in the panel.
+- **Sven Packmaster T5**: while the boss is visible it is marked as usual; when it turns
+  invisible and hides its soul in a chief wolf, that chief gets the box, outline and an arrow
+  above it, and the panel says which one to hit. The chief is found from where the boss vanished
+  and from its soul particles; stunned chiefs are skipped.
 
 **HUD editor** (`/ka hud` or "Edit HUD" in Slayers): drag the slayer panel, the attunement and
 dagger helper, the pillar timer and the alerts wherever you want them, scroll over one to make
@@ -192,7 +196,7 @@ Join the [KloronAddons Discord](https://discord.gg/MWUa3jFdb7) for release annou
   release list on GitHub, nothing about you is sent.
 - Item lock only ever *stops* a click or drop from being sent; it never clicks for you.
 - The slayer helper only reads what the game already shows: outlines appear only on mobs you
-  can see, and it never switches items, aims or attacks for you.
+  can see, boxes are hidden by walls, and it never switches items, aims or attacks for you.
 - Hypixel does not officially approve any mod. Using mods is always at your own risk.
 
 ## Building from source
@@ -203,6 +207,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.6.2**: Sven Packmaster T5 helper rewritten: the boss and then the possessed chief are marked through the whole fight, the chief is picked more reliably (where the boss vanished, soul particles, stunned chiefs skipped, no flickering between chiefs). New highlight style for slayer mobs: outline, box or both, with box width and fill settings, and an arrow above the Sven chief.
 - **1.6.1**: HUD editor (`/ka hud`, or "Edit HUD" in Slayers): move and resize the slayer panel, the Blaze attunement and dagger helper, the fire pillar timer and the slayer alerts with the mouse. Replaces the two panel position sliders (your old panel position is kept).
 - **1.6.0**: New **Slayers** category: slayer panel with quest progress, boss timer and kill-time statistics, spawn/miniboss alerts, outline for your own boss and minibosses (only while visible), hiding other players' bosses, Inferno Demonlord attunement and dagger helper, fire pillar countdown, hiding fire particles and the fire overlay, and a Sven Packmaster T5 soul chief helper. New **Accessibility** category: colour-vision modes, rarity letters, thicker outlines, reduce motion, a High Contrast theme and an Accessible level colour set.
 - **1.5.4**: The KloronAddons user icon in the tab list is now drawn as a picture instead of a text character, so it no longer turns into a Hypixel resource-pack icon in some lobbies. The user list is refreshed every 10 minutes, so new users show up without restarting the game.

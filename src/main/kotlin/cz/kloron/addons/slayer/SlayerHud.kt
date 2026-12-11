@@ -42,7 +42,10 @@ object SlayerHud {
                 "Avg kill 24.1s - best 19.8s" to 0xFFB0B0B0.toInt(),
                 "Session: 12 bosses - 31/h" to 0xFFB0B0B0.toInt(),
             ) else Slayer.hudLines().toMutableList().also { l ->
-                SlayerWorld.soulChiefName?.let { l.add(1, "Hit the $it" to 0xFFFFAA00.toInt()) }
+                if (Config.svenSolver.value && SlayerWorld.possessing) {
+                    val chief = SlayerWorld.soulChiefName
+                    l.add(1.coerceAtMost(l.size), (if (chief != null) "Hit the $chief" else "Boss hid in a chief - finding it...") to Config.slayerSolverColor.value)
+                }
             }
             if (lines.isNotEmpty()) out += panel(lines)
         }
