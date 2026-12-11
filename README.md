@@ -102,8 +102,10 @@ stays loaded and nothing is sent to the server.
 ### Slayers
 Off by default; turn on "Slayer helper" in the Slayers category. It reads your quest from the
 scoreboard and Hypixel's chat lines, and bosses from their name tags.
-- **Slayer panel**: boss and tier, progress to the boss, boss timer with your personal best (PB)
-  for that boss, average kill time, bosses this session (and per hour) and your slayer level.
+- **Slayer panel**: the boss and tier in the slayer's colour, a progress bar to the boss and,
+  during the fight, the boss timer as a bar against your personal best (PB). Pick the other lines
+  yourself in Slayers: quest time, PB, average kill, average spawn, average quest, last kill,
+  total kills, bosses this session, bosses per hour and your slayer level.
 - **Alerts**: big "BOSS SPAWNED", "MINIBOSS" and "QUEST FAILED" texts with an optional sound.
 - **Kill time in chat** after each boss, with your PB and the spawn time. Statistics are
   kept per boss and tier in `config/kloronaddons/slayer_stats.json`.
@@ -117,8 +119,7 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   hit), so you see at once where it went when it teleports behind you. Only while nothing blocks
   your view to it; width adjustable.
 - **Inferno Demonlord**: the attunement the demon you aim at needs (ASHEN, SPIRIT, AURIC,
-  CRYSTAL) under the crosshair, which dagger to use and whether you have to switch it, and an
-  outline around that dagger in your hotbar. A countdown for the nearest fire pillar with a
+  CRYSTAL) under the crosshair, which dagger to use and whether you have to switch it. A countdown for the nearest fire pillar with a
   sound for the last 3 seconds. Optionally hide the dagger warnings in chat, fire particles
   (during Blaze quests or always) and the fire on your screen (World).
 - **Sven Packmaster T5**: while the boss is visible it is marked as usual; when it turns
@@ -212,6 +213,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.6.8**: New slayer panel: clearer layout (boss in its slayer colour, progress bar, boss timer against your PB, values lined up) and you choose its lines in Slayers (quest time, PB, averages, last kill, total kills, session, per hour, slayer level). The dagger outline in the hotbar is gone. Blaze attunement and dagger helper only looks at your own boss and its demons, not at other players' Inferno Demonlords next to you, and only while your boss is up. Sven T5 helper no longer gets confused by minibosses (Follower Soul, Primal Soul, ...) or other mobs crowding the boss and the chiefs: each mob is matched to its own name tag every tick, and soul particles next to another mob don't count for a chief.
 - **1.6.7**: Slayer timer fixed for Hypixel's current messages: the kill is taken from the moment the boss dies ("SLAYER QUEST COMPLETE!", the cocoon or the slayer kill healing), and the boss timer no longer keeps running into the next quest. Kill times and PBs are recorded again. PB for the boss you fight in the slayer panel, and `/ka pb` (or "Personal bests" in Slayers) lists the PBs of all slayers.
 - **1.6.6**: The arrow to your boss is now a line from your crosshair to your boss (or the Sven T5 chief to hit), much easier to see; width adjustable. Vanilla item textures no longer turn ores and other world blocks Hypixel builds from items into their plain base block (a copper block instead of the ore). When joining the KloronAddons user list fails, the chat now says why and what to do.
 - **1.6.5**: Arrow to your boss: when your boss (or the Sven T5 chief to hit) is beside or behind you, an arrow around the crosshair shows which way to turn - only while nothing blocks your view to it. Movable and resizable in the HUD editor.

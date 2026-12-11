@@ -1,6 +1,7 @@
 package cz.kloron.addons.slayer
 
 import cz.kloron.addons.config.Config
+import cz.kloron.addons.ui.Colors
 import cz.kloron.addons.ui.Draw
 import cz.kloron.addons.ui.HudEditorScreen
 import cz.kloron.addons.ui.HudLayout
@@ -36,18 +37,13 @@ object SlayerHud {
         val now = System.currentTimeMillis()
 
         if (sample || Config.slayerHud.value) {
-            val lines = if (sample) listOf(
-                "Inferno Demonlord IV" to 0xFFFFFFFF.toInt(),
-                "Boss: 0:23" to 0xFFFF5555.toInt(),
-                "Avg kill 24.1s - best 19.8s" to 0xFFB0B0B0.toInt(),
-                "Session: 12 bosses - 31/h" to 0xFFB0B0B0.toInt(),
-            ) else Slayer.hudLines().toMutableList().also { l ->
-                if (Config.svenSolver.value && SlayerWorld.possessing) {
+            val rows = if (sample) Slayer.samplePanel() else Slayer.panelRows().toMutableList().also { r ->
+                if (Config.svenSolver.value && SlayerWorld.possessing && r.isNotEmpty()) {
                     val chief = SlayerWorld.soulChiefName
-                    l.add(1.coerceAtMost(l.size), (if (chief != null) "Hit the $chief" else "Boss hid in a chief - finding it...") to Config.slayerSolverColor.value)
+                    r.add(1, Slayer.Row.Note(if (chief != null) "Hit the $chief" else "Boss hid in a chief - finding it...", Config.slayerSolverColor.value))
                 }
             }
-            if (lines.isNotEmpty()) out += panel(lines)
+            if (rows.isNotEmpty()) out += panel(rows)
         }
 
         val alert = Slayer.alert
@@ -62,15 +58,57 @@ object SlayerHud {
         return out
     }
 
-    private fun panel(lines: List<Pair<String, Int>>): Piece {
-        val pad = 4
-        val bw = lines.maxOf { Draw.width(it.first) } + pad * 2 + 1
-        val bh = lines.size * 10 + pad * 2 - 1
+    /**
+     * The slayer panel: the boss in its slayer colour, a bar (progress, or the boss timer against your
+     * PB), then label - value rows with the values lined up on the right.
+     */
+    private fun panel(rows: List<Slayer.Row>): Piece {
+        val pad = 5
+        val gap = 12
+        val inner = rows.maxOf { r ->
+            when (r) {
+                is Slayer.Row.Title -> Draw.width(r.text)
+                is Slayer.Row.Bar -> Draw.width(r.left) + gap + Draw.width(r.right)
+                is Slayer.Row.Stat -> Draw.width(r.label) + gap + Draw.width(r.value)
+                is Slayer.Row.Note -> Draw.width(r.text)
+            }
+        }.coerceAtLeast(110)
+        fun height(r: Slayer.Row) = when (r) {
+            is Slayer.Row.Title -> 14
+            is Slayer.Row.Bar -> 17
+            else -> 11
+        }
+        val bw = inner + pad * 2 + 2
+        val bh = rows.sumOf { height(it) } + pad * 2 - 2
         return Piece(HudLayout.slayerPanel, bw, bh) { g ->
             Theme.useMenu()
             Draw.roundBordered(g, 0, 0, bw, bh, Theme.PANEL, Theme.PANEL_BORDER)
-            g.fill(1, 1, 3, bh - 1, Theme.accent)
-            lines.forEachIndexed { i, (text, color) -> Draw.text(g, text, pad + 1, pad + i * 10, color, true) }
+            val x = pad + 2
+            val right = bw - pad
+            var y = pad
+            for (r in rows) {
+                when (r) {
+                    is Slayer.Row.Title -> {
+                        g.fill(1, 1, 3, bh - 1, r.color)
+                        Draw.text(g, r.text, x, y, r.color, true)
+                        g.fill(x, y + 11, right, y + 12, Colors.withAlpha(r.color, 70))
+                    }
+                    is Slayer.Row.Bar -> {
+                        Draw.text(g, r.left, x, y, Theme.TEXT, true)
+                        Draw.text(g, r.right, right - Draw.width(r.right), y, Theme.TEXT_DIM, true)
+                        val by = y + 10
+                        g.fill(x, by, right, by + 4, Colors.withAlpha(0x000000, 110))
+                        val fill = x + ((right - x) * r.fraction).toInt()
+                        if (fill > x) g.fill(x, by, fill, by + 4, 0xFF000000.toInt() or (r.color and 0xFFFFFF))
+                    }
+                    is Slayer.Row.Stat -> {
+                        Draw.text(g, r.label, x, y, Theme.TEXT_MUTED, true)
+                        Draw.text(g, r.value, right - Draw.width(r.value), y, if (r.valueColor != 0) r.valueColor else Theme.TEXT, true)
+                    }
+                    is Slayer.Row.Note -> Draw.text(g, r.text, x, y, r.color, true)
+                }
+                y += height(r)
+            }
         }
     }
 

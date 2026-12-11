@@ -48,7 +48,6 @@ public abstract class HudMixin {
         int index = seed - 1;
         Integer inv = index >= 0 && index <= 8 && player.getInventory().getItem(index) == stack ? index : null;
         ItemLock.drawMark(g, stack, inv, x, y);
-        cz.kloron.addons.slayer.SlayerWorld.drawHotbar(g, stack, x, y);
     }
 
     /** Titles: Hypixel announces a dagger's new attunement as a title. */

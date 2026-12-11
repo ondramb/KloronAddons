@@ -197,6 +197,7 @@ object Slayer {
             s.count++; s.killMs += kill; s.spawnMs += spawn
             if (best) s.best = kill
             sessionKills++; sessionKillMs += kill
+            lastKillMs[key] = kill
             saveStats()
             if (Config.slayerTimes.value) {
                 val msg = Component.literal("${t.boss} ${romanOf(tier)} slain in ").withStyle(ChatFormatting.GRAY)
@@ -251,40 +252,85 @@ object Slayer {
         }
     }
 
-    // ---- HUD lines -------------------------------------------------------------------------------
-    /** Lines for the slayer HUD (text, colour). */
-    fun hudLines(): List<Pair<String, Int>> {
+    // ---- slayer panel ----------------------------------------------------------------------------
+    /** One line of the slayer panel. */
+    sealed class Row {
+        class Title(val text: String, val color: Int) : Row()
+        /** A bar filled to [fraction] with text above it, on the left and on the right. */
+        class Bar(val left: String, val right: String, val fraction: Float, val color: Int) : Row()
+        class Stat(val label: String, val value: String, val valueColor: Int = 0) : Row()
+        class Note(val text: String, val color: Int) : Row()
+    }
+
+    /** Colour of each slayer in the panel title. */
+    fun colorOf(t: Type): Int = when (t) {
+        Type.ZOMBIE, Type.ATONED -> 0xFF4ADE80.toInt()
+        Type.SPIDER, Type.CONJOINED -> 0xFFF87171.toInt()
+        Type.WOLF -> 0xFFE5E7EB.toInt()
+        Type.ENDERMAN -> 0xFFC084FC.toInt()
+        Type.BLAZE -> 0xFFFB923C.toInt()
+        Type.VAMPIRE -> 0xFFF43F5E.toInt()
+    }
+
+    private var lastKillMs = HashMap<String, Long>()
+
+    /** The rows of the slayer panel, with the lines picked in the settings. */
+    fun panelRows(): List<Row> {
         val t = type ?: return emptyList()
-        val out = ArrayList<Pair<String, Int>>()
+        val out = ArrayList<Row>()
         val now = System.currentTimeMillis()
-        out += "${t.boss} ${romanOf(tier)}" to 0xFFFFFFFF.toInt()
+        val s = statFor()?.takeIf { it.count > 0 }
+        out += Row.Title("${t.boss} ${romanOf(tier)}", colorOf(t))
         when (phase) {
             Phase.BOSS -> {
-                out += "Boss: ${clock(now - bossSpawn)}" to Access.badColor()
-                statFor()?.takeIf { it.best > 0 }?.let { out += "PB: ${seconds(it.best)}" to 0xFFFFAA00.toInt() }
+                val elapsed = now - bossSpawn
+                if (s != null && s.best > 0) {
+                    val ahead = elapsed <= s.best
+                    out += Row.Bar("Boss ${clock(elapsed)}", "PB ${seconds(s.best)}", (elapsed.toFloat() / s.best).coerceIn(0f, 1f),
+                        if (ahead) Access.goodColor() else Access.badColor())
+                } else out += Row.Stat("Boss", clock(elapsed), Access.badColor())
             }
-            Phase.SLAIN -> out += "Boss slain - start a new quest" to Access.goodColor()
-            else -> progress?.let { (cur, max) ->
-                val pct = if (max > 0) (cur / max * 100).toInt().coerceIn(0, 100) else 0
-                out += "Progress: ${fmt(cur)} / ${fmt(max)} ($pct%)" to 0xFFE0E0E0.toInt()
-                if (questStart > 0) out += "Quest time: ${clock(now - questStart)}" to 0xFFB0B0B0.toInt()
+            Phase.SLAIN -> out += Row.Note("Boss slain - start a new quest", Access.goodColor())
+            else -> {
+                progress?.let { (cur, max) ->
+                    val f = if (max > 0) (cur / max).toFloat().coerceIn(0f, 1f) else 0f
+                    out += Row.Bar("${fmt(cur)} / ${fmt(max)}", "${(f * 100).toInt()}%", f, colorOf(t))
+                }
+                if (Config.panelQuestTime.value && questStart > 0) out += Row.Stat("Quest time", clock(now - questStart))
             }
         }
-        statFor()?.takeIf { it.count > 0 }?.let { s ->
-            out += "Avg kill ${seconds(s.killMs / s.count)} - PB ${seconds(s.best)}" to 0xFFB0B0B0.toInt()
-            if (s.spawnMs > 0) out += "Avg spawn ${seconds(s.spawnMs / s.count)} - total ${s.count}" to 0xFFB0B0B0.toInt()
+        if (s != null) {
+            if (Config.panelPb.value && phase != Phase.BOSS) out += Row.Stat("PB", seconds(s.best), 0xFFFFAA00.toInt())
+            if (Config.panelAvgKill.value) out += Row.Stat("Average kill", seconds(s.killMs / s.count))
+            if (Config.panelAvgSpawn.value && s.spawnMs > 0) out += Row.Stat("Average spawn", seconds(s.spawnMs / s.count))
+            if (Config.panelAvgQuest.value) out += Row.Stat("Average quest", seconds((s.killMs + s.spawnMs) / s.count))
+            if (Config.panelTotal.value) out += Row.Stat("Total kills", String.format(java.util.Locale.ROOT, "%,d", s.count))
         }
-        if (sessionKills > 0) {
+        if (Config.panelLastKill.value) lastKillMs["${t.boss} $tier"]?.let { out += Row.Stat("Last kill", seconds(it)) }
+        if (sessionKills > 0 && (Config.panelSession.value || Config.panelPerHour.value)) {
             val hours = (now - sessionStart) / 3_600_000.0
             val perHour = if (hours > 0.01) (sessionKills / hours).toInt() else sessionKills
-            out += "Session: $sessionKills ${if (sessionKills == 1) "boss" else "bosses"} - $perHour/h" to 0xFFB0B0B0.toInt()
+            if (Config.panelSession.value) out += Row.Stat("Session", "$sessionKills ${if (sessionKills == 1) "boss" else "bosses"}")
+            if (Config.panelPerHour.value) out += Row.Stat("Per hour", "$perHour")
         }
-        levelLine?.let { line ->
-            val short = line.substringAfter("LVL ", "").let { "LVL $it" }
-            if (line.startsWith(t.slayer)) out += short to 0xFFB0B0B0.toInt()
+        if (Config.panelLevel.value) levelLine?.takeIf { it.trimStart().startsWith(t.slayer) }?.let { line ->
+            val m = levelRegex.matchEntire(line)
+            if (m != null) out += Row.Stat("${t.slayer} level", m.groupValues[2] + (m.groupValues[3].takeIf { it.isNotEmpty() }?.let { " - $it XP to next" } ?: " (max)"))
         }
         return out
     }
+
+    /** Example panel for the HUD editor. */
+    fun samplePanel(): List<Row> = listOf(
+        Row.Title("Inferno Demonlord IV", colorOf(Type.BLAZE)),
+        Row.Bar("2,800 / 28,000", "10%", 0.1f, colorOf(Type.BLAZE)),
+        Row.Stat("Quest time", "0:12"),
+        Row.Stat("PB", "21.6s", 0xFFFFAA00.toInt()),
+        Row.Stat("Average kill", "23.7s"),
+        Row.Stat("Session", "28 bosses"),
+        Row.Stat("Per hour", "59"),
+        Row.Stat("Blaze level", "9 (max)"),
+    )
 
     private fun fmt(v: Double) = String.format(java.util.Locale.ROOT, "%,d", v.toLong())
     fun romanOf(t: Int) = listOf("", "I", "II", "III", "IV", "V").getOrElse(t) { t.toString() }

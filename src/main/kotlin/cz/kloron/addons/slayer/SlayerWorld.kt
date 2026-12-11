@@ -126,12 +126,15 @@ object SlayerWorld {
         val names = HashMap<Int, String>(stands.size)
         for (s in stands) names[s.id] = s.customName!!.string.stripFormatting().trim()
         foreignChiefTags.clear()
+        ownerTags.clear()
+        labels = stands.filter { s -> names[s.id]!!.let { n -> mobLabel.containsMatchIn(n) || bossNames.any { n.contains(it) } || chiefNames.any { n.contains(it) } || minibossNames.any { n.contains(it) } } }
         for (stand in stands) {
             val name = names[stand.id] ?: continue
             val ownerMatch = ownerRegex.find(name)
             if (ownerMatch != null) {
                 val owner = ownerMatch.groupValues[1].ifEmpty { ownerMatch.groupValues[2] }
                 val mine = owner.equals(me, ignoreCase = true)
+                ownerTags += stand to mine
                 // what this tag belongs to: the closest name tag next to it that names a boss, chief or miniboss
                 val label = stands.filter { it !== stand && near(it, stand, 1.0, 1.5) }
                     .mapNotNull { s -> names[s.id]?.let { n -> s to n } }
@@ -147,9 +150,12 @@ object SlayerWorld {
                     continue
                 }
                 if (miniboss) continue
-                // keep the boss we already found, so a chief wolf walking under the tag doesn't take its place
-                val body = (if (mine) (level.getEntity(lastBossId) as? LivingEntity)?.takeIf { it.isAlive && near(it, stand, 6.0, 6.0) } else null)
-                    ?: bodyUnder(label?.first ?: stand, stands, exclude = chiefs.keys)
+                // the mob right under the boss's own name tag (not a miniboss or chief that has its own tag);
+                // when that can't be told this tick, keep the boss we already found
+                val chiefIds = chiefs.values.mapTo(HashSet()) { it.entity.id }
+                val body = label?.let { bodyFor(it.first, chiefIds) }
+                    ?: (if (mine) (level.getEntity(lastBossId) as? LivingEntity)?.takeIf { it.isAlive && near(it, stand, 6.0, 6.0) } else null)
+                    ?: bodyUnder(label?.first ?: stand, stands, exclude = chiefIds)
                 if (mine) {
                     lastBossId = body?.id ?: lastBossId
                     if (body == null) continue
@@ -160,7 +166,7 @@ object SlayerWorld {
                     hideCluster(stand, stands)
                 }
             } else if (Config.slayerHighlightMiniboss.value && type != null && minibossNames.any { name.contains(it) }) {
-                val body = bodyUnder(stand, stands) ?: continue
+                val body = bodyFor(stand) ?: bodyUnder(stand, stands) ?: continue
                 if (body.id !in hidden) mark(body, Config.slayerMinibossColor.value, player)
             }
         }
@@ -197,6 +203,15 @@ object SlayerWorld {
         Gizmos.line(from, to, 0xFF000000.toInt() or (lineColor and 0xFFFFFF), Config.slayerLineWidth.value.toFloat())
     }
 
+    /** Every owner tag ("<name>'s SLAYER BOSS") this tick and whether it is yours. */
+    private val ownerTags = ArrayList<Pair<ArmorStand, Boolean>>()
+
+    /** True when the owner tag closest to [e] is yours (so it belongs to your boss, not someone else's). */
+    private fun ownedByMe(e: Entity): Boolean {
+        val nearest = ownerTags.minByOrNull { it.first.distanceToSqr(e) } ?: return false
+        return nearest.second && nearest.first.distanceToSqr(e) < 16.0 * 16.0
+    }
+
     /** Chief name tags that belong to another player's Sven (they carry that player's owner tag). */
     private val foreignChiefTags = HashSet<Int>()
 
@@ -204,6 +219,33 @@ object SlayerWorld {
     private fun hideCluster(stand: ArmorStand, stands: List<ArmorStand>) {
         bodyUnder(stand, stands)?.let { hidden += it.id }
         for (s in stands) if (near(s, stand, 1.5, 3.5)) hidden += s.id
+    }
+
+    /** Mob name tags this tick ("[Lv512] Packmaster Soul 60M/60M", chiefs, minibosses, ...): each mob has one right above it. */
+    private var labels: List<ArmorStand> = emptyList()
+    private val mobLabel = Regex("""\[Lv\d+]""")
+
+    private fun horizontalSq(a: Entity, b: Entity): Double { val dx = a.x - b.x; val dz = a.z - b.z; return dx * dx + dz * dz }
+
+    /**
+     * The mob this name tag sits on: a mob of the slayer's type right below it whose closest name tag is
+     * this one. A miniboss or another chief standing next to it has its own tag closer, so it is never
+     * taken by mistake, however crowded it gets.
+     */
+    private fun bodyFor(label: ArmorStand, exclude: Set<Int> = emptySet()): LivingEntity? {
+        val want = when (Slayer.type) {
+            Slayer.Type.WOLF -> EntityTypes.WOLF
+            Slayer.Type.ZOMBIE -> EntityTypes.ZOMBIE
+            Slayer.Type.ENDERMAN -> EntityTypes.ENDERMAN
+            Slayer.Type.BLAZE -> EntityTypes.BLAZE
+            else -> return null
+        }
+        val box = label.boundingBox.inflate(1.2, 0.0, 1.2).expandTowards(0.0, -4.5, 0.0)
+        return label.level().getEntities(label, box) { it.type == want && it is LivingEntity && it.isAlive && it.id !in exclude }
+            .filter { body ->
+                labels.filter { it.y >= body.y && it.y - body.y <= 4.5 }.minByOrNull { horizontalSq(it, body) } === label
+            }
+            .minByOrNull { horizontalSq(it, label) } as LivingEntity?
     }
 
     /** The mob a name tag stand belongs to: the closest living entity right below it, preferring the slayer's mob type. */
@@ -228,8 +270,9 @@ object SlayerWorld {
 
     // ---- Inferno Demonlord ----------------------------------------------------------------------
     private fun blaze(mc: Minecraft, player: Player, stands: List<ArmorStand>) {
-        if (Config.blazeAttunement.value) {
-            val shields = stands.filter { it.distanceToSqr(player) < 20.0 * 20.0 }.mapNotNull { s ->
+        if (Config.blazeAttunement.value && Slayer.phase == Slayer.Phase.BOSS) {
+            // only shields of your own boss and its demons: each belongs to the owner tag closest to it
+            val shields = stands.filter { it.distanceToSqr(player) < 20.0 * 20.0 && ownedByMe(it) }.mapNotNull { s ->
                 val word = attunementRegex.find(s.customName!!.string.stripFormatting())?.groupValues?.get(1) ?: return@mapNotNull null
                 s to Attunement.valueOf(word)
             }
@@ -285,29 +328,17 @@ object SlayerWorld {
         }
     }
 
-    /** Hotbar: outline the dagger that matches the needed attunement. */
-    @JvmStatic
-    fun drawHotbar(g: GuiGraphicsExtractor, stack: ItemStack, x: Int, y: Int) {
-        val need = attunement ?: return
-        if (need == Attunement.IMMUNE) return
-        val dagger = daggerName(stack) ?: return
-        if (dagger !in need.daggers) return
-        val c = need.color
-        val t = Access.outline + 1
-        g.fill(x - t, y - t, x + 16 + t, y, c); g.fill(x - t, y + 16, x + 16 + t, y + 16 + t, c)
-        g.fill(x - t, y, x, y + 16, c); g.fill(x + 16, y, x + 16 + t, y + 16, c)
-    }
-
     // ---- Sven Packmaster T5 ---------------------------------------------------------------------
     // Mid-fight the boss turns invisible and its soul goes into one of the four chief wolves next to it.
     // Evidence for each chief: being right next to the boss just before it vanishes, then the SOUL
     // particles the server sends around the possessed chief. A chief at 1 HP is stunned and is not it.
-    private class Chief(val entity: LivingEntity, val name: String) {
+    private class Chief(var entity: LivingEntity, val name: String) {
         var evidence = 0.0
         val stunned get() = entity.health <= 1f
         val gone get() = entity.isRemoved || !entity.isAlive
     }
-    private val chiefs = HashMap<Int, Chief>()
+    /** The chiefs by name ("Warrior Wolf", ...); which wolf each one is gets checked again every tick. */
+    private val chiefs = HashMap<String, Chief>()
     private var possessed: Chief? = null
     /** The boss is invisible: its soul is in a chief. */
     var possessing = false
@@ -319,10 +350,13 @@ object SlayerWorld {
         for (s in stands) {
             val name = s.customName!!.string.stripFormatting()
             val chief = chiefNames.firstOrNull { name.contains(it) } ?: continue
-            if (s.id in foreignChiefTags) continue
-            if (chiefs.values.any { it.name == chief } || s.distanceToSqr(boss) > 24.0 * 24.0) continue
-            val body = chiefBody(s, boss) ?: continue
-            chiefs[body.id] = Chief(body, chief)
+            if (s.id in foreignChiefTags || s.distanceToSqr(boss) > 24.0 * 24.0) continue
+            val body = bodyFor(s, setOf(boss.id)) ?: continue
+            val known = chiefs[chief]
+            when {
+                known == null -> chiefs[chief] = Chief(body, chief)
+                known.entity !== body -> { known.entity = body; known.evidence = 0.0 } // it was the wrong wolf
+            }
         }
 
         val now = boss.isInvisible
@@ -353,14 +387,6 @@ object SlayerWorld {
         if (Config.svenSolver.value) mark(chief.entity, Config.slayerSolverColor.value, player = Minecraft.getInstance().player, label = "HIT")
     }
 
-    /** The chief wolf under a chief name tag (not the boss, not a chief we already know). */
-    private fun chiefBody(stand: ArmorStand, boss: Entity): LivingEntity? {
-        val box = stand.boundingBox.inflate(1.5, 0.0, 1.5).expandTowards(0.0, -4.5, 0.0)
-        return stand.level().getEntities(stand, box) {
-            it is LivingEntity && it !is ArmorStand && it !is Player && it.isAlive && it !== boss && it.id !in chiefs
-        }.minByOrNull { it.distanceToSqr(stand) } as LivingEntity?
-    }
-
     private fun svenReset() {
         chiefs.clear(); possessed = null; possessing = false
     }
@@ -378,11 +404,19 @@ object SlayerWorld {
         // the possessed chief's soul shows as packets of exactly 2 SOUL particles; other soul effects use other counts
         if (type == ParticleTypes.SOUL && count == 2 && possessing) {
             // each such packet counts for the one chief it is closest to (within 2 blocks of its body)
-            chiefs.values.filter { !it.stunned && !it.gone }
+            val nearest = chiefs.values.filter { !it.stunned && !it.gone }
                 .map { it to it.entity.distanceToSqr(x, y - 0.5, z) }
                 .filter { it.second <= 4.0 }
                 .minByOrNull { it.second }
-                ?.let { it.first.evidence += 4.0 }
+            // not when another mob (a miniboss, a grinding mob) is closer to the particles than that chief
+            if (nearest != null) {
+                val level = nearest.first.entity.level()
+                val chiefIds = chiefs.values.mapTo(HashSet()) { it.entity.id }
+                val closerWolf = level.getEntities(nearest.first.entity, nearest.first.entity.boundingBox.inflate(2.5)) {
+                    it is LivingEntity && it !is ArmorStand && it !is Player && it.id !in chiefIds && it.id != lastBossId && it.isAlive
+                }.any { it.distanceToSqr(x, y - 0.5, z) < nearest.second }
+                if (!closerWolf) nearest.first.evidence += 4.0
+            }
         }
         val hide = when (Config.blazeHideFire.value) {
             1 -> Slayer.type == Slayer.Type.BLAZE

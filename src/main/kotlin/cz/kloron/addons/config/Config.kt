@@ -325,8 +325,19 @@ object Config {
     )
     val slayerHud = toggle(
         "slayer.hud", Category.SLAYERS, true,
-        "Slayer panel", "A small panel with your quest: boss and tier, progress to the boss, boss timer, average and best kill time, bosses this session and your slayer level."
+        "Slayer panel", "A small panel with your quest: the boss and tier, a progress bar to the boss, and during the fight the boss timer against your PB. Pick the other lines below."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val slayerPanelInfo = info(Category.SLAYERS, "Slayer panel lines", "Choose which stats the slayer panel shows. All of them are for the boss and tier you are doing right now.")
+    val panelQuestTime = panelLine("questTime", true, "Quest time", "How long the current quest has been running.")
+    val panelPb = panelLine("pb", true, "PB", "Your fastest kill of this boss and tier.")
+    val panelAvgKill = panelLine("avgKill", true, "Average kill", "Average time from the boss spawning to its death.")
+    val panelAvgSpawn = panelLine("avgSpawn", false, "Average spawn", "Average time from starting the quest to the boss spawning.")
+    val panelAvgQuest = panelLine("avgQuest", false, "Average quest", "Average time of a whole quest: spawning plus killing.")
+    val panelLastKill = panelLine("lastKill", false, "Last kill", "How fast your last kill of this boss was.")
+    val panelTotal = panelLine("total", false, "Total kills", "How many of this boss and tier you have killed with KloronAddons.")
+    val panelSession = panelLine("session", true, "Session", "Bosses killed since you started the game.")
+    val panelPerHour = panelLine("perHour", true, "Bosses per hour", "How many bosses an hour you are killing this session.")
+    val panelLevel = panelLine("level", true, "Slayer level", "Your slayer level and the XP to the next one (from Hypixel's message after a kill).")
     val slayerMoveHud = action(
         "slayer.moveHud", Category.SLAYERS, "Move and resize", "Edit HUD",
         "Opens the HUD editor: drag the slayer panel, the Blaze attunement and dagger helper, the pillar timer and the alerts where you want them, and scroll over one to make it bigger or smaller. Also with /ka hud."
@@ -393,7 +404,7 @@ object Config {
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val blazeAttunement = toggle(
         "slayer.blazeAttunement", Category.SLAYERS, true,
-        "Blaze: attunement helper", "Inferno Demonlord: shows the attunement the demon you aim at needs (ASHEN, SPIRIT, AURIC, CRYSTAL) under the crosshair, which dagger to use, and outlines that dagger in your hotbar. You switch daggers yourself."
+        "Blaze: attunement helper", "Inferno Demonlord: shows the attunement the demon you aim at needs (ASHEN, SPIRIT, AURIC, CRYSTAL) under the crosshair, and which dagger to use. You switch daggers yourself."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val blazePillars = toggle(
         "slayer.blazePillars", Category.SLAYERS, true,
@@ -516,6 +527,10 @@ object Config {
     private fun color(key: String, cat: Category, def: Int, name: String, desc: String, presets: List<Int> = colorPresets) =
         ColorOption(key, cat, def, name, desc, presets).also(options::add)
     private fun info(cat: Category, name: String, desc: String) = Info("info.${name.lowercase().replace(' ', '_')}", cat, name, desc).also(options::add)
+    private fun panelLine(id: String, def: Boolean, name: String, desc: String) =
+        toggle("slayer.panel.$id", Category.SLAYERS, def, name, desc).apply {
+            enabledWhen = { slayers.value && slayerHud.value }; disabledHint = "Turn on \"Slayer panel\" first."
+        }
     private fun action(key: String, cat: Category, name: String, button: String, desc: String, run: () -> Unit = { cz.kloron.addons.ui.HudEditorScreen.open() }) =
         Action(key, cat, name, desc, button, run).also(options::add)
     private fun choice(key: String, cat: Category, def: Int, labels: List<String>, name: String, desc: String) =
