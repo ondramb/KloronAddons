@@ -9,6 +9,8 @@ chat tweaks, new level colours and classic item textures.
 Everything except the storage window is **off by default**. Turn on what you like in the
 settings: `/ka` (or `/kloronaddons`).
 
+![Storage window](docs/images/storage.jpg)
+
 ---
 
 ## Features
@@ -63,6 +65,10 @@ Shown in the storage window only, or in every menu.
 - `/ka find <item>` lists the pages, backpacks and sacks that hold an item; click a result to
   open it.
 
+| Item overview | Search in every menu |
+|---|---|
+| ![Item overview](docs/images/item-overview.jpg) | ![Search in a menu](docs/images/menu-search.jpg) |
+
 ### Vanilla item textures
 SkyBlock items look the way they did before Hypixel's SkyBlock resource pack:
 - weapons and tools are normal Minecraft items again (a Hyperion is an iron sword),
@@ -96,6 +102,10 @@ stays loaded and nothing is sent to the server.
 - **Share your theme**: `/ka theme export` copies a short code (only the look settings);
   `/ka theme import <code>` (or without a code, from the clipboard) applies it.
 
+### Update check
+When a newer KloronAddons version is released on GitHub, a chat message tells you once per game
+start, with a link to the download. Can be turned off in General.
+
 ### Level colours (tab list and chat)
 Hypixel's SkyBlock level colours stop at dark red (level 480). KloronAddons continues every
 40 levels (520, 560, ... 760+) with one of **8 colour sets**: Classic, Neon, Pastel, Inferno,
@@ -114,6 +124,8 @@ together with its UUID, the same one used to sign chat messages. The list servic
 Mojang's certificate and the signature, and looks up the current name of that UUID. Your login
 token and private key never leave the game. Turn the option off and you are removed again.
 The list service is a small Cloudflare Worker; its code is in [`worker/`](worker).
+
+![Tab list with a level colour and the KloronAddons icon](docs/images/tab-list.png)
 
 ![Level colours](docs/images/level-colors.jpg)
 
@@ -135,8 +147,9 @@ The list service is a small Cloudflare Worker; its code is in [`worker/`](worker
 - Switching pages sends the same command you could type in chat, once per click,
   rate-limited to one every 350 ms.
 - It downloads nothing from any API and only shows what you have already seen yourself.
-  Exceptions: the optional "KloronAddons users" list (downloaded only when you turn that option
-  on; your name is sent only if you turn on "Show me to other users"), and the update check
+  Exceptions: the optional "KloronAddons users" list (downloaded when the game starts and every
+  10 minutes, only while that option is on; your name is sent only if you turn on "Show me to
+  other users"), and the update check
   (on by default, can be turned off in General): once per game start it reads the public
   release list on GitHub, nothing about you is sent.
 - Item lock only ever *stops* a click or drop from being sent; it never clicks for you.
