@@ -329,7 +329,7 @@ object Config {
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val slayerMoveHud = action(
         "slayer.moveHud", Category.SLAYERS, "Move and resize", "Edit HUD",
-        "Opens the HUD editor: drag the slayer panel, the Blaze attunement and dagger helper, the pillar timer, the alerts and the arrow to your boss where you want them, and scroll over one to make it bigger or smaller. Also with /ka hud."
+        "Opens the HUD editor: drag the slayer panel, the Blaze attunement and dagger helper, the pillar timer and the alerts where you want them, and scroll over one to make it bigger or smaller. Also with /ka hud."
     )
     val slayerSpawnAlert = toggle(
         "slayer.spawnAlert", Category.SLAYERS, true,
@@ -375,10 +375,14 @@ object Config {
         "slayer.boxFill", Category.SLAYERS, 25, 0, 80,
         "Box fill", "How strongly the inside of the box is coloured. 0 leaves only the frame.", "%"
     ).apply { enabledWhen = { slayers.value && slayerHighlightStyle.value != 0 }; disabledHint = "Pick a highlight style with a box first." }
-    val slayerArrow = toggle(
-        "slayer.arrow", Category.SLAYERS, true,
-        "Arrow to your boss", "When your boss (or the Sven T5 chief to hit) is beside or behind you, an arrow around the crosshair shows which way to turn. Only while nothing blocks your view to it. Move it with \"Edit HUD\"."
+    val slayerLine = toggle(
+        "slayer.line", Category.SLAYERS, true,
+        "Line to your boss", "A line from your crosshair to your boss (or to the Sven T5 chief to hit), so you see at once where it is when it teleports. Only while nothing blocks your view to it."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val slayerLineWidth = slider(
+        "slayer.lineWidth", Category.SLAYERS, 4, 1, 10,
+        "Line width", "How thick the line to your boss is."
+    ).apply { enabledWhen = { slayers.value && slayerLine.value }; disabledHint = "Turn on \"Line to your boss\" first." }
     val slayerHideOthers = toggle(
         "slayer.hideOthers", Category.SLAYERS, false,
         "Hide other players' bosses", "Other players' slayer bosses and their name tags are not drawn, so you see your own. They are still there: you can still hit them by accident."

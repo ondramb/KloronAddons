@@ -29,9 +29,7 @@ object HudLayout {
     val pillar = Element("slayer.pillar", "Blaze: fire pillar timer", 0.5f, 0.36f)
     val attunement = Element("slayer.attunement", "Blaze: attunement and dagger", 0.5f, 0.61f)
 
-    val arrow = Element("slayer.arrow", "Arrow to your boss", 0.5f, 0.5f, 1.5f)
-
-    val all = listOf(slayerPanel, alerts, pillar, attunement, arrow)
+    val all = listOf(slayerPanel, alerts, pillar, attunement)
 
     const val MIN_SCALE = 0.5f
     const val MAX_SCALE = 3f

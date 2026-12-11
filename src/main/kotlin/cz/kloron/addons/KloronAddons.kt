@@ -68,6 +68,9 @@ object KloronAddons : ClientModInitializer {
         }
         Keys.init()
         cz.kloron.addons.slayer.SlayerHud.init()
+        net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_EXTRACTION.register { ctx ->
+            cz.kloron.addons.slayer.SlayerWorld.drawLine(ctx.camera(), ctx.deltaTracker().getGameTimeDeltaPartialTick(false))
+        }
 
         // tooltips: short numbers (only how the text is shown)
         ItemTooltipCallback.EVENT.register { _, _, _, lines ->

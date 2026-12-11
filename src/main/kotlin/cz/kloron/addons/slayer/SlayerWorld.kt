@@ -4,7 +4,9 @@ import cz.kloron.addons.config.Config
 import cz.kloron.addons.ui.Access
 import cz.kloron.addons.util.Hypixel
 import cz.kloron.addons.util.Hypixel.stripFormatting
+import net.minecraft.client.Camera
 import net.minecraft.client.Minecraft
+import net.minecraft.util.Mth
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.core.particles.ParticleType
 import net.minecraft.core.particles.ParticleTypes
@@ -71,11 +73,9 @@ object SlayerWorld {
 
     var soulChief: Entity? = null
         private set
-    /** What the HUD arrow points at (your boss, or the Sven chief to hit) and its colour; only while nothing blocks the view to it. */
-    var arrowTarget: Entity? = null
-        private set
-    var arrowColor = 0
-        private set
+    /** What the line from the crosshair leads to (your boss, or the Sven chief to hit) and its colour; only while nothing blocks the view to it. */
+    private var lineTarget: Entity? = null
+    private var lineColor = 0
     var soulChiefName: String? = null
         private set
 
@@ -115,7 +115,7 @@ object SlayerWorld {
         val level = mc.level ?: return
         val player = mc.player ?: return
         glow.clear(); hidden.clear(); marks.clear()
-        ownBoss = null; attunement = null; pillarSeconds = null; soulChief = null; soulChiefName = null; arrowTarget = null
+        ownBoss = null; attunement = null; pillarSeconds = null; soulChief = null; soulChiefName = null; lineTarget = null
         if (!Config.slayers.value || !Hypixel.inSkyblock) { svenReset(); return }
 
         val me = player.gameProfile.name
@@ -171,20 +171,30 @@ object SlayerWorld {
             val boss = ownBoss ?: level.getEntity(lastBossId)?.takeIf { it.isAlive && it.distanceToSqr(player) < 48.0 * 48.0 }
             sven(boss, stands)
         } else svenReset()
-        arrowTarget(player)
+        lineTarget(player)
         drawMarks()
     }
 
-    private fun arrowTarget(player: Player) {
-        if (!Config.slayerArrow.value) return
+    private fun lineTarget(player: Player) {
+        if (!Config.slayerLine.value) return
         val (target, color) = when {
             possessing && soulChief != null && Config.svenSolver.value -> soulChief!! to Config.slayerSolverColor.value
             possessing -> return
             else -> (ownBoss?.takeIf { !it.isInvisible } ?: return) to Config.slayerBossColor.value
         }
-        // never through walls: only when you could see it by turning around
+        // never through walls: only while you could see it by turning to it
         if (target.distanceToSqr(player) > 40.0 * 40.0 || !player.hasLineOfSight(target)) return
-        arrowTarget = target; arrowColor = color
+        lineTarget = target; lineColor = color
+    }
+
+    /** Every frame: a line from the crosshair to [lineTarget], so you see where to turn. */
+    fun drawLine(camera: Camera, partialTick: Float) {
+        val e = lineTarget ?: return
+        if (e.isRemoved) return
+        val f = camera.forwardVector()
+        val from = camera.position().add(f.x() * 0.5, f.y() * 0.5, f.z() * 0.5)
+        val to = Vec3(Mth.lerp(partialTick.toDouble(), e.xo, e.x), Mth.lerp(partialTick.toDouble(), e.yo, e.y) + e.bbHeight / 2.0, Mth.lerp(partialTick.toDouble(), e.zo, e.z))
+        Gizmos.line(from, to, 0xFF000000.toInt() or (lineColor and 0xFFFFFF), Config.slayerLineWidth.value.toFloat())
     }
 
     /** Chief name tags that belong to another player's Sven (they carry that player's owner tag). */

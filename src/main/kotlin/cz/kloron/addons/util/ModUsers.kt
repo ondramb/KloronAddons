@@ -143,6 +143,21 @@ object ModUsers {
         }
     }
 
+    /** What went wrong, in words a player can act on ([result] is the error text from [send]). */
+    private fun reason(result: String): String {
+        val error = Regex(""""error"\s*:\s*"([^"]*)"""").find(result)?.groupValues?.get(1)
+        return when {
+            "no chat signing key" in result || error == "key not signed by Mojang" ->
+                "your account has no Mojang chat key (chat turned off in Minecraft or in your Microsoft account settings, or a launcher without Microsoft login). The list uses that key to check the account is yours."
+            error == "key expired" -> "your Mojang chat key expired. Restart the game."
+            error == "bad signature" -> "your computer's clock seems to be wrong. Turn on \"Set time automatically\" in your system settings."
+            error == "name does not match account" -> "your name changed recently and the name check does not know it yet."
+            error == "name lookup unavailable" || result.startsWith("HTTP 5") -> "the name check service is down right now."
+            "Timeout" in result || "ConnectException" in result || "UnresolvedAddress" in result -> "could not reach the list server (internet or firewall)."
+            else -> "$result."
+        }
+    }
+
     private fun send(action: String, mc: Minecraft) {
         val user = mc.user
         val name = user.name
@@ -190,8 +205,8 @@ object ModUsers {
                 } else {
                     KloronAddons.LOGGER.warn("KloronAddons user list {} failed: {}", action, result)
                     Msg.chat(
-                        if (action == "register") "Could not add you to the KloronAddons user list right now. It will try again next time you start the game."
-                        else "Could not remove you from the KloronAddons user list right now. It will try again next time you start the game.",
+                        (if (action == "register") "Could not add you to the KloronAddons user list: " else "Could not remove you from the KloronAddons user list: ") +
+                            reason(result) + " It will try again next time you start the game.",
                         ChatFormatting.YELLOW
                     )
                 }

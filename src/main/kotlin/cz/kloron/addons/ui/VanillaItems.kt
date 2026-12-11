@@ -12,6 +12,7 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier
 import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.ResolvableProfile
@@ -70,10 +71,21 @@ object VanillaItems {
 
     /** The stack to draw instead of [stack] (or [stack] itself when nothing changes). */
     @JvmStatic
-    fun displayStack(stack: ItemStack): ItemStack {
+    @JvmOverloads
+    fun displayStack(stack: ItemStack, context: ItemDisplayContext = ItemDisplayContext.GUI): ItemStack {
         if (!Config.vanillaItemModels.value || stack.isEmpty || !usesPackModel(stack) || !Hypixel.onHypixel) return stack
+        // Hypixel builds parts of the world from items without a SkyBlock ID (ores, decorations); without
+        // the pack they would turn into their plain base block (a copper block instead of the ore), so
+        // outside menus and your hands they keep the pack look
+        if (!isShownAsItem(context) && skyblockId(stack).isEmpty()) return stack
         return cache.getOrPut(stack) { build(stack) }
     }
+
+    private fun isShownAsItem(context: ItemDisplayContext) = context == ItemDisplayContext.GUI || context.firstPerson() ||
+        context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND || context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
+
+    private fun skyblockId(stack: ItemStack): String =
+        stack.get(DataComponents.CUSTOM_DATA)?.copyTag()?.getStringOr("id", "") ?: ""
 
     /** Blaze slayer daggers: the old look changed with the attunement (Ashen, Auric, Spirit, Crystal). */
     private val attunedDaggers = setOf(

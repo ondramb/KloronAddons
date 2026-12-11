@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import cz.kloron.addons.ui.VanillaItems;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,8 +15,8 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(ItemModelResolver.class)
 public class ItemModelResolverMixin {
     @ModifyVariable(method = "appendItemLayers", at = @At("HEAD"), argsOnly = true)
-    private ItemStack kloron$displayStack(ItemStack stack) {
-        return VanillaItems.displayStack(stack);
+    private ItemStack kloron$displayStack(ItemStack stack, @Local(argsOnly = true) ItemDisplayContext context) {
+        return VanillaItems.displayStack(stack, context);
     }
 
     @ModifyExpressionValue(
