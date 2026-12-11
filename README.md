@@ -1,10 +1,12 @@
 # KloronAddons
 
+[![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/MWUa3jFdb7)
+
 A client-side **Fabric** mod for **Hypixel SkyBlock** on **Minecraft 26.3**.
 It gives your Ender Chest and backpacks one clean, searchable window and adds a set of
 quality-of-life extras: an item overview of everything you own, search in every menu, item
 lock, item overlays and ability cooldowns, themes for menus, tooltips and the scoreboard,
-chat tweaks, new level colours and classic item textures.
+chat tweaks, new level colours, classic item textures, slayer helpers and accessibility options.
 
 Everything except the storage window is **off by default**. Turn on what you like in the
 settings: `/ka` (or `/kloronaddons`).
@@ -158,6 +160,10 @@ The list service is a small Cloudflare Worker; its code is in [`worker/`](worker
 ![Level colours](docs/images/level-colors.jpg)
 
 ---
+
+## Discord
+Join the [KloronAddons Discord](https://discord.gg/MWUa3jFdb7) for release announcements
+(pick the Update Ping role to get notified), help, bug reports and suggestions.
 
 ## Install
 1. Set up a **Minecraft 26.3 Fabric** instance with
