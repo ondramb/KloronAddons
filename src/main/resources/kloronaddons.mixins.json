@@ -5,11 +5,13 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "AbstractContainerScreenMixin",
+    "AvatarRendererMixin",
     "ChatComponentMixin",
     "ClientPacketListenerMixin",
     "ContainerScreenMixin",
     "EntityMixin",
     "EntityRenderDispatcherMixin",
+    "FirstPersonHandsAndItemsRendererMixin",
     "GuiGraphicsExtractorMixin",
     "GuiMixin",
     "HudMixin",
@@ -18,6 +20,7 @@
     "LightmapRenderStateExtractorMixin",
     "MinecraftMixin",
     "MultiPlayerGameModeMixin",
+    "ParticleEngineMixin",
     "PlayerTabOverlayMixin",
     "ScreenEffectRendererMixin",
     "TooltipRenderUtilMixin"

@@ -10,6 +10,10 @@ import java.time.format.DateTimeFormatter
 
 /** Compact chat, timestamps and hiding server-switch lines. Only changes the local chat window. */
 object ChatTweaks {
+    /** Lines the chat keeps (vanilla 100). shortcut: capped at 50,000 so redrawing stays quick; raise if needed. */
+    @JvmStatic
+    fun historyLimit(vanilla: Int): Int = if (cz.kloron.addons.config.Config.infiniteChat.value) 50_000 else vanilla
+
     private var lastPlain: String? = null
     private var lastShown: Component? = null
     private var lastTime = 0L
@@ -35,7 +39,7 @@ object ChatTweaks {
 
     /** Called for every line added to the chat window ([all] = its history, newest first). */
     @JvmStatic
-    fun process(message: Component, all: MutableList<GuiMessage>, refresh: Runnable): Component {
+    fun process(message: Component, all: MutableList<GuiMessage>, dropLines: java.util.function.Consumer<GuiMessage>): Component {
         if (!Config.chatCompact.value && !Config.chatTimestamps.value) return message
         var out = message
         if (Config.chatCompact.value) {
@@ -44,8 +48,8 @@ object ChatTweaks {
             // separator lines (no letters or digits) are never merged
             val mergeable = plain.any { it.isLetterOrDigit() }
             if (mergeable && plain == lastPlain && now - lastTime < 60_000 && all.isNotEmpty() && all[0].content() === lastShown) {
-                all.removeAt(0)
-                refresh.run()
+                // only that message's lines go: rebuilding the whole (maybe very long) chat would stutter
+                dropLines.accept(all.removeAt(0))
                 count++
             } else {
                 count = 1

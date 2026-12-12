@@ -97,7 +97,11 @@ stays loaded and nothing is sent to the server.
 ### World
 - **Fullbright**: caves and the night are fully lit, with adjustable strength. Your own
   Brightness setting is not changed. A key to toggle it can be set in Options > Controls.
+- **Infinite chat** (Chat): keeps the whole chat of this game (up to 50,000 messages) instead of
+  the last 100, so you can scroll back to the start.
 - **Hide fire on screen**: the flames over your view while you burn are not drawn.
+- **Held item size** (10-200%) and position (towards the middle, up or down), and **your size** in
+  third person (25-300%): looks only, your hitbox, reach and camera stay the same. Others don't see it.
 
 ### Slayers
 Off by default; turn on "Slayer helper" in the Slayers category. It reads your quest from the
@@ -106,6 +110,16 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   during the fight, the boss timer as a bar against your personal best (PB). Pick the other lines
   yourself in Slayers: quest time, PB, average kill, average spawn, average quest, last kill,
   total kills, bosses this session, bosses per hour and your slayer level.
+- **Slayer profit** in the panel: coins made this session and per hour, or in total (every game
+  with the mod, saved; switch with the button under the panel in your inventory, Slayers >
+  "Profit shows" or `/ka profit session|total`, reset the total with `/ka profit resettotal`).
+  Drops from chat (RARE DROP, VERY RARE DROP, ...) and items put in your sacks while on a quest,
+  with what Double or Nothing doubled or deleted, minus the coins each boss cost to spawn (half
+  while Aatrox's Slashed Pricing is on). Valued at bazaar prices, else lowest BIN; enchanted books
+  by their real bazaar id (Duplex = Reiterate), runes by their auction id. Each drop is listed
+  under the profit in its rarity colour with its value (how many lines: Slayers > "Profit: drops
+  listed"), with mob coins and spawn costs. Bazaar prices: instant buy (like SkyHanni) or instant
+  sell, your choice in Slayers.
 - **Alerts**: big "BOSS SPAWNED", "MINIBOSS" and "QUEST FAILED" texts with an optional sound.
 - **Kill time in chat** after each boss, with your PB and the spawn time. Statistics are
   kept per boss and tier in `config/kloronaddons/slayer_stats.json`.
@@ -128,9 +142,14 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   your view to it; width adjustable.
 - **Inferno Demonlord**: the attunement your demon needs (ASHEN, SPIRIT, AURIC, CRYSTAL) under
   the crosshair, which dagger to use and whether you have to switch it. Only your own boss and its
-  demons count, not other players' Demonlords next to you. A countdown for the nearest fire pillar with a
-  sound for the last 3 seconds. Optionally hide the dagger warnings in chat, fire particles
-  (during Blaze quests or always) and the fire on your screen (World).
+  demons count, not other players' Demonlords next to you. Your boss's outline, box and line take
+  the colour of that attunement. A countdown for the nearest fire pillar with a
+  sound for the last 3 seconds. Optionally hide the dagger warnings in chat, fire particles, blaze
+  smoke and the coloured attunement dust (during Blaze quests or always) and the fire on your screen (World).
+- **Double or Nothing tracker**: while you wear the Double or Nothing helmet, a panel like the
+  slayer one shows the drops it doubled and deleted this session with their value, your profit or
+  loss, the most valuable drop doubled and deleted, and all-time totals. `/ka helmet reset` starts
+  a new session.
 - **Sven Packmaster T5**: while the boss is visible it is marked as usual; when it turns
   invisible and hides its soul in a chief wolf, that chief gets the box, outline and an arrow
   above it, and the panel says which one to hit. The chief is found from where the invisible boss
@@ -212,7 +231,10 @@ Join the [KloronAddons Discord](https://discord.gg/MWUa3jFdb7) for release annou
   10 minutes, only while that option is on; your name is sent only if you turn on "Show me to
   other users"), and the update check
   (on by default, can be turned off in General): once per game start it reads the public
-  release list on GitHub, nothing about you is sent.
+  release list on GitHub, nothing about you is sent. And item prices for the Double or Nothing
+  tracker and the slayer profit (Hypixel's public bazaar, lowest BIN from lb.tricked.pro, item
+  names from Coflnet, the current mayor for Aatrox's discount), only once you wear that helmet or get a drop, then every 10 minutes;
+  nothing about you is sent.
 - Item lock only ever *stops* a click or drop from being sent; it never clicks for you.
 - The slayer helper only reads what the game already shows: outlines appear only on mobs you
   can see, boxes are hidden by walls, the line to your boss shows only while nothing blocks your
@@ -227,6 +249,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.7.0**: Slayer profit and profit per hour in the slayer panel (drops, sack items, Double or Nothing, minus spawn costs, half with Aatrox), for this session or in total across games (button under the panel in your inventory, `/ka profit`). Every drop listed with its value in its rarity colour, mob coins counted, instant buy prices by default like SkyHanni (or instant sell, in Slayers). Every boss's spawn cost counts, also one up when you join. The HUD editor shows your real panels. Held item size and position and your own size in third person (World). Infinite chat (Chat); compact chat no longer rebuilds the whole chat when it merges a line. The Double or Nothing panel shows your helmet's icon and name. New Double or Nothing tracker: a panel with the drops the helmet doubled and deleted this session, their value, your profit or loss, the most valuable doubled and deleted drop and all-time totals (`/ka helmet reset`). Inferno Demonlord: your boss's outline, box and line take the colour of the attunement it needs. "Hide fire particles" now also hides the thick smoke blazes give off and, in Blaze quests, the coloured attunement dust.
 - **1.6.13**: The quest time and the session start with your first slaying (progress, a hit on a mob of your slayer, a new quest or a boss), not when you join the game. Timers pause and the panel hides after 10 seconds without slaying (was 1 minute; the setting is now in seconds, 0 to 120). A hidden panel stays hidden in your inventory too, with its buttons; pause, continue and reset are in `/ka` > Slayers and in `/ka session`. A pause you make keeps the panel shown, with Continue under it.
 - **1.6.12**: The slayer panel comes back (and a paused session goes on) only when you hit a mob of your slayer (wolves for Sven, zombies for Revenant, ...), not any mob. Quest start, quest progress and a boss still bring it back too. Reset session also restarts the running quest time (during a boss fight only the session, so the kill keeps its spawn time), and Pause is refused during a boss fight, which always counts as slaying.
 - **1.6.11**: The slayer panel hides when you're idle (same time as the timer pause) or after you switch islands, and comes back on quest progress, a hit or a boss. Your inventory still shows it with its session buttons.

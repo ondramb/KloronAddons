@@ -66,6 +66,12 @@ object KloronAddons : ClientModInitializer {
                             .then(ClientCommands.literal("reset").executes { cz.kloron.addons.slayer.Slayer.resetSession(); 1 })
                             .then(ClientCommands.literal("pause").executes { cz.kloron.addons.slayer.Slayer.pauseSession(); 1 })
                             .then(ClientCommands.literal("continue").executes { cz.kloron.addons.slayer.Slayer.continueSession(); 1 }))
+                        .then(ClientCommands.literal("profit")
+                            .then(ClientCommands.literal("session").executes { cz.kloron.addons.slayer.SlayerProfit.view(0); 1 })
+                            .then(ClientCommands.literal("total").executes { cz.kloron.addons.slayer.SlayerProfit.view(1); 1 })
+                            .then(ClientCommands.literal("resettotal").executes { cz.kloron.addons.slayer.SlayerProfit.resetTotal(); 1 }))
+                        .then(ClientCommands.literal("helmet")
+                            .then(ClientCommands.literal("reset").executes { cz.kloron.addons.slayer.DoubleOrNothing.resetSession(); 1 }))
                         .then(ClientCommands.literal("theme")
                             .then(ClientCommands.literal("export").executes { Commands.exportTheme(); 1 })
                             .then(ClientCommands.literal("import")
@@ -129,12 +135,15 @@ object KloronAddons : ClientModInitializer {
                 Hypixel.onChat(message.string)
                 Cooldowns.onChat(message.string)
                 cz.kloron.addons.slayer.Slayer.onChat(message.string)
+                cz.kloron.addons.slayer.DoubleOrNothing.onChat(message.string)
+                cz.kloron.addons.slayer.SlayerProfit.onChat(message)
             }
         }
 
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
             StorageOverlay.onDisconnect()
             SackCache.saveNow()
+            cz.kloron.addons.slayer.SlayerProfit.saveNow()
             Hypixel.reset()
             cz.kloron.addons.slayer.Slayer.reset()
             cz.kloron.addons.slayer.SlayerWorld.reset()
@@ -142,6 +151,7 @@ object KloronAddons : ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STOPPING.register {
             StorageOverlay.onDisconnect()
             SackCache.saveNow()
+            cz.kloron.addons.slayer.SlayerProfit.saveNow()
             Config.save()
         }
         if (System.getProperty("kloron.audit") == "true") {

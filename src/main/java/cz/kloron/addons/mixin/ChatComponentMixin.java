@@ -8,6 +8,8 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 import java.util.List;
@@ -17,10 +19,18 @@ import java.util.List;
 public abstract class ChatComponentMixin {
     @Shadow @Final private List<GuiMessage> allMessages;
 
-    @Shadow protected abstract void refreshTrimmedMessages();
+    @Shadow @Final private List<GuiMessage.Line> trimmedMessages;
 
     @ModifyVariable(method = "addMessage", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private Component kloron$tweak(Component message) {
-        return ChatTweaks.process(message, allMessages, this::refreshTrimmedMessages);
+        return ChatTweaks.process(message, allMessages, removed -> trimmedMessages.removeIf(line -> line.parent() == removed));
+    }
+
+    /** "Infinite chat": keep far more than 100 messages, so you can scroll back to the start. */
+
+
+    @ModifyConstant(method = {"addMessageToDisplayQueue", "addMessageToQueue"}, constant = @Constant(intValue = 100))
+    private int kloron$history(int vanilla) {
+        return ChatTweaks.historyLimit(vanilla);
     }
 }

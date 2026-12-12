@@ -303,6 +303,11 @@ object Config {
         "Hide server switch messages", "Hides \"Sending to server ...\", \"Warping...\", \"Request join for ...\" and similar lines you see every time you change islands."
     )
 
+    val infiniteChat = toggle(
+        "chat.infinite", Category.CHAT, true,
+        "Infinite chat", "Keeps the whole chat of this game (up to 50,000 messages) instead of the last 100, so you can scroll back to the start."
+    )
+
     // ---- World -----------------------------------------------------------------------------
     val fullbright = toggle(
         "world.fullbright", Category.WORLD, false,
@@ -316,6 +321,23 @@ object Config {
     val hideFireOverlay = toggle(
         "world.hideFireOverlay", Category.WORLD, false,
         "Hide fire on screen", "Does not draw the flames over your view while you are burning (lava, fire, Blaze slayer). You still burn and take damage as normal."
+    )
+
+    val heldItemSize = slider(
+        "world.heldItemSize", Category.WORLD, 100, 10, 200,
+        "Held item size", "How big the item in your hand looks in first person. 100% = normal. Looks only: reach and hits stay the same.", "%"
+    )
+    val heldItemX = slider(
+        "world.heldItemX", Category.WORLD, 0, -100, 100,
+        "Held item: towards the middle", "Moves the item in your hand sideways in first person: up = towards the middle of the screen, below 0 = towards the edge. Handy with a small item, which would otherwise sit in the corner behind the hotbar."
+    )
+    val heldItemY = slider(
+        "world.heldItemY", Category.WORLD, 0, -100, 100,
+        "Held item: up or down", "Moves the item in your hand up (above 0) or down (below 0) in first person."
+    )
+    val playerSize = slider(
+        "world.playerSize", Category.WORLD, 100, 25, 300,
+        "Your size", "How big your own player looks in third person (F5), smaller or bigger. 100% = normal. Only you see it, and only the look changes: your hitbox, reach and camera stay the same.", "%"
     )
 
     // ---- Slayers ---------------------------------------------------------------------------
@@ -337,6 +359,19 @@ object Config {
     val panelTotal = panelLine("total", false, "Total kills", "How many of this boss and tier you have killed with KloronAddons.")
     val panelSession = panelLine("session", true, "Session", "Bosses killed since you started the game.")
     val panelPerHour = panelLine("perHour", true, "Bosses per hour", "How many bosses an hour you are killing this session.")
+    val panelProfit = panelLine("profit", true, "Profit", "Coins made this session and per hour: drops from chat and items put in your sacks while on a quest (with what Double or Nothing doubled or deleted), minus the coins each boss cost to spawn. Valued at public prices (bazaar instant sell, else lowest BIN), downloaded once you get a drop.")
+    val profitView = choice(
+        "slayer.profitView", Category.SLAYERS, 0, listOf("Session", "Total"),
+        "Profit shows", "Session: since you started the game (or your last session reset). Total: everything since you have used this mod, saved between games, with profit per hour over your slaying time. Also switchable with the button under the panel in your inventory. Reset the total with /ka profit resettotal."
+    ).apply { enabledWhen = { slayers.value && slayerHud.value && panelProfit.value }; disabledHint = "Turn on \"Profit\" first." }
+    val panelDrops = slider(
+        "slayer.panel.drops", Category.SLAYERS, 8, 0, 20,
+        "Profit: drops listed", "Under the profit, the drops of this session with their value, the most valuable first, then mob coins and spawn costs. 0 = only the totals."
+    ).apply { enabledWhen = { slayers.value && slayerHud.value && panelProfit.value }; disabledHint = "Turn on \"Profit\" first." }
+    val priceSource = choice(
+        "prices.source", Category.SLAYERS, 1, listOf("Instant sell", "Instant buy"),
+        "Bazaar prices", "Which bazaar price the slayer profit and Double or Nothing use. Instant buy (what you'd get with a sell offer) is SkyHanni's default too; instant sell is what you get selling right away. Items not on the bazaar use lowest BIN."
+    )
     val panelLevel = panelLine("level", true, "Slayer level", "Your slayer level and the XP to the next one (from Hypixel's message after a kill).")
     val slayerResetSession = action(
         "slayer.resetSession", Category.SLAYERS, "Slayer session", "Reset",
@@ -350,6 +385,14 @@ object Config {
         "slayer.idleSeconds", Category.SLAYERS, 10, 0, 120,
         "Pause timers when idle", "When nothing happens for this long (no quest progress, no boss), the quest time, the spawn time and the session (bosses per hour) stop counting until you go on, so going AFK doesn't spoil your averages, and the slayer panel hides (also in your inventory) until quest progress, a hit on a mob of your slayer, a new quest or a boss. It also hides after you switch islands. 0 = never pause.", " s"
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val helmetPanel = toggle(
+        "helmet.panel", Category.SLAYERS, true,
+        "Double or Nothing tracker", "A panel like the slayer one while you wear the Double or Nothing helmet: drops doubled and deleted this session with their value, your profit or loss, the most valuable drop doubled and deleted, and all-time totals. Values use public prices (bazaar instant sell, else lowest BIN), downloaded only while you use the helmet. Move it with \"Edit HUD\"."
+    )
+    val helmetReset = action(
+        "helmet.reset", Category.SLAYERS, "Double or Nothing session", "Reset",
+        "Starts a new helmet session (all-time totals stay). Command: /ka helmet reset."
+    ) { cz.kloron.addons.slayer.DoubleOrNothing.resetSession() }
     val slayerMoveHud = action(
         "slayer.moveHud", Category.SLAYERS, "Move and resize", "Edit HUD",
         "Opens the HUD editor: drag the slayer panel, the Blaze attunement and dagger helper, the pillar timer and the alerts where you want them, and scroll over one to make it bigger or smaller. Also with /ka hud."
@@ -416,7 +459,7 @@ object Config {
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val blazeAttunement = toggle(
         "slayer.blazeAttunement", Category.SLAYERS, true,
-        "Blaze: attunement helper", "Inferno Demonlord: shows the attunement the demon you aim at needs (ASHEN, SPIRIT, AURIC, CRYSTAL) under the crosshair, and which dagger to use. You switch daggers yourself."
+        "Blaze: attunement helper", "Inferno Demonlord: shows the attunement the demon you aim at needs (ASHEN, SPIRIT, AURIC, CRYSTAL) under the crosshair, and which dagger to use. Your boss's outline, box and line take the colour of that attunement. You switch daggers yourself."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val blazePillars = toggle(
         "slayer.blazePillars", Category.SLAYERS, true,
@@ -428,7 +471,7 @@ object Config {
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val blazeHideFire = choice(
         "slayer.blazeHideFire", Category.SLAYERS, 0, listOf("Off", "During Blaze quests", "Always"),
-        "Hide fire particles", "Flames, smoke and lava particles sent by the server are not drawn. Clears the view in Blaze fights and raises FPS on the Crimson Isle. Torches and other blocks keep their flames."
+        "Hide fire particles", "Flames, smoke and lava particles sent by the server and the thick smoke of blazes are not drawn, and in Blaze quests also the coloured attunement dust (black, yellow, white, cyan). Clears the view in Blaze fights and raises FPS on the Crimson Isle. Torches and other blocks keep their flames."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val svenSolver = toggle(
         "slayer.svenSolver", Category.SLAYERS, true,

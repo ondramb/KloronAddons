@@ -27,12 +27,12 @@ object SlayerHud {
     private fun draw(g: GuiGraphicsExtractor) {
         val mc = Minecraft.getInstance()
         // the editor draws its own copies
-        if (mc.gui.hud.isHidden || !Slayer.active) return
+        if (mc.gui.hud.isHidden) return
         // with a menu open the panel stays only for your inventory (its session buttons) and chat:
         // big windows like the storage or the item overview would be covered by it
         val screen = mc.gui.screen()
         if (screen != null && screen !is net.minecraft.client.gui.screens.inventory.InventoryScreen && screen !is net.minecraft.client.gui.screens.ChatScreen) return
-        for (p in pieces(sample = false)) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
+        for (p in pieces(sample = false)) if (Slayer.active || p.element === HudLayout.helmet) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
     }
 
     /** The elements to draw now, or with [sample] all of them with example content (HUD editor). */
@@ -42,7 +42,8 @@ object SlayerHud {
 
         val hidden = !sample && Slayer.panelHidden
         if (sample || (Config.slayerHud.value && !hidden)) {
-            val rows = if (sample) Slayer.samplePanel() else Slayer.panelRows().toMutableList().also { r ->
+            // the editor shows your real panel when there is one, the example only otherwise
+            val rows = if (sample) Slayer.panelRows().ifEmpty { Slayer.samplePanel() } else Slayer.panelRows().toMutableList().also { r ->
                 if (Config.svenSolver.value && SlayerWorld.possessing && r.isNotEmpty()) {
                     val chief = SlayerWorld.soulChiefName
                     r.add(1, Slayer.Row.Note(if (chief != null) "Hit the $chief" else "Boss hid in a chief - finding it...", Config.slayerSolverColor.value))
@@ -58,6 +59,9 @@ object SlayerHud {
         val pillar = if (sample) 4 else SlayerWorld.pillarSeconds
         if (pillar != null) out += big(HudLayout.pillar, "PILLAR ${pillar}s", if (pillar <= 2) 0xFFFF5555.toInt() else 0xFFFFAA00.toInt(), 2.5f)
 
+        val helmet = if (sample) DoubleOrNothing.panelRows().ifEmpty { DoubleOrNothing.samplePanel() } else DoubleOrNothing.panelRows()
+        if (helmet.isNotEmpty()) out += panel(helmet, HudLayout.helmet)
+
         if (sample) out += attunement("ASHEN", SlayerWorld.Attunement.ASHEN.color, "Firedust Dagger - ready")
         else SlayerWorld.attunement?.let { out += attunement(it.name, it.color, SlayerWorld.daggerHint()) }
         return out
@@ -67,25 +71,26 @@ object SlayerHud {
      * The slayer panel: the boss in its slayer colour, a bar (progress, or the boss timer against your
      * PB), then label - value rows with the values lined up on the right.
      */
-    private fun panel(rows: List<Slayer.Row>): Piece {
+    private fun panel(rows: List<Slayer.Row>, element: HudLayout.Element = HudLayout.slayerPanel): Piece {
         val pad = 5
         val gap = 12
         val inner = rows.maxOf { r ->
             when (r) {
-                is Slayer.Row.Title -> Draw.width(r.text)
+                is Slayer.Row.Title -> Draw.width(r.text) + (if (r.icon != null) 18 else 0)
                 is Slayer.Row.Bar -> Draw.width(r.left) + gap + Draw.width(r.right)
                 is Slayer.Row.Stat -> Draw.width(r.label) + gap + Draw.width(r.value)
                 is Slayer.Row.Note -> Draw.width(r.text)
+                is Slayer.Row.Item -> Draw.width(r.label) + gap + Draw.width(r.value)
             }
         }.coerceAtLeast(110)
         fun height(r: Slayer.Row) = when (r) {
-            is Slayer.Row.Title -> 14
+            is Slayer.Row.Title -> if (r.icon != null) 19 else 14
             is Slayer.Row.Bar -> 17
             else -> 11
         }
         val bw = inner + pad * 2 + 2
         val bh = rows.sumOf { height(it) } + pad * 2 - 2
-        return Piece(HudLayout.slayerPanel, bw, bh) { g ->
+        return Piece(element, bw, bh) { g ->
             Theme.useMenu()
             // light themes: dark text without shadow, pale slayer colours darkened so they stay readable
             val light = Theme.isLight
@@ -100,8 +105,11 @@ object SlayerHud {
                     is Slayer.Row.Title -> {
                         val c = ink(r.color)
                         g.fill(1, 1, 3, bh - 1, c)
-                        Draw.text(g, r.text, x, y, c, shadow)
-                        g.fill(x, y + 11, right, y + 12, Colors.withAlpha(c, 70))
+                        val icon = r.icon
+                        if (icon != null) g.item(icon, x, y - 1)
+                        val ty = if (icon != null) y + 3 else y
+                        Draw.text(g, r.text, if (icon != null) x + 18 else x, ty, c, shadow)
+                        g.fill(x, ty + 11 + (if (icon != null) 2 else 0), right, ty + 12 + (if (icon != null) 2 else 0), Colors.withAlpha(c, 70))
                     }
                     is Slayer.Row.Bar -> {
                         Draw.text(g, r.left, x, y, Theme.TEXT, shadow)
@@ -116,6 +124,15 @@ object SlayerHud {
                         Draw.text(g, r.value, right - Draw.width(r.value), y, if (r.valueColor != 0) ink(r.valueColor) else Theme.TEXT, shadow)
                     }
                     is Slayer.Row.Note -> Draw.text(g, r.text, x, y, ink(r.color), shadow)
+                    is Slayer.Row.Item -> {
+                        var tx = x
+                        if (r.count.isNotEmpty()) {
+                            Draw.text(g, r.count, tx, y, Theme.TEXT_MUTED, shadow)
+                            tx += Draw.width(r.count + " ")
+                        }
+                        Draw.text(g, r.name, tx, y, if (r.nameColor != 0) ink(r.nameColor) else Theme.TEXT, shadow)
+                        Draw.text(g, r.value, right - Draw.width(r.value), y, ink(r.valueColor), shadow)
+                    }
                 }
                 y += height(r)
             }

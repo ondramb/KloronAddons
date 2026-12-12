@@ -194,11 +194,14 @@ object Slayer {
         if (mc.level !== lastLevel) { if (lastLevel != null) away = true; lastLevel = mc.level }
         if (++tickCounter % 5 == 0) readScoreboard()
         if (phase == Phase.BOSS) activity() // fighting the boss is never idle
+        val now = System.currentTimeMillis()
+        SlayerProfit.tick(type != null && sessionStart > 0 && frozenFor(now) == 0L && !away)
         SlayerWorld.tick(mc)
     }
 
     private fun readScoreboard() {
         val lines = sidebarLines()
+        SlayerProfit.onSidebar(lines)
         val i = lines.indexOfFirst { it == "Slayer Quest" }
         if (i < 0 || i + 1 >= lines.size) {
             if (type != null) clear()
@@ -236,6 +239,7 @@ object Slayer {
         activity()
         phase = Phase.BOSS
         bossSpawn = System.currentTimeMillis()
+        SlayerProfit.onSpawn(type, tier)
         if (Config.slayerSpawnAlert.value) showAlert("BOSS SPAWNED", Access.badColor(), pitch = 1.5f)
     }
 
@@ -252,6 +256,7 @@ object Slayer {
         val text = raw.stripFormatting().trim()
         when {
             text == "SLAYER QUEST STARTED!" -> {
+                SlayerProfit.onQuestStart()
                 activity()
                 questStart = System.currentTimeMillis(); bossSpawn = 0L; phase = Phase.GRINDING; progress = null
                 endedAt = questStart; questPaused = 0L
@@ -342,11 +347,15 @@ object Slayer {
     // ---- slayer panel ----------------------------------------------------------------------------
     /** One line of the slayer panel. */
     sealed class Row {
-        class Title(val text: String, val color: Int) : Row()
+        class Title(val text: String, val color: Int, val icon: net.minecraft.world.item.ItemStack? = null) : Row()
         /** A bar filled to [fraction] with text above it, on the left and on the right. */
         class Bar(val left: String, val right: String, val fraction: Float, val color: Int) : Row()
         class Stat(val label: String, val value: String, val valueColor: Int = 0) : Row()
         class Note(val text: String, val color: Int) : Row()
+        /** A drop: its amount (dim), its name in its rarity colour (0 = default) and its value on the right. */
+        class Item(val count: String, val name: String, val nameColor: Int, val value: String, val valueColor: Int) : Row() {
+            val label get() = if (count.isEmpty()) name else "$count $name"
+        }
     }
 
     /** Colour of each slayer in the panel title. */
@@ -401,6 +410,17 @@ object Slayer {
             if (Config.panelSession.value) out += Row.Stat("Session", "$sessionKills ${if (sessionKills == 1) "boss" else "bosses"}")
             if (Config.panelPerHour.value) out += Row.Stat("Per hour", "$perHour")
         }
+        val pd = SlayerProfit.shown
+        if (Config.panelProfit.value && pd.started) {
+            val total = pd === SlayerProfit.total
+            val profit = SlayerProfit.profit(pd)
+            val hours = (if (total) pd.activeMs else sessionElapsed(now)) / 3_600_000.0
+            val color = if (profit >= 0) Access.goodColor() else Access.badColor()
+            fun signed(v: Double) = (if (v >= 0) "+" else "-") + DoubleOrNothing.coins(kotlin.math.abs(v))
+            out += Row.Stat(if (total) "Total profit" else "Profit", signed(profit), color)
+            if (hours > 0.01) out += Row.Stat("Profit per hour", signed(profit / hours), color)
+            for (l in SlayerProfit.breakdown(pd, Config.panelDrops.value)) out += Row.Item(l.count, l.name, l.color, signed(l.value), if (l.value >= 0) Access.goodColor() else Access.badColor())
+        }
         if (Config.panelLevel.value) levelLine?.takeIf { it.trimStart().startsWith(t.slayer) }?.let { line ->
             val m = levelRegex.matchEntire(line)
             if (m != null) out += Row.Stat("${t.slayer} level", m.groupValues[2] + (m.groupValues[3].takeIf { it.isNotEmpty() }?.let { " - $it XP to next" } ?: " (max)"))
@@ -417,6 +437,12 @@ object Slayer {
         Row.Stat("Average kill", "23.7s"),
         Row.Stat("Session", "28 bosses"),
         Row.Stat("Per hour", "59"),
+        Row.Stat("Profit", "+18.4M", Access.goodColor()),
+        Row.Stat("Profit per hour", "+41.2M", Access.goodColor()),
+        Row.Item("594x", "Derelict Ashe", 0xFF55FF55.toInt(), "+1.0M", Access.goodColor()),
+        Row.Item("64x", "Gabagool Distillate", 0xFF5555FF.toInt(), "+646.4k", Access.goodColor()),
+        Row.Item("", "Mob coins", 0xFFFFAA00.toInt(), "+72.0k", Access.goodColor()),
+        Row.Item("", "Spawn costs", 0xFFFF5555.toInt(), "-750.0k", Access.badColor()),
         Row.Stat("Blaze level", "9 (max)"),
     )
 
@@ -456,6 +482,7 @@ object Slayer {
         // the running quest counts from now too
         // (not during a boss fight: the kill would get a spawn time of zero)
         if (questStart > 0L && phase != Phase.BOSS) { questStart = now; questPaused = 0L }
+        SlayerProfit.reset()
         Msg.chat("Slayer session reset.", ChatFormatting.GRAY)
     }
 

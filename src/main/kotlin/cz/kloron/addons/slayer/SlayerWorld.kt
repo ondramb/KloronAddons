@@ -160,7 +160,7 @@ object SlayerWorld {
                     lastBossId = body?.id ?: lastBossId
                     if (body == null) continue
                     ownBoss = body
-                    if (Config.slayerHighlightBoss.value && !body.isInvisible) mark(body, Config.slayerBossColor.value, player)
+                    if (Config.slayerHighlightBoss.value && !body.isInvisible) mark(body, bossColor(), player)
                 } else if (Config.slayerHideOthers.value) {
                     if (body != null) hidden += body.id
                     hideCluster(stand, stands)
@@ -171,7 +171,15 @@ object SlayerWorld {
             }
         }
 
-        if (type == Slayer.Type.BLAZE) blaze(mc, player, stands)
+        if (type == Slayer.Type.BLAZE) {
+            blaze(mc, player, stands)
+            // the attunement is only known now: repaint the boss marked above in its colour
+            ownBoss?.let { b ->
+                val c = bossColor()
+                if (b.id in glow) glow[b.id] = c
+                marks.replaceAll { if (it.entity === b) Mark(b, c, it.box, it.label) else it }
+            }
+        }
         if (type == Slayer.Type.WOLF && Slayer.tier >= 5 && Slayer.phase == Slayer.Phase.BOSS) {
             // the boss's name tag can vanish while its soul is in a chief: keep using the boss we found
             val boss = ownBoss ?: level.getEntity(lastBossId)?.takeIf { it.isAlive && it.distanceToSqr(player) < 48.0 * 48.0 }
@@ -186,7 +194,7 @@ object SlayerWorld {
         val (target, color) = when {
             possessing && soulChief != null && Config.svenSolver.value -> soulChief!! to Config.slayerSolverColor.value
             possessing -> return
-            else -> (ownBoss?.takeIf { !it.isInvisible } ?: return) to Config.slayerBossColor.value
+            else -> (ownBoss?.takeIf { !it.isInvisible } ?: return) to bossColor()
         }
         // never through walls: only while you could see it by turning to it
         if (target.distanceToSqr(player) > 40.0 * 40.0 || !player.hasLineOfSight(target)) return
@@ -298,6 +306,10 @@ object SlayerWorld {
         }
     }
 
+    /** Inferno Demonlord: the boss takes the colour of the attunement it needs, so you see which dagger to hit with. */
+    private fun bossColor() = attunement?.takeIf { Slayer.type == Slayer.Type.BLAZE && Slayer.phase == Slayer.Phase.BOSS }?.color
+        ?: Config.slayerBossColor.value
+
     /** Hypixel shows the new attunement as a title when you switch a dagger. */
     @JvmStatic
     fun onTitle(title: Component) {
@@ -392,6 +404,7 @@ object SlayerWorld {
     }
 
     // ---- hooks from mixins ----------------------------------------------------------------------
+    private val dustParticles: Set<ParticleType<*>> = setOf(ParticleTypes.DUST, ParticleTypes.DUST_COLOR_TRANSITION)
     private val fireParticles: Set<ParticleType<*>> = setOf(
         ParticleTypes.FLAME, ParticleTypes.SMALL_FLAME, ParticleTypes.SOUL_FIRE_FLAME, ParticleTypes.LAVA,
         ParticleTypes.SMOKE, ParticleTypes.LARGE_SMOKE, ParticleTypes.DRIPPING_LAVA, ParticleTypes.FALLING_LAVA, ParticleTypes.LANDING_LAVA,
@@ -418,13 +431,22 @@ object SlayerWorld {
                 if (!closerWolf) nearest.first.evidence += 4.0
             }
         }
-        val hide = when (Config.blazeHideFire.value) {
-            1 -> Slayer.type == Slayer.Type.BLAZE
-            2 -> true
-            else -> false
-        }
-        return !(hide && type in fireParticles)
+        return !(hideFire() && type in fireParticles)
     }
+
+    private fun hideFire() = Config.slayers.value && Hypixel.inSkyblock && when (Config.blazeHideFire.value) {
+        1 -> Slayer.type == Slayer.Type.BLAZE
+        2 -> true
+        else -> false
+    }
+
+    /**
+     * Every particle, also the ones the game makes itself: the thick smoke blazes give off (torches
+     * don't use it) and, only in Blaze quests, the coloured attunement dust (elsewhere dust means other things).
+     */
+    @JvmStatic
+    fun keepParticle(type: ParticleType<*>): Boolean =
+        !(hideFire() && (type == ParticleTypes.LARGE_SMOKE || (Slayer.type == Slayer.Type.BLAZE && type in dustParticles)))
 
     @JvmStatic
     fun glowColor(entity: Entity): Int = glow[entity.id] ?: -1

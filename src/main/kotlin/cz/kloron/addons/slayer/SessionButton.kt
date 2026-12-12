@@ -26,8 +26,10 @@ object SessionButton {
     private fun pauseLabel() = if (Slayer.manuallyPaused) "Continue" else "Pause"
     private fun resetLabel() = if (System.currentTimeMillis() < armedUntil) "Click again" else "Reset"
 
-    /** x, y, w, h of the pause button and of the reset button, or null when the panel isn't shown. */
-    private fun boxes(s: AbstractContainerScreen<*>): Pair<IntArray, IntArray>? {
+    private fun viewLabel() = if (Config.profitView.value == 1) "Profit: Total" else "Profit: Session"
+
+    /** x, y, w, h of the pause, reset and session/total buttons, or null when the panel isn't shown. */
+    private fun boxes(s: AbstractContainerScreen<*>): Triple<IntArray, IntArray, IntArray?>? {
         val panel = SlayerHud.pieces(sample = false).firstOrNull { it.element === HudLayout.slayerPanel } ?: return null
         val e = HudLayout.slayerPanel
         val (ox, oy) = e.origin(panel.w, panel.h, s.width, s.height)
@@ -38,8 +40,10 @@ object SessionButton {
         val w = maxOf(pw, Draw.width("Continue") + Draw.width("Click again") + 28 + gap)
         val w1 = (w - gap) / 2
         // under the panel, or above it when the panel sits at the bottom of the screen
-        val y = if (oy + ph + 3 + h <= s.height) oy + ph + 3 else oy - h - 3
-        return intArrayOf(ox, y, w1, h) to intArrayOf(ox + w1 + gap, y, w - w1 - gap, h)
+        val below = oy + ph + 6 + 2 * h <= s.height
+        val y = if (below) oy + ph + 3 else oy - h - 3
+        val v = if (Config.panelProfit.value) intArrayOf(ox, if (below) y + h + gap else y - h - gap, w, h) else null
+        return Triple(intArrayOf(ox, y, w1, h), intArrayOf(ox + w1 + gap, y, w - w1 - gap, h), v)
     }
 
     private fun button(g: GuiGraphicsExtractor, b: IntArray, text: String, hover: Boolean, warn: Boolean) {
@@ -51,8 +55,9 @@ object SessionButton {
     @JvmStatic
     fun draw(g: GuiGraphicsExtractor, s: AbstractContainerScreen<*>, mouseX: Int, mouseY: Int) {
         if (!activeFor(s)) return
-        val (p, r) = boxes(s) ?: return
+        val (p, r, v) = boxes(s) ?: return
         Theme.useMenu()
+        v?.let { button(g, it, viewLabel(), inRect(mouseX, mouseY, it[0], it[1], it[2], it[3]), false) }
         button(g, p, pauseLabel(), inRect(mouseX, mouseY, p[0], p[1], p[2], p[3]), false)
         button(g, r, resetLabel(), inRect(mouseX, mouseY, r[0], r[1], r[2], r[3]), System.currentTimeMillis() < armedUntil)
     }
@@ -60,7 +65,7 @@ object SessionButton {
     @JvmStatic
     fun mouseClicked(s: AbstractContainerScreen<*>, mx: Double, my: Double): Boolean {
         if (!activeFor(s)) return false
-        val (p, r) = boxes(s) ?: return false
+        val (p, r, v) = boxes(s) ?: return false
         // where the buttons lie over the inventory (small windows), clicks stay with the inventory
         if (inRect(mx, my, s.leftPos, s.topPos, s.imageWidth, s.imageHeight)) return false
         val now = System.currentTimeMillis()
@@ -68,6 +73,11 @@ object SessionButton {
             inRect(mx, my, p[0], p[1], p[2], p[3]) -> {
                 armedUntil = 0L
                 Slayer.togglePause()
+            }
+            v != null && inRect(mx, my, v[0], v[1], v[2], v[3]) -> {
+                armedUntil = 0L
+                Config.profitView.set(1 - Config.profitView.value)
+                Config.save()
             }
             inRect(mx, my, r[0], r[1], r[2], r[3]) -> {
                 if (now < armedUntil) { armedUntil = 0L; Slayer.resetSession() } else armedUntil = now + 3000L
