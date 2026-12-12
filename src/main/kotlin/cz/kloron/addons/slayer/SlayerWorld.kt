@@ -159,7 +159,7 @@ object SlayerWorld {
                 }
             } else if (Config.slayerHighlightMiniboss.value && type != null && minibossNames.any { name.contains(it) }) {
                 val body = bodyFor(stand) ?: bodyUnder(stand, stands) ?: continue
-                if (body.id !in hidden) mark(body, Config.slayerMinibossColor.value, player)
+                if (body.id !in hidden) mark(body, cz.kloron.addons.ui.Colors.live(Config.slayerMinibossColor.value), player)
             }
         }
 
@@ -184,7 +184,7 @@ object SlayerWorld {
     private fun lineTarget(player: Player) {
         if (!Config.slayerLine.value) return
         val (target, color) = when {
-            possessing && soulChief != null && Config.svenSolver.value -> soulChief!! to Config.slayerSolverColor.value
+            possessing && soulChief != null && Config.svenSolver.value -> soulChief!! to cz.kloron.addons.ui.Colors.live(Config.slayerSolverColor.value)
             possessing -> return
             else -> (ownBoss?.takeIf { !it.isInvisible } ?: return) to bossColor()
         }
@@ -300,8 +300,7 @@ object SlayerWorld {
 
     /** Inferno Demonlord: the boss takes the colour of the attunement it needs, so you see which dagger to hit with. */
     private fun bossColor() = attunement?.takeIf { Slayer.type == Slayer.Type.BLAZE && Slayer.phase == Slayer.Phase.BOSS }?.color
-        ?: if (Config.slayerBossRainbow.value) cz.kloron.addons.ui.Colors.hsv(System.currentTimeMillis() % 3000 / 3000f, 0.75f, 1f)
-        else Config.slayerBossColor.value
+        ?: cz.kloron.addons.ui.Colors.live(Config.slayerBossColor.value)
 
     /** Hypixel shows the new attunement as a title when you switch a dagger. */
     @JvmStatic
@@ -389,7 +388,7 @@ object SlayerWorld {
 
         val chief = possessed ?: return
         soulChief = chief.entity; soulChiefName = chief.name
-        if (Config.svenSolver.value) mark(chief.entity, Config.slayerSolverColor.value, player = Minecraft.getInstance().player)
+        if (Config.svenSolver.value) mark(chief.entity, cz.kloron.addons.ui.Colors.live(Config.slayerSolverColor.value), player = Minecraft.getInstance().player)
     }
 
     private fun svenReset() {

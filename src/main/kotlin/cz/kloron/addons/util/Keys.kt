@@ -31,6 +31,11 @@ object Keys {
         KeyMapping("key.kloronaddons.fullbright", InputConstants.UNKNOWN.value, category)
     )
 
+    /** Turns the line to your boss on and off. No key until the player picks one. */
+    val bossLine: KeyMapping = KeyMappingHelper.registerKeyMapping(
+        KeyMapping("key.kloronaddons.bossLine", InputConstants.UNKNOWN.value, category)
+    )
+
     private val commands = listOf("storage", "pets", "wardrobe", "sacks", "equipment").map { cmd ->
         cmd to KeyMappingHelper.registerKeyMapping(
             KeyMapping("key.kloronaddons.$cmd", InputConstants.UNKNOWN.value, category)
@@ -48,6 +53,12 @@ object Keys {
             Config.fullbright.set(!Config.fullbright.value)
             Config.save()
             Msg.actionBar(if (Config.fullbright.value) "Fullbright on" else "Fullbright off", net.minecraft.ChatFormatting.YELLOW)
+        }
+        while (bossLine.consumeClick()) {
+            if (mc.gui.screen() != null) continue
+            Config.slayerLine.set(!Config.slayerLine.value)
+            Config.save()
+            Msg.actionBar(if (Config.slayerLine.value) "Line to your boss on" else "Line to your boss off", net.minecraft.ChatFormatting.YELLOW)
         }
         for ((cmd, key) in commands) {
             while (key.consumeClick()) {

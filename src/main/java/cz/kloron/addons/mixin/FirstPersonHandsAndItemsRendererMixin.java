@@ -20,6 +20,7 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
     @Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER))
     private void kloron$itemPosition(PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, float a, float b, InteractionHand hand,
                                      float c, ItemStack stack, float d, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+        if (stack.isEmpty() && cz.kloron.addons.config.Config.INSTANCE.getHeldItemEmptyVanilla().getValue()) return;
         float x = ModelSize.heldItemX(hand), y = ModelSize.heldItemY();
         if (x != 0f || y != 0f) pose.translate(x, y, 0f);
     }

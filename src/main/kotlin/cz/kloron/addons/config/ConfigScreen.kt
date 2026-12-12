@@ -24,12 +24,12 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
     private companion object {
         const val HEADER_H = 30
         const val SIDEBAR_W = 112
-        const val ROW_PAD = 8
+        const val ROW_PAD = 6
         const val CONTROL_W = 112
         const val CHOICE_W = 104
         const val PREVIEW_H = 96
         const val CONFIRM_MS = 3000L
-        const val MAX_DESC_LINES = 5
+        const val MAX_DESC_LINES = 2
         var lastCategory = Config.Category.GENERAL
         val openGroups = HashSet<String>()
     }
@@ -135,7 +135,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
 
     private fun entryHeight(e: Entry): Int {
         indent = if (e.member) 10 else 0
-        return if (headerOnly(e)) 24 else rowHeight(e.option!!)
+        return if (headerOnly(e)) 20 else rowHeight(e.option!!)
     }
 
     private fun nameX(arrow: Boolean) = cardX + 10 + if (arrow) 12 else 0
@@ -148,7 +148,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
     private fun rowHeight(option: Config.Option<*>): Int {
         val lines = descLines(option).size.coerceAtMost(MAX_DESC_LINES)
         val extra = if (searching) 10 else 0
-        return (ROW_PAD * 2 + 10 + lines * 10 + extra).coerceAtLeast(38)
+        return (ROW_PAD * 2 + 10 + lines * 10 + extra).coerceAtLeast(30)
     }
 
     /** Y of the first option card (below the preview, if shown), before scrolling. */
@@ -222,7 +222,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
     private fun drawOptions(g: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
         val entries = entries()
         val previewSpace = if (showPreview) PREVIEW_H + 6 else 0
-        contentHeight = previewSpace + entries.sumOf { entryHeight(it) + 6 } + 8
+        contentHeight = previewSpace + entries.sumOf { entryHeight(it) + 4 } + 8
         indent = 0
         val maxScroll = (contentHeight - listH).coerceAtLeast(0).toFloat()
         scroll.target = scroll.target.coerceIn(0f, maxScroll)
@@ -250,11 +250,11 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
                 else drawCard(g, e.option!!, y, rh, hovered, mouseX, mouseY, arrow = e.group != null)
                 if (t != null) tooltip = t
             }
-            y += rh + 6
+            y += rh + 4
         }
         indent = 0
         g.disableScissor()
-        tooltip?.let { g.setTooltipForNextFrame(font, Component.literal(it), mouseX, mouseY) }
+        tooltip?.let { g.setTooltipForNextFrame(font, font.split(Component.literal(it), 240), mouseX, mouseY) }
 
         // scrollbar
         if (maxScroll > 0) {
@@ -288,7 +288,14 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
             if (rHover) tooltip = "Reset to default"
         }
         ty += 12
-        for (line in descLines(option).take(MAX_DESC_LINES)) {
+        // long descriptions are cut to two lines; hovering the text shows all of it
+        val lines = descLines(option)
+        if (lines.size > MAX_DESC_LINES) {
+            val last = lines[MAX_DESC_LINES - 1]
+            Draw.text(g, "…", cardX + 10 + font.width(last) + 1, ty + 10 * (MAX_DESC_LINES - 1), Theme.TEXT_MUTED)
+            if (hovered && mouseX < cardX + 10 + textWidth(option)) tooltip = option.description
+        }
+        for (line in lines.take(MAX_DESC_LINES)) {
             g.text(font, line, cardX + 10, ty, if (enabled) Theme.TEXT_DIM else Theme.TEXT_MUTED, false)
             ty += 10
         }
@@ -323,11 +330,11 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
         val h = hover(group, hovered)
         Draw.roundBordered(g, cardX, y, cardW, rh, Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, 0.35f + h * 0.4f), Theme.SURFACE_BORDER)
         val open = isOpen(group)
-        Draw.text(g, if (open) "▼" else "▶", cardX + 10, y + 8, if (open || h > 0.5f) Theme.accent else Theme.TEXT_DIM)
-        Draw.text(g, Draw.ellipsize(group.title, cardW - 80), cardX + 22, y + 8, if (m == null || m.enabled) Theme.TEXT else Theme.TEXT_MUTED)
+        Draw.text(g, if (open) "▼" else "▶", cardX + 10, y + 6, if (open || h > 0.5f) Theme.accent else Theme.TEXT_DIM)
+        Draw.text(g, Draw.ellipsize(group.title, cardW - 80), cardX + 22, y + 6, if (m == null || m.enabled) Theme.TEXT else Theme.TEXT_MUTED)
         if (m == null) {
             val n = "${group.members.size} settings"
-            Draw.text(g, n, cardX + cardW - 10 - Draw.width(n), y + 8, Theme.TEXT_MUTED)
+            Draw.text(g, n, cardX + cardW - 10 - Draw.width(n), y + 6, Theme.TEXT_MUTED)
             return null
         }
         drawToggle(g, m, cardX + cardW - 36, y + rh / 2 - 6, hovered)
@@ -381,6 +388,11 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
             val selected = option.value == color
             val hovered = inRect(mouseX, mouseY, sx, sy, 18, 9)
             val fill = if (hovered && !selected) Colors.lerp(color, 0xFFFFFFFF.toInt(), 0.25f) else color
+            if (color == RAINBOW) {
+                if (selected) Draw.round(g, sx - 1, sy - 1, 20, 11, ring)
+                for (i in 0 until 6) g.fill(sx + i * 3, sy, sx + i * 3 + 3, sy + 9, Colors.hsv(i / 6f, 0.75f, 1f))
+                continue
+            }
             if (selected) {
                 Draw.round(g, sx - 1, sy - 1, 20, 11, ring)
                 Draw.round(g, sx, sy, 18, 9, fill)
@@ -646,7 +658,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
                 }
                 return true
             } finally { indent = 0 }
-            oy += rh + 6
+            oy += rh + 4
         }
         indent = 0
         return false

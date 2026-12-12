@@ -17,6 +17,12 @@ val colorPresets = listOf(
     c(0xFFF59E0B), c(0xFFF43F5E), c(0xFFEC4899), c(0xFFE5E7EB), // amber, rose, pink, white
 )
 
+/** "Rainbow" in a colour picker: the colour cycles through every hue (see [cz.kloron.addons.ui.Colors.live]). */
+const val RAINBOW = 0x01FFFFFF
+
+/** Presets for highlights in the world: the accent colours with Rainbow in place of white. */
+val highlightPresets = colorPresets.dropLast(1) + RAINBOW
+
 /** Presets for the custom theme background: dark tints, plus two light ones. */
 private val backgroundPresets = listOf(
     c(0xFF16161D), c(0xFF1B2A4A), c(0xFF173A2B), c(0xFF2E1D4A), // graphite, navy, forest, purple
@@ -327,6 +333,10 @@ object Config {
         "world.heldItemEdit", Category.WORLD, "Held item editor", "Edit",
         "Move and resize the item in your hand by dragging it with the mouse (scroll for the size), with the game visible. Command: /ka helditem."
     ) { cz.kloron.addons.ui.HeldItemScreen.open() }
+    val heldItemEmptyVanilla = toggle(
+        "world.heldItemEmptyVanilla", Category.WORLD, true,
+        "Empty hand stays normal", "With nothing in your hand, your arm is where Minecraft puts it: the position above only moves a held item or weapon."
+    )
     val heldItemSize = slider(
         "world.heldItemSize", Category.WORLD, 100, 10, 200,
         "Held item size", "How big the item in your hand looks in first person. 100% = normal. Looks only: reach and hits stay the same.", "%"
@@ -451,11 +461,7 @@ object Config {
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val slayerBossColor = color(
         "slayer.bossColor", Category.SLAYERS, 0xFFF43F5E.toInt(),
-        "Boss colour", "Colour of your boss's outline and box."
-    ).apply { enabledWhen = { slayers.value && slayerHighlightBoss.value && !slayerBossRainbow.value }; disabledHint = "Turn on \"Highlight your boss\" (and off \"Rainbow boss\") first." }
-    val slayerBossRainbow = toggle(
-        "slayer.bossRainbow", Category.SLAYERS, false,
-        "Rainbow boss", "Your boss's outline, box and line cycle through all colours instead of the boss colour. A Blaze boss still shows its attunement colour."
+        "Boss colour", "Colour of your boss's outline, box and line. The last one is Rainbow: it cycles through every colour. A Blaze boss shows its attunement colour instead.", highlightPresets
     ).apply { enabledWhen = { slayers.value && slayerHighlightBoss.value }; disabledHint = "Turn on \"Highlight your boss\" first." }
     val slayerHighlightMiniboss = toggle(
         "slayer.highlightMiniboss", Category.SLAYERS, true,
@@ -463,7 +469,7 @@ object Config {
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val slayerMinibossColor = color(
         "slayer.minibossColor", Category.SLAYERS, 0xFFF59E0B.toInt(),
-        "Miniboss colour", "Colour of the miniboss outline and box."
+        "Miniboss colour", "Colour of the miniboss outline and box (the last one is Rainbow).", highlightPresets
     ).apply { enabledWhen = { slayers.value && slayerHighlightMiniboss.value }; disabledHint = "Turn on \"Highlight minibosses\" first." }
     val slayerHighlightStyle = choice(
         "slayer.highlightStyle", Category.SLAYERS, 2, listOf("Outline", "Box", "Outline and box"),
@@ -479,7 +485,7 @@ object Config {
     ).apply { enabledWhen = { slayers.value && slayerHighlightStyle.value != 0 }; disabledHint = "Pick a highlight style with a box first." }
     val slayerLine = toggle(
         "slayer.line", Category.SLAYERS, true,
-        "Line to your boss", "A line from your crosshair to your boss (or to the Sven T5 chief to hit), so you see at once where it is when it teleports. Only while nothing blocks your view to it."
+        "Line to your boss", "A line from your crosshair to your boss (or to the Sven T5 chief to hit), so you see at once where it is when it teleports. Only while nothing blocks your view to it. A key to turn it on and off can be set in Options > Controls."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val slayerLineWidth = slider(
         "slayer.lineWidth", Category.SLAYERS, 4, 1, 10,
@@ -511,7 +517,7 @@ object Config {
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val slayerSolverColor = color(
         "slayer.solverColor", Category.SLAYERS, 0xFF10B981.toInt(),
-        "Sven T5 colour", "Colour of the soul chief's outline, box and \"HIT\" sign."
+        "Sven T5 colour", "Colour of the soul chief's outline, box, line and the hint in the panel (the last one is Rainbow).", highlightPresets
     ).apply { enabledWhen = { slayers.value && svenSolver.value }; disabledHint = "Turn on \"Sven T5: soul chief\" first." }
 
     // ---- Shortcuts -------------------------------------------------------------------------
@@ -559,11 +565,11 @@ object Config {
         group("Themed menus", themedMenus, themedMenusSource)
         group("Level colours", levelColors, levelColorSet)
         group("Fullbright", fullbright, fullbrightStrength)
-        group("Held item", null, heldItemEdit, heldItemSize, heldItemX, heldItemY)
-        group("Slayer HUD", slayerHud, slayerPanelInfo, profitView, panelDrops, priceSource, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerMoveHud, slayerBests)
+        group("Held item", null, heldItemEdit, heldItemSize, heldItemX, heldItemY, heldItemEmptyVanilla)
+        group("Slayer HUD", slayerHud, slayerPanelInfo, panelQuestTime, panelPb, panelAvgKill, panelAvgSpawn, panelAvgQuest, panelLastKill, panelTotal, panelSession, panelPerHour, panelLevel, panelProfit, profitView, panelDrops, priceSource, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerMoveHud, slayerBests)
         group("Double or Nothing tracker", helmetPanel, helmetSource, helmetView, helmetDrops, helmetListShow, helmetCompact, helmetReset)
         group("Alerts and sounds", null, slayerSpawnAlert, slayerMinibossAlert, slayerSounds, slayerTimes)
-        group("Boss and miniboss highlight", null, slayerHighlightBoss, slayerBossColor, slayerBossRainbow, slayerHighlightMiniboss, slayerMinibossColor, slayerHighlightStyle, slayerBoxWidth, slayerBoxFill, slayerHideOthers)
+        group("Boss and miniboss highlight", null, slayerHighlightBoss, slayerBossColor, slayerHighlightMiniboss, slayerMinibossColor, slayerHighlightStyle, slayerBoxWidth, slayerBoxFill, slayerHideOthers)
         group("Line to your boss", slayerLine, slayerLineWidth)
         group("Blaze", null, blazeAttunement, blazePillars, blazeHideDaggerWarnings, blazeHideFire)
         group("Sven solver", svenSolver, slayerSolverColor)
@@ -674,6 +680,8 @@ object Config {
                     is Info, is Action -> {}
                 }
             }
+            // 1.8.x had a "Rainbow boss" switch: now a colour
+            if (root.get("slayer.bossRainbow")?.asBoolean == true) slayerBossColor.set(RAINBOW)
             if (root.has("hudLayout")) cz.kloron.addons.ui.HudLayout.load(root.getAsJsonObject("hudLayout"))
             else {
                 // 1.6.0 kept the slayer panel position as two sliders

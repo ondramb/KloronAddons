@@ -39,7 +39,8 @@ settings: `/ka` (or `/kloronaddons`).
 - **Accent effect**: Static, Pulse (fades between two colours) or Rainbow.
 - Slot styles (Classic, Tiles, Outline), window opacity, corner style, animations.
 - In the settings menu a feature with several settings is one row: click it to unfold its
-  settings, its on/off switch sits on that row. Search shows every matching setting.
+  settings, its on/off switch sits on that row. Descriptions are cut to two lines (hover for the
+  rest). Search shows every matching setting.
 
 ![Settings menu](docs/images/settings.jpg)
 
@@ -104,7 +105,8 @@ stays loaded and nothing is sent to the server.
 - **Hide fire on screen**: the flames over your view while you burn are not drawn.
 - **Held item size** (10-200%) and position (towards the middle, up or down): set it in the
   **held item editor** (`/ka helditem`, World or the HUD editor's "Held item..." button) by dragging
-  the item with the mouse and scrolling for its size, with the game visible.
+  the item with the mouse and scrolling for its size, with the game visible. With an empty hand your
+  arm stays where Minecraft puts it (optional).
 - **Hit animation length** (100-400%): your arm swing when you hit or use an item takes longer.
 - **Your size** in third person (25-300%).
 - These change only how it looks to you: your hitbox, reach, camera and attack speed stay the same.
@@ -142,11 +144,11 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   panel hides until you slay again. It also hides after you switch islands.
 - **Highlight your boss and minibosses** with an outline, a thick box with a see-through fill,
   or both (box width and fill adjustable). Never through walls: the outline shows only while you
-  can see the mob and walls hide the box. **Rainbow boss**: your boss's outline, box and line
-  cycle through all colours. **Hide other players' bosses** and their name tags (optional).
+  can see the mob and walls hide the box. Every highlight colour (boss, miniboss, Sven chief) can
+  also be **Rainbow**: it cycles through all colours. **Hide other players' bosses** and their name tags (optional).
 - **Line to your boss**: a line from your crosshair to your boss (or to the Sven T5 chief to
   hit), so you see at once where it went when it teleports behind you. Only while nothing blocks
-  your view to it; width adjustable.
+  your view to it; width adjustable, and a key to turn it on and off (Options > Controls).
 - **Inferno Demonlord**: the attunement your demon needs (ASHEN, SPIRIT, AURIC, CRYSTAL) under
   the crosshair, which dagger to use and whether you have to switch it. Only your own boss and its
   demons count, not other players' Demonlords next to you. Your boss's outline, box and line take
@@ -161,7 +163,7 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   the item), each for this session or in total. A second panel lists the items doubled and
   deleted for that tracker with their value, most valuable first (3 per list by default, the rest
   in one line; show both lists, only the doubled or only the deleted items); with **Compact** the
-  list sits at the bottom of the helmet panel instead.
+  items are listed in the helmet panel under its Doubled and Deleted lines instead.
   `/ka helmet reset` starts a new session.
 - **Sven Packmaster T5**: while the boss is visible it is marked as usual; when it turns
   invisible and hides its soul in a chief wolf, that chief gets the box and outline and the
@@ -263,6 +265,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.8.2**: Double or Nothing panel: best doubled and worst deleted first, then doubled, deleted and the profit; in Compact the items sit under the Doubled and Deleted lines (no repeated lines). See-through panels use light text, so it stays readable over the game. Rainbow is a colour choice for the boss, miniboss and Sven chief highlights (replaces the "Rainbow boss" switch). A key to turn the line to your boss on and off. "Empty hand stays normal": the held item position only moves an item or weapon. Settings menu: more compact (descriptions on two lines, hover for the rest; all slayer panel lines inside "Slayer HUD").
 - **1.8.1**: Fixed: the buttons under the slayer, profit and Double or Nothing panels in your inventory did not react to clicks since 1.7.2 (Session / Total, the tracker picker, Pause, Reset), also with REI. Double or Nothing list: show both, only doubled or only deleted items. Every panel can be made see-through: Shift + scroll over it in the HUD editor. The helmet panel shows its profit below the best doubled and worst deleted drops. Right-click in the Item Overview search clears it again.
 - **1.8.0**: Double or Nothing: a panel listing the items doubled and deleted (per tracker, session or total, in their rarity colours, 3 per list by default), or with "Compact" one panel with the list at the bottom. Held item editor: drag the item in your hand and scroll for its size, with the game visible (`/ka helditem`, also from the HUD editor). Hit animation length: a slower arm swing (looks only). Rainbow boss highlight. The arrow above the Sven chief is gone (the line still leads to it). Settings menu: features with several settings fold into one row you click to unfold.
 - **1.7.3**: With REI installed, its item list and tooltips keep off the slayer, profit and Double or Nothing panels and their buttons in your inventory (they used to sit over the buttons).

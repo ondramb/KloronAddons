@@ -142,29 +142,35 @@ object DoubleOrNothing {
         val out = ArrayList<Slayer.Row>()
         out += Slayer.Row.Title(helmet?.hoverName?.string?.stripFormatting() ?: "Double or Nothing", 0xFFFFAA00.toInt(), helmet)
         out += Slayer.Row.Stat(views[Config.helmetSource.value], Config.helmetView.label, 0xFF9CA3AF.toInt())
-        out += Slayer.Row.Stat("Doubled", "${s.doubled}  ${if (s.won > 0) "+" else ""}${coins(s.won)}", good)
-        out += Slayer.Row.Stat("Deleted", "${s.deleted}  ${if (s.lost > 0) "-" else ""}${coins(s.lost)}", bad)
         // always the same rows, so the panel (and the buttons under it) keep their place when you switch
         out += Slayer.Row.Stat("Best doubled", s.best?.let { "${it.first} ${coins(it.second)}" } ?: "-", good)
         out += Slayer.Row.Stat("Worst deleted", s.worst?.let { "${it.first} ${coins(it.second)}" } ?: "-", bad)
-        out += Slayer.Row.Stat("Profit", if (Prices.loaded) signed(s.profit) else "loading prices...", if (s.profit >= 0) good else bad)
-        if (Config.helmetCompact.value) {
-            val start = out.size
-            lists(out)
-            // in your inventory the list keeps its full height, so the buttons under the panel never move
-            if (Minecraft.getInstance().gui.screen() is net.minecraft.client.gui.screens.inventory.InventoryScreen)
-                repeat((if (Config.helmetListShow.value == 0) 2 else 1) * (Config.helmetDrops.value + 2) - (out.size - start)) { out += Slayer.Row.Note("", 0) }
+        // compact: each count row heads its own item list (no second "Doubled" / "Deleted" line)
+        val compact = Config.helmetCompact.value
+        val start = out.size
+        out += Slayer.Row.Stat("Doubled", "${s.doubled}  ${if (s.won > 0) "+" else ""}${coins(s.won)}", good)
+        if (compact && Config.helmetListShow.value != 2) items(out, doubledItems(), Config.helmetDrops.value, good, "+")
+        out += Slayer.Row.Stat("Deleted", "${s.deleted}  ${if (s.lost > 0) "-" else ""}${coins(s.lost)}", bad)
+        if (compact && Config.helmetListShow.value != 1) items(out, deletedItems(), Config.helmetDrops.value, bad, "-")
+        // in your inventory the lists keep their full height, so the buttons under the panel never move
+        if (compact && Minecraft.getInstance().gui.screen() is net.minecraft.client.gui.screens.inventory.InventoryScreen) {
+            val lists = if (Config.helmetListShow.value == 0) 2 else 1
+            val full = if (Config.helmetDrops.value == 0) 0 else lists * (Config.helmetDrops.value + 1)
+            repeat(2 + full - (out.size - start)) { out += Slayer.Row.Note("", 0) }
         }
+        out += Slayer.Row.Stat("Profit", if (Prices.loaded) signed(s.profit) else "loading prices...", if (s.profit >= 0) good else bad)
         return out
     }
+
+    private fun doubledItems() = shown().mapNotNull { (name, t) -> if (t.doubled > 0) Triple(name, t.doubled, (Prices.of(name) ?: 0.0) * t.doubled) else null }
+    private fun deletedItems() = shown().mapNotNull { (name, t) -> if (t.deleted > 0) Triple(name, t.deleted, (Prices.of(name) ?: 0.0) * t.deleted) else null }
 
     private fun lists(out: MutableList<Slayer.Row>) {
         val max = Config.helmetDrops.value
         if (max == 0) return
-        val tally = shown()
         val show = Config.helmetListShow.value // 0 both, 1 doubled, 2 deleted
-        if (show != 2) section(out, "Doubled", tally.mapNotNull { (name, t) -> if (t.doubled > 0) Triple(name, t.doubled, (Prices.of(name) ?: 0.0) * t.doubled) else null }, max, Access.goodColor(), "+")
-        if (show != 1) section(out, "Deleted", tally.mapNotNull { (name, t) -> if (t.deleted > 0) Triple(name, t.deleted, (Prices.of(name) ?: 0.0) * t.deleted) else null }, max, Access.badColor(), "-")
+        if (show != 2) section(out, "Doubled", doubledItems(), max, Access.goodColor(), "+")
+        if (show != 1) section(out, "Deleted", deletedItems(), max, Access.badColor(), "-")
     }
 
     /**
@@ -181,8 +187,14 @@ object DoubleOrNothing {
 
     private fun section(out: MutableList<Slayer.Row>, label: String, items: List<Triple<String, Int, Double>>, max: Int, color: Int, sign: String) {
         if (items.isEmpty()) return
-        val sorted = items.sortedByDescending { it.third }
         out += Slayer.Row.Note(label, color)
+        items(out, items, max, color, sign)
+    }
+
+    /** Up to [max] items, most valuable first, the rest summed up in one line. */
+    private fun items(out: MutableList<Slayer.Row>, items: List<Triple<String, Int, Double>>, max: Int, color: Int, sign: String) {
+        if (max == 0) return
+        val sorted = items.sortedByDescending { it.third }
         for ((name, n, value) in sorted.take(max))
             out += Slayer.Row.Item("${String.format(java.util.Locale.ROOT, "%,d", n)}x", name, SlayerProfit.colorOf(name), sign + coins(value), color)
         if (sorted.size > max) out += Slayer.Row.Item("", "${sorted.size - max} more", 0xFF9CA3AF.toInt(), sign + coins(sorted.drop(max).sumOf { it.third }), color)
@@ -200,10 +212,12 @@ object DoubleOrNothing {
     fun samplePanel(): List<Slayer.Row> = listOf(
         Slayer.Row.Title("High Class Archfiend Helmet", 0xFFFFAA00.toInt(), helmet ?: net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_HELMET)),
         Slayer.Row.Stat("Slayer", "Session", 0xFF9CA3AF.toInt()),
-        Slayer.Row.Stat("Doubled", "14  +62.4M", Access.goodColor()),
-        Slayer.Row.Stat("Deleted", "11  -33.1M", Access.badColor()),
         Slayer.Row.Stat("Best doubled", "Soul of the Omega 140M", Access.goodColor()),
         Slayer.Row.Stat("Worst deleted", "High Class Archfiend Dice 31M", Access.badColor()),
+        Slayer.Row.Stat("Doubled", "14  +62.4M", Access.goodColor()),
+    ) + (if (Config.helmetCompact.value) sampleDrops().subList(2, 4) else emptyList()) + listOf(
+        Slayer.Row.Stat("Deleted", "11  -33.1M", Access.badColor()),
+    ) + (if (Config.helmetCompact.value) sampleDrops().subList(5, 6) else emptyList()) + listOf(
         Slayer.Row.Stat("Profit", "+29.3M", Access.goodColor()),
     )
 

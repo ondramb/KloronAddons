@@ -70,7 +70,7 @@ object SlayerHud {
             val rows = if (sample) Slayer.panelRows().ifEmpty { Slayer.samplePanel() } else Slayer.panelRows().toMutableList().also { r ->
                 if (Config.svenSolver.value && SlayerWorld.possessing && r.isNotEmpty()) {
                     val chief = SlayerWorld.soulChiefName
-                    r.add(1, Slayer.Row.Note(if (chief != null) "Hit the $chief" else "Boss hid in a chief - finding it...", Config.slayerSolverColor.value))
+                    r.add(1, Slayer.Row.Note(if (chief != null) "Hit the $chief" else "Boss hid in a chief - finding it...", Colors.live(Config.slayerSolverColor.value)))
                 }
             }
             if (rows.isNotEmpty()) out += panel(rows)
@@ -90,7 +90,7 @@ object SlayerHud {
         val pillar = if (sample) 4 else SlayerWorld.pillarSeconds
         if (pillar != null) out += big(HudLayout.pillar, "PILLAR ${pillar}s", if (pillar <= 2) 0xFFFF5555.toInt() else 0xFFFFAA00.toInt(), 2.5f)
 
-        val helmet = if (sample) DoubleOrNothing.panelRows().ifEmpty { DoubleOrNothing.samplePanel() + if (Config.helmetCompact.value) DoubleOrNothing.sampleDrops().drop(1) else emptyList() } else DoubleOrNothing.panelRows()
+        val helmet = if (sample) DoubleOrNothing.panelRows().ifEmpty { DoubleOrNothing.samplePanel() } else DoubleOrNothing.panelRows()
         if (helmet.isNotEmpty()) out += panel(helmet, HudLayout.helmet)
         val drops = if (sample) DoubleOrNothing.dropRows().ifEmpty { if (Config.helmetCompact.value) emptyList() else DoubleOrNothing.sampleDrops() } else DoubleOrNothing.dropRows()
         if (drops.isNotEmpty()) out += panel(drops, HudLayout.helmetDrops)
@@ -126,9 +126,17 @@ object SlayerHud {
         return Piece(element, bw, bh) { g ->
             Theme.useMenu()
             // light themes: dark text without shadow, pale slayer colours darkened so they stay readable
-            val light = Theme.isLight
+            // a see-through panel shows the game behind it: light text with a shadow, whatever the theme
+            val seeThrough = element.opacity < 70
+            val light = Theme.isLight && !seeThrough
             val shadow = !light
-            fun ink(c: Int) = if (light && Colors.luminance(c) > 0.35f) Colors.lerp(c, 0xFF000000.toInt(), 0.5f) else c
+            val grey = 0xFF9CA3AF.toInt()
+            val muted = if (seeThrough) 0xFFE5E7EB.toInt() else Theme.TEXT_MUTED
+            fun ink(c: Int) = when {
+                seeThrough && c == grey -> muted
+                light && Colors.luminance(c) > 0.35f -> Colors.lerp(c, 0xFF000000.toInt(), 0.5f)
+                else -> c
+            }
             val o = element.opacity / 100f
             Draw.roundBordered(g, 0, 0, bw, bh, Colors.alpha(Theme.PANEL, o), Colors.alpha(Theme.PANEL_BORDER, o))
             val x = pad + 2
@@ -147,21 +155,21 @@ object SlayerHud {
                     }
                     is Slayer.Row.Bar -> {
                         Draw.text(g, r.left, x, y, Theme.TEXT, shadow)
-                        Draw.text(g, r.right, right - Draw.width(r.right), y, Theme.TEXT_DIM, shadow)
+                        Draw.text(g, r.right, right - Draw.width(r.right), y, if (seeThrough) muted else Theme.TEXT_DIM, shadow)
                         val by = y + 10
                         g.fill(x, by, right, by + 4, Colors.withAlpha(0x000000, if (light) 40 else 110))
                         val fill = x + ((right - x) * r.fraction).toInt()
                         if (fill > x) g.fill(x, by, fill, by + 4, 0xFF000000.toInt() or (ink(r.color) and 0xFFFFFF))
                     }
                     is Slayer.Row.Stat -> {
-                        Draw.text(g, r.label, x, y, Theme.TEXT_MUTED, shadow)
+                        Draw.text(g, r.label, x, y, muted, shadow)
                         Draw.text(g, r.value, right - Draw.width(r.value), y, if (r.valueColor != 0) ink(r.valueColor) else Theme.TEXT, shadow)
                     }
                     is Slayer.Row.Note -> Draw.text(g, r.text, x, y, ink(r.color), shadow)
                     is Slayer.Row.Item -> {
                         var tx = x
                         if (r.count.isNotEmpty()) {
-                            Draw.text(g, r.count, tx, y, Theme.TEXT_MUTED, shadow)
+                            Draw.text(g, r.count, tx, y, muted, shadow)
                             tx += Draw.width(r.count + " ")
                         }
                         Draw.text(g, r.name, tx, y, if (r.nameColor != 0) ink(r.nameColor) else Theme.TEXT, shadow)

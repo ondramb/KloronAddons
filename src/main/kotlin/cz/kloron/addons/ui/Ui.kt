@@ -182,6 +182,10 @@ object Colors {
     }
 
     /** Opaque colour from hue (0..1, wraps), saturation and value. */
+    /** A colour as it is shown now: [cz.kloron.addons.config.RAINBOW] cycles through every hue. */
+    @JvmStatic
+    fun live(c: Int): Int = if (c == cz.kloron.addons.config.RAINBOW) hsv(System.currentTimeMillis() % 3000 / 3000f, 0.75f, 1f) else c
+
     fun hsv(hue: Float, s: Float, v: Float): Int {
         val h = ((hue % 1f) + 1f) % 1f * 6f
         val i = h.toInt()
