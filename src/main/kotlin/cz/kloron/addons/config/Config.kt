@@ -246,7 +246,7 @@ object Config {
     )
     val itemLock = toggle(
         "inventory.lock", Category.INVENTORY, false,
-        "Item lock", "Hover an item and press the lock key (L - change it in Options > Controls > KloronAddons) to lock or unlock it. Locked items can't be dropped (Q or clicking outside the menu), sold to NPC shops or salvaged. Items with a SkyBlock ID stay locked wherever they go, other items lock their inventory slot."
+        "Item lock", "Hover an item and press the lock key (L - change it in Options > Controls > KloronAddons) to lock or unlock it. Locked items can't be dropped (Q or clicking outside the menu), sold to NPC shops or salvaged. Items with a SkyBlock ID stay locked wherever they go (gold padlock); other items lock their inventory slot instead (blue padlock, also shown on the empty slot), so moving them out of it unlocks them. Don't rely on it alone for very valuable items."
     )
     val lockMoveInMenus = toggle(
         "inventory.lockMove", Category.INVENTORY, true,
@@ -265,6 +265,18 @@ object Config {
     val themedTooltips = toggle(
         "hud.tooltips", Category.MENUS, false,
         "Themed tooltips", "Draws item tooltips (the box with an item's description) in your menu theme with the accent colour as frame."
+    )
+    val hudOpacity = slider(
+        "hud.opacity", Category.MENUS, 100, 0, 100,
+        "Panel background", "How solid the background of every KloronAddons panel (slayer, profit, Double or Nothing) is: lower lets you see the game behind them. Each panel can be made more see-through on its own with Shift + scroll in \"Edit HUD\".", "%"
+    )
+    val hudEdge = toggle(
+        "hud.edge", Category.MENUS, true,
+        "Coloured edge on panels", "The thin line in the panel's colour on the left side of each panel."
+    )
+    val hudAlignItems = toggle(
+        "hud.alignItems", Category.MENUS, true,
+        "Line up item names", "In item lists (slayer profit, Double or Nothing) the amounts form one column and the item names start in a straight line next to it."
     )
     val themedScoreboard = toggle(
         "hud.scoreboard", Category.MENUS, false,
@@ -563,6 +575,7 @@ object Config {
         group("Vanilla item models", vanillaItemModels, vanillaPaperItems)
         group("Item lock", itemLock, lockMoveInMenus)
         group("Themed menus", themedMenus, themedMenusSource)
+        group("HUD panels", null, hudOpacity, hudEdge, hudAlignItems)
         group("Level colours", levelColors, levelColorSet)
         group("Fullbright", fullbright, fullbrightStrength)
         group("Held item", null, heldItemEdit, heldItemSize, heldItemX, heldItemY, heldItemEmptyVanilla)

@@ -44,6 +44,13 @@ object ItemLock {
         return invIndex != null && invIndex in Config.lockedSlots
     }
 
+    /** 1 = this item is locked (by its SkyBlock id, it stays locked wherever it goes), 2 = this slot is locked (whatever is in it), 0 = neither. */
+    private fun lockKind(stack: ItemStack, invIndex: Int?): Int {
+        if (!Config.itemLock.value) return 0
+        if (!stack.isEmpty) uuidOf(stack)?.let { if (it in Config.lockedItems) return 1 }
+        return if (invIndex != null && invIndex in Config.lockedSlots) 2 else 0
+    }
+
     /** Lock key over a slot: toggles the lock. */
     @JvmStatic
     fun keyPressed(screen: AbstractContainerScreen<*>, event: KeyEvent): Boolean {
@@ -58,8 +65,11 @@ object ItemLock {
             else -> return false
         }
         Config.save()
-        val what = if (stack.isEmpty) "Slot" else stack.hoverName.string
-        if (locked) Msg.actionBar("Locked: $what", ChatFormatting.GOLD) else Msg.actionBar("Unlocked: $what", ChatFormatting.GRAY)
+        val what = if (stack.isEmpty) "empty slot" else stack.hoverName.string
+        // items with a SkyBlock id are locked themselves; others only through the slot they are in
+        val kind = if (uuid != null) "item, stays locked wherever you move it" else "slot only: moving the item out unlocks it"
+        if (locked) Msg.actionBar("Locked $what ($kind)", if (uuid != null) ChatFormatting.GOLD else ChatFormatting.AQUA)
+        else Msg.actionBar("Unlocked $what", ChatFormatting.GRAY)
         return true
     }
 
@@ -134,17 +144,23 @@ object ItemLock {
         "XXXXXX",
     )
 
-    /** Tiny, half-transparent padlock in the bottom-right corner of locked slots. */
+    /** Tiny padlock in the bottom-right corner: gold for a locked item, blue for a locked slot (also when empty). */
     @JvmStatic
     fun drawMark(g: GuiGraphicsExtractor, stack: ItemStack, invIndex: Int?, x: Int, y: Int) {
-        if (!isLocked(stack, invIndex)) return
+        val kind = lockKind(stack, invIndex)
+        if (kind == 0) return
+        val lockColor = when {
+            kind == 1 -> 0xC8FFE08A.toInt()
+            stack.isEmpty -> 0x907DD3FC.toInt()
+            else -> 0xC87DD3FC.toInt()
+        }
         val pose = g.pose()
         pose.pushMatrix()
         pose.translate(x + 12.5f, y + 11.5f)
         pose.scale(0.5f, 0.5f)
         for (pass in 0..1) {
             // pass 0: soft shadow one pixel down-right, pass 1: the lock itself
-            val color = if (pass == 0) 0x70000000 else 0xC8FFE08A.toInt()
+            val color = if (pass == 0) 0x70000000 else lockColor
             val off = if (pass == 0) 1 else 0
             padlock.forEachIndexed { row, line ->
                 var col = 0

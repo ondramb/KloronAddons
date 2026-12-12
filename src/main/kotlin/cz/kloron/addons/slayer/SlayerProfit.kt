@@ -183,7 +183,17 @@ object SlayerProfit {
         cz.kloron.addons.util.Msg.chat("Profit shows: " + if (v == 1) "total" else "session")
     }
 
+    private var resetAskedAt = 0L
+
+    /** Needs the command twice within 10 seconds: the total can't be brought back. */
     fun resetTotal() {
+        val now = System.currentTimeMillis()
+        if (now - resetAskedAt > 10_000L) {
+            resetAskedAt = now
+            cz.kloron.addons.util.Msg.chat("This deletes your total slayer profit for good. Run /ka profit resettotal again within 10 seconds to confirm.", net.minecraft.ChatFormatting.YELLOW)
+            return
+        }
+        resetAskedAt = 0L
         total.items.clear(); total.spawnCost = 0; total.mobCoins = 0; total.activeMs = 0
         save()
         cz.kloron.addons.util.Msg.chat("Total slayer profit reset.")

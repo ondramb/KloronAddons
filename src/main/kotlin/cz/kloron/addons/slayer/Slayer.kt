@@ -94,6 +94,26 @@ object Slayer {
 
     val active get() = Config.slayers.value && Hypixel.inSkyblock && type != null
 
+    /** Where each slayer's mobs live, by the area on the sidebar ("⏣ Graveyard"). */
+    private val slayerAreas = listOf(
+        Type.ZOMBIE to setOf("Graveyard", "Coal Mine"),
+        Type.SPIDER to setOf("Spider's Den", "Arachne's Burrow", "Arachne's Sanctuary", "Spider Mound", "Grandma's House", "Archaeologist's Camp", "Gravel Mines", "Burning Desert"),
+        Type.WOLF to setOf("Ruins", "Howling Cave", "Soul Cave", "Spirit Cave", "Restless Cave"),
+        Type.ENDERMAN to setOf("The End", "Dragon's Nest", "Void Sepulture", "Zealot Bruiser Hideout", "Void Slate"),
+        Type.BLAZE to setOf("Stronghold", "Smoldering Tomb", "The Wasteland"),
+        Type.VAMPIRE to setOf("Stillgore Château", "Oubliette"),
+    )
+
+    /** The slayer whose mobs live where you are, also without a quest (null elsewhere). */
+    fun areaType(): Type? {
+        val line = sidebarLines().firstOrNull { it.trimStart().startsWith("⏣") || it.trimStart().startsWith("ф") } ?: return null
+        val area = line.trimStart().drop(1).trim()
+        return slayerAreas.firstOrNull { (_, names) -> names.any { area.startsWith(it) } }?.first
+    }
+
+    /** The profit panel shows during a quest and, without one, while you are where slayer mobs live (only shown: times start when you slay). */
+    val profitShown get() = Config.slayers.value && Hypixel.inSkyblock && (type != null || areaType() != null)
+
     // ---- scoreboard -----------------------------------------------------------------------------
     private val roman = mapOf("I" to 1, "II" to 2, "III" to 3, "IV" to 4, "V" to 5)
     private val bossLine = Regex("^(Revenant Horror|Atoned Horror|Tarantula Broodfather|Conjoined Brood|Sven Packmaster|Voidgloom Seraph|Inferno Demonlord|Riftstalker Bloodfiend|Bloodfiend)(?:\\s+(V|IV|III|II|I))?$")
@@ -278,6 +298,8 @@ object Slayer {
     }
 
     private fun onBossSlain() {
+        // the next boss is paid for again, also when Hypixel starts the next quest without a "QUEST STARTED" line
+        SlayerProfit.onQuestStart()
         val now = System.currentTimeMillis()
         val t = type
         if (t != null && bossSpawn > 0L && now - bossSpawn > 1000L) {
@@ -419,7 +441,7 @@ object Slayer {
 
     /** The slayer profit panel (its own HUD element): the drops, then the overall profit as the very bottom line. */
     fun profitRows(pd: SlayerProfit.Data = SlayerProfit.shown): List<Row> {
-        val t = type ?: return emptyList()
+        val t = type ?: (if (Hypixel.inSkyblock) areaType() else null) ?: return emptyList()
         if (!Config.panelProfit.value) return emptyList()
         val now = System.currentTimeMillis()
         val out = ArrayList<Row>()
@@ -433,6 +455,8 @@ object Slayer {
             val color = if (profit >= 0) Access.goodColor() else Access.badColor()
             fun signed(v: Double) = (if (v >= 0) "+" else "-") + DoubleOrNothing.coins(kotlin.math.abs(v))
             for (l in SlayerProfit.breakdown(pd, Config.panelDrops.value)) out += Row.Item(l.count, l.name, l.color, signed(l.value), if (l.value >= 0) Access.goodColor() else Access.badColor())
+            val ms = if (total) pd.activeMs else sessionElapsed(now)
+            out += Row.Stat(if (total) "Slaying time" else "Session time", uptime(ms), 0xFF9CA3AF.toInt())
             if (hours > 0.01) out += Row.Stat("Profit per hour", signed(profit / hours), color)
             out += Row.Stat(if (total) "Total profit" else "Profit", signed(profit), color)
         }
@@ -457,6 +481,7 @@ object Slayer {
         Row.Item("64x", "Gabagool Distillate", 0xFF5555FF.toInt(), "+646.4k", Access.goodColor()),
         Row.Item("", "Mob coins", 0xFFFFAA00.toInt(), "+72.0k", Access.goodColor()),
         Row.Item("", "Spawn costs", 0xFFFF5555.toInt(), "-750.0k", Access.badColor()),
+        Row.Stat("Session time", "26m 41s", 0xFF9CA3AF.toInt()),
         Row.Stat("Profit per hour", "+41.2M", Access.goodColor()),
         Row.Stat("Profit", "+18.4M", Access.goodColor()),
     )
@@ -464,6 +489,11 @@ object Slayer {
     private fun fmt(v: Double) = String.format(java.util.Locale.ROOT, "%,d", v.toLong())
     fun romanOf(t: Int) = listOf("", "I", "II", "III", "IV", "V").getOrElse(t) { t.toString() }
     fun seconds(ms: Long) = String.format(java.util.Locale.ROOT, "%.1fs", ms / 1000.0)
+    private fun uptime(ms: Long): String {
+        val m = ms / 60_000
+        return if (m >= 60) String.format(java.util.Locale.ROOT, "%dh %02dm", m / 60, m % 60) else String.format(java.util.Locale.ROOT, "%dm %02ds", m, ms / 1000 % 60)
+    }
+
     private fun clock(ms: Long): String { val s = ms / 1000; return String.format("%d:%02d", s / 60, s % 60) }
 
     /** All personal bests in chat, slayer by slayer and tier by tier. */

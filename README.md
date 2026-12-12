@@ -63,7 +63,9 @@ Shown in the storage window only, or in every menu.
 - **Search in every menu**: `Ctrl+F` in any chest menu or your inventory opens a small search
   bar above it. Matching items are outlined, everything else is darkened.
 - **Item lock**: hover an item and press `L` (change it in Options > Controls > KloronAddons).
-  Locked items get a small padlock and can't be dropped (`Q` or clicking outside the menu),
+  Items with a SkyBlock ID are locked themselves (gold padlock, it follows the item); other items
+  lock the inventory slot they are in (blue padlock, shown also on the empty slot, so moving the
+  item out of it unlocks it). Locked items can't be dropped (`Q` or clicking outside the menu),
   sold to NPC shops or salvaged. By default you can still move them into chests, backpacks
   and the trade menu, and they stay locked there; this can be turned off. A blocked click is
   simply not sent; the mod never moves items for you.
@@ -127,7 +129,9 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   while Aatrox's Slashed Pricing is on). Valued at bazaar prices, else lowest BIN; enchanted books
   by their real bazaar id (Duplex = Reiterate), runes by their auction id. Each drop is listed
   in its rarity colour with its value (how many lines: Slayers > "Profit: drops listed"), with
-  mob coins and spawn costs, and the overall profit as the bottom line. Bazaar prices: instant buy (like SkyHanni) or instant
+  mob coins and spawn costs, the session (or total slaying) time and the overall profit as the
+  bottom line. It also shows while you are where a slayer's mobs live without a quest (only
+  shown: the times start when you slay). Bazaar prices: instant buy (like SkyHanni) or instant
   sell, your choice in Slayers.
 - **Alerts**: big "BOSS SPAWNED", "MINIBOSS" and "QUEST FAILED" texts with an optional sound.
 - **Kill time in chat** after each boss, with your PB and the spawn time. Statistics are
@@ -162,7 +166,8 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   experiments, frozen corpses or dyes (told from the area you are in, the menu you have open and
   the item), each for this session or in total. A second panel lists the items doubled and
   deleted for that tracker with their value, most valuable first (3 per list by default, the rest
-  in one line; show both lists, only the doubled or only the deleted items); with **Compact** the
+  in one line; show both lists, only the doubled or only the deleted items, also with the third
+  switch under the panel in your inventory); with **Compact** the
   items are listed in the helmet panel under its Doubled and Deleted lines instead.
   `/ka helmet reset` starts a new session.
 - **Sven Packmaster T5**: while the boss is visible it is marked as usual; when it turns
@@ -177,7 +182,9 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
 **HUD editor** (`/ka hud` or "Edit HUD" in Slayers): drag the slayer and profit panels, the
 Double or Nothing panels, the attunement and dagger helper, the pillar timer and the alerts wherever you want them, scroll over one to make
 it bigger or smaller, Shift + scroll to make a panel's background see-through (so you see what is
-behind it), right-click to put it back. Positions are saved.
+behind it), right-click to put it back. Positions are saved. In Menus & HUD > "HUD panels": how
+solid every panel's background is, the coloured edge on their left side, and item lists with
+the amounts in one column and the names lined up next to it.
 
 You still do all the fighting: nothing is switched, aimed or clicked for you.
 
@@ -265,6 +272,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.8.3**: Fixed: spawn costs were charged only for the first boss when Hypixel started the next quest on its own; now every boss counts. Double or Nothing: switch Both / Doubled / Deleted under the panel in your inventory, and "Doubled only" / "Deleted only" also hide the other side's lines. Slayer profit: shows the session (or slaying) time, and shows up in slayer areas without a quest. HUD panels (Menus & HUD): background for all panels at once, the coloured edge can be turned off, item names lined up in a column. Theme codes only change look settings and change nothing if any value is broken. `/ka profit resettotal` asks you to run it again to confirm. Inferno Demonlord: when your boss splits into its demons, the line leads to the one you can hit now (first split: the wither skeleton first, second split: the pigman first). Wolf areas include the widened Park caves (Howling, Soul and Spirit Cave) and the Restless Cave on Galatea. Item lock: a locked item (gold padlock, follows the item) and a locked slot (blue padlock, also on the empty slot) look different, and locking tells you which one you got.
 - **1.8.2**: Double or Nothing panel: best doubled and worst deleted first, then doubled, deleted and the profit; in Compact the items sit under the Doubled and Deleted lines (no repeated lines). See-through panels use light text, so it stays readable over the game. Rainbow is a colour choice for the boss, miniboss and Sven chief highlights (replaces the "Rainbow boss" switch). A key to turn the line to your boss on and off. "Empty hand stays normal": the held item position only moves an item or weapon. Settings menu: more compact (descriptions on two lines, hover for the rest; all slayer panel lines inside "Slayer HUD").
 - **1.8.1**: Fixed: the buttons under the slayer, profit and Double or Nothing panels in your inventory did not react to clicks since 1.7.2 (Session / Total, the tracker picker, Pause, Reset), also with REI. Double or Nothing list: show both, only doubled or only deleted items. Every panel can be made see-through: Shift + scroll over it in the HUD editor. The helmet panel shows its profit below the best doubled and worst deleted drops. Right-click in the Item Overview search clears it again.
 - **1.8.0**: Double or Nothing: a panel listing the items doubled and deleted (per tracker, session or total, in their rarity colours, 3 per list by default), or with "Compact" one panel with the list at the bottom. Held item editor: drag the item in your hand and scroll for its size, with the game visible (`/ka helditem`, also from the HUD editor). Hit animation length: a slower arm swing (looks only). Rainbow boss highlight. The arrow above the Sven chief is gone (the line still leads to it). Settings menu: features with several settings fold into one row you click to unfold.

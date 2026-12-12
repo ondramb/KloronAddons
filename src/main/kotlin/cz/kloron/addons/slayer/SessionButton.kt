@@ -65,11 +65,18 @@ object SessionButton {
     }
 
     /** "Session | Total": two halves, the shown one filled with the accent colour. */
-    private fun sessionTotal(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, value: Int, mx: Int, my: Int) {
-        val half = w / 2
-        for ((i, label) in listOf("Session", "Total").withIndex()) {
-            val hx = x + i * half
-            val hw = if (i == 0) half - 1 else w - half - 1
+    private fun sessionTotal(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, value: Int, mx: Int, my: Int) =
+        segmented(g, x, y, w, listOf("Session", "Total"), value, mx, my)
+
+    /** Which segment of a [segmented] control of [n] parts the mouse x [mx] is over. */
+    private fun segment(mx: Double, x: Int, w: Int, n: Int) = ((mx - x) * n / w).toInt().coerceIn(0, n - 1)
+
+    /** Side-by-side choices; the chosen one is tinted in the accent colour. */
+    private fun segmented(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, labels: List<String>, value: Int, mx: Int, my: Int) {
+        val n = labels.size
+        for ((i, label) in labels.withIndex()) {
+            val hx = x + i * w / n
+            val hw = (i + 1) * w / n - i * w / n - 1
             val on = value == i
             Draw.roundBordered(g, hx, y, hw, H, solid(), if (on || inRect(mx, my, hx, y, hw, H)) Theme.accent else Theme.SURFACE_BORDER)
             if (on) g.fill(hx + 1, y + 1, hx + hw - 1, y + H - 1, Colors.withAlpha(Theme.accent, 90))
@@ -77,7 +84,7 @@ object SessionButton {
         }
     }
 
-    private fun helmetArea(s: AbstractContainerScreen<*>) = under(s, HudLayout.helmet, 2, Draw.width("<  Frozen corpses  >") + 16)
+    private fun helmetArea(s: AbstractContainerScreen<*>) = under(s, HudLayout.helmet, 3, Draw.width("<  Frozen corpses  >") + 16)
     private fun profitArea(s: AbstractContainerScreen<*>) = under(s, HudLayout.slayerProfit, 1, Draw.width("Session") * 2 + 24)
     private fun slayerArea(s: AbstractContainerScreen<*>) =
         if (activeFor(s)) under(s, HudLayout.slayerPanel, 1, Draw.width("Continue") + Draw.width("Click again") + 28 + GAP) else null
@@ -90,11 +97,11 @@ object SessionButton {
         val out = ArrayList<IntArray>()
         for (p in SlayerHud.pieces(sample = false)) {
             val e = p.element
-            if (e !== HudLayout.helmet && e !== HudLayout.helmetDrops && (!Slayer.active || (e !== HudLayout.slayerPanel && e !== HudLayout.slayerProfit))) continue
+            if (e !== HudLayout.helmet && e !== HudLayout.helmetDrops && (!Slayer.active || e !== HudLayout.slayerPanel) && (!Slayer.profitShown || e !== HudLayout.slayerProfit)) continue
             val (ox, oy) = e.origin(p.w, p.h, s.width, s.height)
             out += intArrayOf(ox, oy, (p.w * e.scale).toInt(), (p.h * e.scale).toInt())
         }
-        helmetArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, 2 * H + GAP) }
+        helmetArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, 3 * H + 2 * GAP) }
         profitArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, H) }
         slayerArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, H) }
         return out
@@ -108,6 +115,7 @@ object SessionButton {
         helmetArea(s)?.let { (x, y, w) ->
             picker(g, x, y, w, DoubleOrNothing.views[Config.helmetSource.value], mouseX, mouseY)
             sessionTotal(g, x, y + H + GAP, w, Config.helmetView.value, mouseX, mouseY)
+            segmented(g, x, y + 2 * (H + GAP), w, Config.helmetListShow.labels, Config.helmetListShow.value, mouseX, mouseY)
         }
         profitArea(s)?.let { (x, y, w) -> sessionTotal(g, x, y, w, Config.profitView.value, mouseX, mouseY) }
         slayerArea(s)?.let { (x, y, w) ->
@@ -126,7 +134,8 @@ object SessionButton {
         fun click(): Boolean {
             helmetArea(s)?.let { (x, y, w) ->
                 if (inRect(mx, my, x, y, w, H)) { Config.helmetSource.set(Config.helmetSource.value + if (mx < x + w / 2) -1 else 1); Config.save(); return true }
-                if (inRect(mx, my, x, y + H + GAP, w, H)) { Config.helmetView.set(if (mx < x + w / 2) 0 else 1); Config.save(); return true }
+                if (inRect(mx, my, x, y + H + GAP, w, H)) { Config.helmetView.set(segment(mx, x, w, 2)); Config.save(); return true }
+                if (inRect(mx, my, x, y + 2 * (H + GAP), w, H)) { Config.helmetListShow.set(segment(mx, x, w, 3)); Config.save(); return true }
             }
             profitArea(s)?.let { (x, y, w) ->
                 if (inRect(mx, my, x, y, w, H)) { Config.profitView.set(if (mx < x + w / 2) 0 else 1); Config.save(); return true }

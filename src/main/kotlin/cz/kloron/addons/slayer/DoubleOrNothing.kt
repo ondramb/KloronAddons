@@ -143,20 +143,26 @@ object DoubleOrNothing {
         out += Slayer.Row.Title(helmet?.hoverName?.string?.stripFormatting() ?: "Double or Nothing", 0xFFFFAA00.toInt(), helmet)
         out += Slayer.Row.Stat(views[Config.helmetSource.value], Config.helmetView.label, 0xFF9CA3AF.toInt())
         // always the same rows, so the panel (and the buttons under it) keep their place when you switch
-        out += Slayer.Row.Stat("Best doubled", s.best?.let { "${it.first} ${coins(it.second)}" } ?: "-", good)
-        out += Slayer.Row.Stat("Worst deleted", s.worst?.let { "${it.first} ${coins(it.second)}" } ?: "-", bad)
+        // "Doubled only" / "Deleted only" hide the other side's lines too
+        val showDoubled = Config.helmetListShow.value != 2
+        val showDeleted = Config.helmetListShow.value != 1
         // compact: each count row heads its own item list (no second "Doubled" / "Deleted" line)
         val compact = Config.helmetCompact.value
         val start = out.size
-        out += Slayer.Row.Stat("Doubled", "${s.doubled}  ${if (s.won > 0) "+" else ""}${coins(s.won)}", good)
-        if (compact && Config.helmetListShow.value != 2) items(out, doubledItems(), Config.helmetDrops.value, good, "+")
-        out += Slayer.Row.Stat("Deleted", "${s.deleted}  ${if (s.lost > 0) "-" else ""}${coins(s.lost)}", bad)
-        if (compact && Config.helmetListShow.value != 1) items(out, deletedItems(), Config.helmetDrops.value, bad, "-")
-        // in your inventory the lists keep their full height, so the buttons under the panel never move
-        if (compact && Minecraft.getInstance().gui.screen() is net.minecraft.client.gui.screens.inventory.InventoryScreen) {
-            val lists = if (Config.helmetListShow.value == 0) 2 else 1
-            val full = if (Config.helmetDrops.value == 0) 0 else lists * (Config.helmetDrops.value + 1)
-            repeat(2 + full - (out.size - start)) { out += Slayer.Row.Note("", 0) }
+        if (showDoubled) out += Slayer.Row.Stat("Best doubled", s.best?.let { "${it.first} ${coins(it.second)}" } ?: "-", good)
+        if (showDeleted) out += Slayer.Row.Stat("Worst deleted", s.worst?.let { "${it.first} ${coins(it.second)}" } ?: "-", bad)
+        if (showDoubled) {
+            out += Slayer.Row.Stat("Doubled", "${s.doubled}  ${if (s.won > 0) "+" else ""}${coins(s.won)}", good)
+            if (compact) items(out, doubledItems(), Config.helmetDrops.value, good, "+")
+        }
+        if (showDeleted) {
+            out += Slayer.Row.Stat("Deleted", "${s.deleted}  ${if (s.lost > 0) "-" else ""}${coins(s.lost)}", bad)
+            if (compact) items(out, deletedItems(), Config.helmetDrops.value, bad, "-")
+        }
+        // in your inventory the panel keeps its full height whatever you pick, so the buttons under it never move
+        if (Minecraft.getInstance().gui.screen() is net.minecraft.client.gui.screens.inventory.InventoryScreen) {
+            val full = 4 + if (compact && Config.helmetDrops.value > 0) 2 * (Config.helmetDrops.value + 1) else 0
+            repeat(full - (out.size - start)) { out += Slayer.Row.Note("", 0) }
         }
         out += Slayer.Row.Stat("Profit", if (Prices.loaded) signed(s.profit) else "loading prices...", if (s.profit >= 0) good else bad)
         return out

@@ -107,7 +107,7 @@ object SlayerWorld {
         val level = mc.level ?: return
         val player = mc.player ?: return
         glow.clear(); hidden.clear(); marks.clear()
-        ownBoss = null; attunement = null; pillarSeconds = null; soulChief = null; soulChiefName = null; lineTarget = null
+        ownBoss = null; owned.clear(); attunement = null; pillarSeconds = null; soulChief = null; soulChiefName = null; lineTarget = null
         if (!Config.slayers.value || !Hypixel.inSkyblock) { svenReset(); return }
 
         val me = player.gameProfile.name
@@ -152,6 +152,7 @@ object SlayerWorld {
                     lastBossId = body?.id ?: lastBossId
                     if (body == null) continue
                     ownBoss = body
+                    owned += body
                     if (Config.slayerHighlightBoss.value && !body.isInvisible) mark(body, bossColor(), player)
                 } else if (Config.slayerHideOthers.value) {
                     if (body != null) hidden += body.id
@@ -164,6 +165,7 @@ object SlayerWorld {
         }
 
         if (type == Slayer.Type.BLAZE) {
+            demonTarget()
             blaze(mc, player, stands)
             // the attunement is only known now: repaint the boss marked above in its colour
             ownBoss?.let { b ->
@@ -269,6 +271,27 @@ object SlayerWorld {
     }
 
     // ---- Inferno Demonlord ----------------------------------------------------------------------
+    /** Every mob with your owner tag this tick (the Demonlord and its demons). */
+    private val owned = ArrayList<LivingEntity>()
+    private var splits = 0
+    private var demonsUp = false
+    private var splitsOf = 0L
+
+    /**
+     * Inferno Demonlord split into its demons: only one can be hit at a time. The first split starts with
+     * the wither skeleton (Quazii), the second with the pigman (Typhoeus); when one dies the other is next.
+     */
+    private fun demonTarget() {
+        if (splitsOf != Slayer.bossSpawn) { splitsOf = Slayer.bossSpawn; splits = 0; demonsUp = false }
+        val skeleton = owned.firstOrNull { it.type == EntityTypes.WITHER_SKELETON }
+        val pigman = owned.firstOrNull { it.type == EntityTypes.ZOMBIFIED_PIGLIN }
+        val up = skeleton != null || pigman != null
+        if (up && !demonsUp) splits++
+        demonsUp = up
+        if (!up) return
+        ownBoss = if (skeleton != null && pigman != null) (if (splits % 2 == 1) skeleton else pigman) else skeleton ?: pigman
+    }
+
     private fun blaze(mc: Minecraft, player: Player, stands: List<ArmorStand>) {
         if (Config.blazeAttunement.value && Slayer.phase == Slayer.Phase.BOSS) {
             // only shields of your own boss and its demons: each belongs to the owner tag closest to it

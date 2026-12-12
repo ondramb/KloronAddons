@@ -43,7 +43,7 @@ object SlayerHud {
     }
 
     private fun drawPieces(g: GuiGraphicsExtractor) {
-        for (p in pieces(sample = false)) if (Slayer.active || p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
+        for (p in pieces(sample = false)) if (Slayer.active || p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops || (p.element === HudLayout.slayerProfit && Slayer.profitShown)) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
     }
 
     private var cached: List<Piece> = emptyList()
@@ -65,7 +65,8 @@ object SlayerHud {
         val now = System.currentTimeMillis()
 
         val hidden = !sample && Slayer.panelHidden
-        if (sample || (Config.slayerHud.value && !hidden)) {
+        // without a quest (just in a slayer area) only the profit panel shows; idle hiding is for quests
+        if (sample || (Config.slayerHud.value && (!hidden || Slayer.type == null))) {
             // the editor shows your real panel when there is one, the example only otherwise
             val rows = if (sample) Slayer.panelRows().ifEmpty { Slayer.samplePanel() } else Slayer.panelRows().toMutableList().also { r ->
                 if (Config.svenSolver.value && SlayerWorld.possessing && r.isNotEmpty()) {
@@ -107,13 +108,15 @@ object SlayerHud {
     private fun panel(rows: List<Slayer.Row>, element: HudLayout.Element = HudLayout.slayerPanel): Piece {
         val pad = 5
         val gap = 12
+        // "Line up item names": every amount in one column, the names in a straight line after it
+        val countCol = if (Config.hudAlignItems.value) rows.filterIsInstance<Slayer.Row.Item>().maxOfOrNull { Draw.width(it.count) } ?: 0 else 0
         val inner = rows.maxOf { r ->
             when (r) {
                 is Slayer.Row.Title -> Draw.width(r.text) + (if (r.icon != null) 18 else 0)
                 is Slayer.Row.Bar -> Draw.width(r.left) + gap + Draw.width(r.right)
                 is Slayer.Row.Stat -> Draw.width(r.label) + gap + Draw.width(r.value)
                 is Slayer.Row.Note -> Draw.width(r.text)
-                is Slayer.Row.Item -> Draw.width(r.label) + gap + Draw.width(r.value)
+                is Slayer.Row.Item -> (if (countCol > 0) countCol + Draw.width(" ") + Draw.width(r.name) else Draw.width(r.label)) + gap + Draw.width(r.value)
             }
         }.coerceAtLeast(110)
         fun height(r: Slayer.Row) = when (r) {
@@ -127,7 +130,8 @@ object SlayerHud {
             Theme.useMenu()
             // light themes: dark text without shadow, pale slayer colours darkened so they stay readable
             // a see-through panel shows the game behind it: light text with a shadow, whatever the theme
-            val seeThrough = element.opacity < 70
+            val o = element.opacity / 100f * Config.hudOpacity.value / 100f
+            val seeThrough = o < 0.7f
             val light = Theme.isLight && !seeThrough
             val shadow = !light
             val grey = 0xFF9CA3AF.toInt()
@@ -137,7 +141,6 @@ object SlayerHud {
                 light && Colors.luminance(c) > 0.35f -> Colors.lerp(c, 0xFF000000.toInt(), 0.5f)
                 else -> c
             }
-            val o = element.opacity / 100f
             Draw.roundBordered(g, 0, 0, bw, bh, Colors.alpha(Theme.PANEL, o), Colors.alpha(Theme.PANEL_BORDER, o))
             val x = pad + 2
             val right = bw - pad
@@ -146,7 +149,7 @@ object SlayerHud {
                 when (r) {
                     is Slayer.Row.Title -> {
                         val c = ink(r.color)
-                        g.fill(1, 1, 3, bh - 1, c)
+                        if (Config.hudEdge.value) g.fill(1, 1, 3, bh - 1, c)
                         val icon = r.icon
                         if (icon != null) g.item(icon, x, y - 1)
                         val ty = if (icon != null) y + 3 else y
@@ -168,10 +171,9 @@ object SlayerHud {
                     is Slayer.Row.Note -> Draw.text(g, r.text, x, y, ink(r.color), shadow)
                     is Slayer.Row.Item -> {
                         var tx = x
-                        if (r.count.isNotEmpty()) {
-                            Draw.text(g, r.count, tx, y, muted, shadow)
-                            tx += Draw.width(r.count + " ")
-                        }
+                        if (r.count.isNotEmpty()) Draw.text(g, r.count, tx, y, muted, shadow)
+                        if (countCol > 0) tx += countCol + Draw.width(" ")
+                        else if (r.count.isNotEmpty()) tx += Draw.width(r.count + " ")
                         Draw.text(g, r.name, tx, y, if (r.nameColor != 0) ink(r.nameColor) else Theme.TEXT, shadow)
                         Draw.text(g, r.value, right - Draw.width(r.value), y, ink(r.valueColor), shadow)
                     }

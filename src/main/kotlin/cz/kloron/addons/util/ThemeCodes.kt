@@ -15,7 +15,8 @@ import java.util.zip.Inflater
 object ThemeCodes {
     private const val PREFIX = "KA1-"
     private val categories = setOf(Config.Category.GENERAL, Config.Category.CUSTOM_THEME, Config.Category.STORAGE_STYLE)
-    private val options get() = Config.options.filter { it.category in categories }
+    // looks only: behaviour settings in the same categories (the update check) never come from a shared code
+    private val options get() = Config.options.filter { it.category in categories && it !== Config.updateCheck }
 
     fun export(): String {
         val root = JsonObject()
@@ -49,23 +50,23 @@ object ThemeCodes {
             require(out.size() < 64_000) { "code too long" }
         }
         val root = JsonParser.parseString(out.toString(Charsets.UTF_8)).asJsonObject
-        var applied = 0
+        // read every value first: a broken one changes nothing at all
+        val changes = ArrayList<() -> Unit>()
         for (o in options) {
             val el = root.get(o.key) ?: continue
             when (o) {
-                is Config.Toggle -> o.set(el.asBoolean)
-                is Config.Slider -> o.set(el.asInt)
-                is Config.ColorOption -> o.set(el.asLong.toInt())
+                is Config.Toggle -> el.asBoolean.let { v -> changes += { o.set(v) } }
+                is Config.Slider -> el.asInt.let { v -> changes += { o.set(v) } }
+                is Config.ColorOption -> el.asLong.toInt().let { v -> changes += { o.set(v) } }
                 is Config.Choice -> {
                     val i = o.labels.indexOfFirst { it.equals(el.asString, true) }
-                    if (i < 0) continue
-                    o.set(i)
+                    if (i >= 0) changes += { o.set(i) }
                 }
-                is Config.Info, is Config.Action -> continue
+                is Config.Info, is Config.Action -> {}
             }
-            applied++
         }
+        changes.forEach { it() }
         Config.save()
-        return applied
+        return changes.size
     }
 }
