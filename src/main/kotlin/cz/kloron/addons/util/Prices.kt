@@ -78,6 +78,8 @@ object Prices {
         }, "KloronAddons-Prices").apply { isDaemon = true }.start()
     }
 
+    private val runeRegex = Regex("^(.+) Rune ([IVX]+)$")
+    private val levelRegex = Regex("^(.+) ([IVX]+)$")
     private val roman = mapOf("I" to 1, "II" to 2, "III" to 3, "IV" to 4, "V" to 5, "VI" to 6, "VII" to 7, "VIII" to 8, "IX" to 9, "X" to 10)
 
     /** The name without the symbol some items carry in chat ("◆ Bite Rune I", "❂ Fine Opal Gemstone"). */
@@ -91,12 +93,12 @@ object Prices {
     fun of(raw: String): Double? {
         val name = clean(raw)
         // runes are sold on the auction house as RUNE-LAVATEARS-1
-        Regex("^(.+) Rune ([IVX]+)$").matchEntire(name)?.let { m ->
+        runeRegex.matchEntire(name)?.let { m ->
             val level = roman[m.groupValues[2]]
             bins["RUNE-${m.groupValues[1].uppercase().replace(' ', '_')}-$level"]?.let { return it }
         }
         val plain = name.removePrefix("Enchanted Book (").removeSuffix(")").takeIf { it != name } ?: name
-        val book = Regex("^(.+) ([IVX]+)$").matchEntire(plain)?.let { m ->
+        val book = levelRegex.matchEntire(plain)?.let { m ->
             roman[m.groupValues[2]]?.let { ids["${m.groupValues[1].lowercase()} $it enchant"] }
         }
         val id = (if (plain != name) book else ids[name.lowercase()] ?: book) ?: name.uppercase().replace(' ', '_')

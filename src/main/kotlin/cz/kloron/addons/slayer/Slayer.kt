@@ -418,15 +418,16 @@ object Slayer {
     }
 
     /** The slayer profit panel (its own HUD element): the drops, then the overall profit as the very bottom line. */
-    fun profitRows(): List<Row> {
+    fun profitRows(pd: SlayerProfit.Data = SlayerProfit.shown): List<Row> {
         val t = type ?: return emptyList()
-        val pd = SlayerProfit.shown
-        if (!Config.panelProfit.value || !pd.started) return emptyList()
+        if (!Config.panelProfit.value) return emptyList()
         val now = System.currentTimeMillis()
         val out = ArrayList<Row>()
-        run {
-            val total = pd === SlayerProfit.total
-            out += Row.Title("Slayer profit - " + (if (total) "Total" else "Session"), colorOf(t))
+        val total = pd === SlayerProfit.total
+        out += Row.Title("Slayer profit - " + (if (total) "Total" else "Session"), colorOf(t))
+        // shown also without data, so the Session | Total switch under it stays reachable
+        if (!pd.started) out += Row.Note("No profit yet", 0xFF9CA3AF.toInt())
+        else run {
             val profit = SlayerProfit.profit(pd)
             val hours = (if (total) pd.activeMs else sessionElapsed(now)) / 3_600_000.0
             val color = if (profit >= 0) Access.goodColor() else Access.badColor()

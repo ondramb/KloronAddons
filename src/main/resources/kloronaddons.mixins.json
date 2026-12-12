@@ -21,6 +21,7 @@
     "MinecraftMixin",
     "MultiPlayerGameModeMixin",
     "ParticleEngineMixin",
+    "MouseHandlerMixin",
     "PlayerTabOverlayMixin",
     "ScreenEffectRendererMixin",
     "TooltipRenderUtilMixin"

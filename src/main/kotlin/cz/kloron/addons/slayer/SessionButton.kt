@@ -30,10 +30,11 @@ object SessionButton {
     private fun resetLabel() = if (System.currentTimeMillis() < armedUntil) "Click again" else "Reset"
 
     /**
-     * x, y, w of the space for [rows] buttons right under [element]'s panel (above it when the panel
-     * sits at the bottom of the screen), or null when that panel isn't shown or this isn't your inventory.
+     * x, y, w of the space for [rows] buttons of width [w] right under [element]'s panel (above it when
+     * the panel sits at the bottom of the screen), on the panel's anchored side so they don't move when
+     * the panel gets wider or narrower; null when that panel isn't shown or this isn't your inventory.
      */
-    private fun under(s: AbstractContainerScreen<*>, element: HudLayout.Element, rows: Int, minW: Int): IntArray? {
+    private fun under(s: AbstractContainerScreen<*>, element: HudLayout.Element, rows: Int, w: Int): IntArray? {
         if (s !is InventoryScreen) return null
         val panel = SlayerHud.pieces(sample = false).firstOrNull { it.element === element } ?: return null
         val (ox, oy) = element.origin(panel.w, panel.h, s.width, s.height)
@@ -41,7 +42,7 @@ object SessionButton {
         val ph = (panel.h * element.scale).toInt()
         val need = rows * H + (rows - 1) * GAP
         val y = if (oy + ph + 3 + need <= s.height) oy + ph + 3 else oy - need - 3
-        return intArrayOf(ox, y, maxOf(pw, minW))
+        return intArrayOf(if (element.x > 0.5f) ox + pw - w else ox, y, w)
     }
 
     private fun button(g: GuiGraphicsExtractor, b: IntArray, text: String, hover: Boolean, warn: Boolean) {
@@ -81,8 +82,12 @@ object SessionButton {
     private fun slayerArea(s: AbstractContainerScreen<*>) =
         if (activeFor(s)) under(s, HudLayout.slayerPanel, 1, Draw.width("Continue") + Draw.width("Click again") + 28 + GAP) else null
 
+
+
     @JvmStatic
     fun draw(g: GuiGraphicsExtractor, s: AbstractContainerScreen<*>, mouseX: Int, mouseY: Int) {
+        if (s !is InventoryScreen) return
+        SlayerHud.drawOnScreen(g)
         Theme.useMenu()
         helmetArea(s)?.let { (x, y, w) ->
             picker(g, x, y, w, DoubleOrNothing.views[Config.helmetSource.value], mouseX, mouseY)

@@ -143,10 +143,10 @@ object DoubleOrNothing {
         out += Slayer.Row.Stat(views[Config.helmetSource.value], Config.helmetView.label, 0xFF9CA3AF.toInt())
         out += Slayer.Row.Stat("Doubled", "${s.doubled}  ${if (s.won > 0) "+" else ""}${coins(s.won)}", good)
         out += Slayer.Row.Stat("Deleted", "${s.deleted}  ${if (s.lost > 0) "-" else ""}${coins(s.lost)}", bad)
-        out += Slayer.Row.Stat("Profit", signed(s.profit), if (s.profit >= 0) good else bad)
-        s.best?.let { out += Slayer.Row.Stat("Best doubled", "${it.first} ${coins(it.second)}", good) }
-        s.worst?.let { out += Slayer.Row.Stat("Worst deleted", "${it.first} ${coins(it.second)}", bad) }
-        if (!Prices.loaded) out += Slayer.Row.Note("Loading prices...", 0xFF9CA3AF.toInt())
+        // always the same rows, so the panel (and the buttons under it) keep their place when you switch
+        out += Slayer.Row.Stat("Profit", if (Prices.loaded) signed(s.profit) else "loading prices...", if (s.profit >= 0) good else bad)
+        out += Slayer.Row.Stat("Best doubled", s.best?.let { "${it.first} ${coins(it.second)}" } ?: "-", good)
+        out += Slayer.Row.Stat("Worst deleted", s.worst?.let { "${it.first} ${coins(it.second)}" } ?: "-", bad)
         return out
     }
 

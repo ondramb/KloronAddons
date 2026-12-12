@@ -31,12 +31,36 @@ object SlayerHud {
         // with a menu open the panel stays only for your inventory (its session buttons) and chat:
         // big windows like the storage or the item overview would be covered by it
         val screen = mc.gui.screen()
-        if (screen != null && screen !is net.minecraft.client.gui.screens.inventory.InventoryScreen && screen !is net.minecraft.client.gui.screens.ChatScreen) return
+        // your inventory draws them itself, above its potion effect list (see [drawOnScreen])
+        if (screen != null && screen !is net.minecraft.client.gui.screens.ChatScreen) return
+        drawPieces(g)
+    }
+
+    /** From your inventory, after it is drawn: the effect list (long with a God Potion) can't cover the panels and their buttons. */
+    @JvmStatic
+    fun drawOnScreen(g: GuiGraphicsExtractor) {
+        if (!Minecraft.getInstance().gui.hud.isHidden) drawPieces(g)
+    }
+
+    private fun drawPieces(g: GuiGraphicsExtractor) {
         for (p in pieces(sample = false)) if (Slayer.active || p.element === HudLayout.helmet) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
     }
 
-    /** The elements to draw now, or with [sample] all of them with example content (HUD editor). */
+    private var cached: List<Piece> = emptyList()
+    private var cachedAt = 0L
+
+    /**
+     * The elements to draw now, or with [sample] all of them with example content (HUD editor).
+     * Built once per frame: drawing and the buttons under the panels all ask for them.
+     */
     fun pieces(sample: Boolean): List<Piece> {
+        if (sample) return build(true)
+        val now = System.nanoTime()
+        if (now - cachedAt > 10_000_000L) { cached = build(false); cachedAt = now }
+        return cached
+    }
+
+    private fun build(sample: Boolean): List<Piece> {
         val out = ArrayList<Piece>()
         val now = System.currentTimeMillis()
 
@@ -50,7 +74,12 @@ object SlayerHud {
                 }
             }
             if (rows.isNotEmpty()) out += panel(rows)
-            val profit = if (sample) Slayer.profitRows().ifEmpty { Slayer.sampleProfit() } else Slayer.profitRows()
+            val profit = if (sample) Slayer.profitRows().ifEmpty { Slayer.sampleProfit() } else Slayer.profitRows().let { rows ->
+                // as tall as the longer of session and total: the switch under it stays put when you flip it
+                val other = Slayer.profitRows(if (SlayerProfit.shown === SlayerProfit.total) SlayerProfit.session else SlayerProfit.total)
+                val inInventory = Minecraft.getInstance().gui.screen() is net.minecraft.client.gui.screens.inventory.InventoryScreen
+                if (inInventory && rows.isNotEmpty() && other.size > rows.size) rows + List(other.size - rows.size) { Slayer.Row.Note("", 0) } else rows
+            }
             if (profit.isNotEmpty()) out += panel(profit, HudLayout.slayerProfit)
         }
 

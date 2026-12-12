@@ -73,7 +73,6 @@ public abstract class AbstractContainerScreenMixin extends Screen {
     private void kloron$mouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         OverlayView view = kloron$view();
         if (view != null && view.mouseClicked((ContainerScreen) (Object) this, event)) cir.setReturnValue(true);
-        else if (view == null && cz.kloron.addons.slayer.SessionButton.mouseClicked((AbstractContainerScreen<?>) (Object) this, event.x(), event.y())) cir.setReturnValue(true);
         else if (view == null && MenuSearch.mouseClicked((AbstractContainerScreen<?>) (Object) this, event.x(), event.y())) cir.setReturnValue(true);
     }
 
