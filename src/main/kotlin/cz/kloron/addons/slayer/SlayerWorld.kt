@@ -419,11 +419,19 @@ object SlayerWorld {
     }
 
     // ---- hooks from mixins ----------------------------------------------------------------------
-    private val dustParticles: Set<ParticleType<*>> = setOf(ParticleTypes.DUST, ParticleTypes.DUST_COLOR_TRANSITION)
+    // attunement colours also come as spell sparkles (the small coloured crosses)
+    private val dustParticles: Set<ParticleType<*>> = setOf(
+        ParticleTypes.DUST, ParticleTypes.DUST_COLOR_TRANSITION,
+        ParticleTypes.ENTITY_EFFECT, ParticleTypes.EFFECT, ParticleTypes.INSTANT_EFFECT, ParticleTypes.WITCH,
+    )
     private val fireParticles: Set<ParticleType<*>> = setOf(
         ParticleTypes.FLAME, ParticleTypes.SMALL_FLAME, ParticleTypes.SOUL_FIRE_FLAME, ParticleTypes.LAVA,
         ParticleTypes.SMOKE, ParticleTypes.LARGE_SMOKE, ParticleTypes.DRIPPING_LAVA, ParticleTypes.FALLING_LAVA, ParticleTypes.LANDING_LAVA,
+        ParticleTypes.WHITE_SMOKE, ParticleTypes.CAMPFIRE_COSY_SMOKE, ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, ParticleTypes.ASH, ParticleTypes.WHITE_ASH,
+        ParticleTypes.DRIPPING_DRIPSTONE_LAVA, ParticleTypes.FALLING_DRIPSTONE_LAVA,
     )
+    /** Made by the game itself: blaze and fireball smoke, lava pops and drips, nether ash. Not flames, so torches keep theirs. */
+    private val ownFireParticles: Set<ParticleType<*>> = fireParticles - setOf(ParticleTypes.FLAME, ParticleTypes.SMALL_FLAME, ParticleTypes.SOUL_FIRE_FLAME)
 
     /** A particle packet from the server. Returns false when it should not be shown. */
     @JvmStatic
@@ -461,13 +469,14 @@ object SlayerWorld {
      */
     @JvmStatic
     fun keepParticle(type: ParticleType<*>): Boolean =
-        !(hideFire() && (type == ParticleTypes.LARGE_SMOKE || (Slayer.type == Slayer.Type.BLAZE && type in dustParticles)))
+        !(hideFire() && (type in ownFireParticles || (Slayer.type == Slayer.Type.BLAZE && type in dustParticles)))
 
     @JvmStatic
     fun glowColor(entity: Entity): Int = glow[entity.id] ?: -1
 
     @JvmStatic
-    fun isHidden(entity: Entity): Boolean = entity.id in hidden
+    fun isHidden(entity: Entity): Boolean =
+        entity.id in hidden || (entity is net.minecraft.world.entity.projectile.hurtingprojectile.Fireball && hideFire())
 
     /** Chat filter: Hypixel's "wrong attunement" lines. */
     fun allowChat(text: String): Boolean {

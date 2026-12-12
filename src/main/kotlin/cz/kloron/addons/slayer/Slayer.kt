@@ -106,9 +106,9 @@ object Slayer {
 
     /** The slayer whose mobs live where you are, also without a quest (null elsewhere). */
     fun areaType(): Type? {
-        val line = sidebarLines().firstOrNull { it.trimStart().startsWith("⏣") || it.trimStart().startsWith("ф") } ?: return null
-        val area = line.trimStart().drop(1).trim()
-        return slayerAreas.firstOrNull { (_, names) -> names.any { area.startsWith(it) } }?.first
+        // the area line's icon differs ("⏣", "ф", or a pin from a resource pack that may be dropped): look at every line without it
+        val lines = sidebarLines().map { l -> l.dropWhile { !it.isLetter() } }
+        return slayerAreas.firstOrNull { (_, names) -> lines.any { l -> names.any { l.startsWith(it) } } }?.first
     }
 
     /** The profit panel shows during a quest and, without one, while you are where slayer mobs live (only shown: times start when you slay). */

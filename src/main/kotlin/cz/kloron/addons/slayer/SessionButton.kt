@@ -54,22 +54,9 @@ object SessionButton {
     // solid, so the scoreboard or chat behind doesn't show through the labels
     private fun solid() = Colors.withAlpha(Theme.PANEL, 255)
 
-    /** "<  name  >": the half under the mouse lights up (left: previous, right: next). */
-    private fun picker(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, name: String, mx: Int, my: Int) {
-        val hover = inRect(mx, my, x, y, w, H)
-        Draw.roundBordered(g, x, y, w, H, solid(), if (hover) Theme.accent else Theme.SURFACE_BORDER)
-        val left = mx < x + w / 2
-        Draw.text(g, "<", x + 5, y + 3, if (hover && left) Theme.accent else Theme.TEXT_DIM)
-        Draw.text(g, ">", x + w - 5 - Draw.width(">"), y + 3, if (hover && !left) Theme.accent else Theme.TEXT_DIM)
-        Draw.text(g, name, x + (w - Draw.width(name)) / 2, y + 3, Theme.TEXT)
-    }
-
     /** "Session | Total": two halves, the shown one filled with the accent colour. */
     private fun sessionTotal(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, value: Int, mx: Int, my: Int) =
         segmented(g, x, y, w, listOf("Session", "Total"), value, mx, my)
-
-    /** Which segment of a [segmented] control of [n] parts the mouse x [mx] is over. */
-    private fun segment(mx: Double, x: Int, w: Int, n: Int) = ((mx - x) * n / w).toInt().coerceIn(0, n - 1)
 
     /** Side-by-side choices; the chosen one is tinted in the accent colour. */
     private fun segmented(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, labels: List<String>, value: Int, mx: Int, my: Int) {
@@ -84,7 +71,6 @@ object SessionButton {
         }
     }
 
-    private fun helmetArea(s: AbstractContainerScreen<*>) = under(s, HudLayout.helmet, 3, Draw.width("<  Frozen corpses  >") + 16)
     private fun profitArea(s: AbstractContainerScreen<*>) = under(s, HudLayout.slayerProfit, 1, Draw.width("Session") * 2 + 24)
     private fun slayerArea(s: AbstractContainerScreen<*>) =
         if (activeFor(s)) under(s, HudLayout.slayerPanel, 1, Draw.width("Continue") + Draw.width("Click again") + 28 + GAP) else null
@@ -97,11 +83,12 @@ object SessionButton {
         val out = ArrayList<IntArray>()
         for (p in SlayerHud.pieces(sample = false)) {
             val e = p.element
+            if ((e === HudLayout.helmet || e === HudLayout.helmetDrops) && HelmetPanel.shown(s)) continue
             if (e !== HudLayout.helmet && e !== HudLayout.helmetDrops && (!Slayer.active || e !== HudLayout.slayerPanel) && (!Slayer.profitShown || e !== HudLayout.slayerProfit)) continue
             val (ox, oy) = e.origin(p.w, p.h, s.width, s.height)
             out += intArrayOf(ox, oy, (p.w * e.scale).toInt(), (p.h * e.scale).toInt())
         }
-        helmetArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, 3 * H + 2 * GAP) }
+        HelmetPanel.zone(s)?.let { out += it }
         profitArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, H) }
         slayerArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, H) }
         return out
@@ -112,11 +99,6 @@ object SessionButton {
         if (s !is InventoryScreen) return
         SlayerHud.drawOnScreen(g)
         Theme.useMenu()
-        helmetArea(s)?.let { (x, y, w) ->
-            picker(g, x, y, w, DoubleOrNothing.views[Config.helmetSource.value], mouseX, mouseY)
-            sessionTotal(g, x, y + H + GAP, w, Config.helmetView.value, mouseX, mouseY)
-            segmented(g, x, y + 2 * (H + GAP), w, Config.helmetListShow.labels, Config.helmetListShow.value, mouseX, mouseY)
-        }
         profitArea(s)?.let { (x, y, w) -> sessionTotal(g, x, y, w, Config.profitView.value, mouseX, mouseY) }
         slayerArea(s)?.let { (x, y, w) ->
             val w1 = (w - GAP) / 2
@@ -124,6 +106,8 @@ object SessionButton {
             val rx = x + w1 + GAP
             button(g, intArrayOf(rx, y, w - w1 - GAP, H), resetLabel(), inRect(mouseX, mouseY, rx, y, w - w1 - GAP, H), System.currentTimeMillis() < armedUntil)
         }
+        // last: its source list opens over the other buttons
+        HelmetPanel.draw(g, s, mouseX, mouseY)
     }
 
     @JvmStatic
@@ -132,11 +116,7 @@ object SessionButton {
         if (inRect(mx, my, s.leftPos, s.topPos, s.imageWidth, s.imageHeight)) return false
         val now = System.currentTimeMillis()
         fun click(): Boolean {
-            helmetArea(s)?.let { (x, y, w) ->
-                if (inRect(mx, my, x, y, w, H)) { Config.helmetSource.set(Config.helmetSource.value + if (mx < x + w / 2) -1 else 1); Config.save(); return true }
-                if (inRect(mx, my, x, y + H + GAP, w, H)) { Config.helmetView.set(segment(mx, x, w, 2)); Config.save(); return true }
-                if (inRect(mx, my, x, y + 2 * (H + GAP), w, H)) { Config.helmetListShow.set(segment(mx, x, w, 3)); Config.save(); return true }
-            }
+            if (HelmetPanel.mouseClicked(s, mx, my)) return true
             profitArea(s)?.let { (x, y, w) ->
                 if (inRect(mx, my, x, y, w, H)) { Config.profitView.set(if (mx < x + w / 2) 0 else 1); Config.save(); return true }
             }

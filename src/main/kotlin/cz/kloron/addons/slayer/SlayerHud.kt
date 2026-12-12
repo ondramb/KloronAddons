@@ -43,7 +43,10 @@ object SlayerHud {
     }
 
     private fun drawPieces(g: GuiGraphicsExtractor) {
-        for (p in pieces(sample = false)) if (Slayer.active || p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops || (p.element === HudLayout.slayerProfit && Slayer.profitShown)) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
+        // in your inventory the helmet has its own panel you can click and scroll ([HelmetPanel])
+        val screen = Minecraft.getInstance().gui.screen() as? net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<*>
+        val helmetOwn = screen != null && HelmetPanel.shown(screen)
+        for (p in pieces(sample = false)) if (helmetOwn && (p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops)) continue else if (Slayer.active || p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops || (p.element === HudLayout.slayerProfit && Slayer.profitShown)) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
     }
 
     private var cached: List<Piece> = emptyList()
@@ -65,8 +68,9 @@ object SlayerHud {
         val now = System.currentTimeMillis()
 
         val hidden = !sample && Slayer.panelHidden
-        // without a quest (just in a slayer area) only the profit panel shows; idle hiding is for quests
-        if (sample || (Config.slayerHud.value && (!hidden || Slayer.type == null))) {
+        // idle hiding is for the quest panel: where slayer mobs live the profit panel stays
+        val profitStays = !sample && Config.slayerHud.value && hidden && Slayer.areaType() != null
+        if (sample || (Config.slayerHud.value && !hidden) || profitStays) {
             // the editor shows your real panel when there is one, the example only otherwise
             val rows = if (sample) Slayer.panelRows().ifEmpty { Slayer.samplePanel() } else Slayer.panelRows().toMutableList().also { r ->
                 if (Config.svenSolver.value && SlayerWorld.possessing && r.isNotEmpty()) {
@@ -74,7 +78,7 @@ object SlayerHud {
                     r.add(1, Slayer.Row.Note(if (chief != null) "Hit the $chief" else "Boss hid in a chief - finding it...", Colors.live(Config.slayerSolverColor.value)))
                 }
             }
-            if (rows.isNotEmpty()) out += panel(rows)
+            if (rows.isNotEmpty() && !profitStays) out += panel(rows)
             val profit = if (sample) Slayer.profitRows().ifEmpty { Slayer.sampleProfit() } else Slayer.profitRows().let { rows ->
                 // as tall as the longer of session and total: the switch under it stays put when you flip it
                 val other = Slayer.profitRows(if (SlayerProfit.shown === SlayerProfit.total) SlayerProfit.session else SlayerProfit.total)

@@ -44,7 +44,7 @@ object DoubleOrNothing {
     private val dungeonChests = setOf("Wood Chest", "Gold Chest", "Diamond Chest", "Emerald Chest", "Obsidian Chest", "Bedrock Chest")
 
     /**
-     * The source of a drop, from its name, the menu you have open and the area on the sidebar ("⏣ The Catacombs (F7)").
+     * The source of a drop, from its name, the menu you have open and the area on the sidebar ("The Catacombs (F7)").
      * shortcut: guessed from where you are (the message doesn't say); upgrade if Hypixel adds the source to it.
      */
     fun sourceOf(name: String, area: String, screen: String, slaying: Boolean): Source = when {
@@ -88,7 +88,8 @@ object DoubleOrNothing {
         if (!Config.helmetPanel.value) return
         val (doubled, name, n) = parse(message.string.stripFormatting().trim()) ?: return
         SlayerProfit.learnColor(message, name)
-        val area = Slayer.sidebarLines().firstOrNull { it.trimStart().startsWith("⏣") || it.trimStart().startsWith("ф") } ?: ""
+        // the whole sidebar: the area line's icon is not always "⏣"
+        val area = Slayer.sidebarLines().joinToString("\n")
         val screen = if (screenClosed == 0L || System.currentTimeMillis() - screenClosed < 3000L) lastScreen else ""
         val src = sourceOf(name, area, screen, Slayer.type != null)
         for (maps in listOf(session, total)) maps.getValue(src).getOrPut(name) { Tally() }.let { if (doubled) it.doubled += n else it.deleted += n }
@@ -133,6 +134,12 @@ object DoubleOrNothing {
         return out
     }
 
+    /** The tally the panels show (for [HelmetPanel]). */
+    fun shownTally() = shown()
+
+    /** The helmet you wear, for the panel's icon. */
+    val helmetStack get() = helmet
+
     /** Shown only while you wear the helmet. */
     fun panelRows(): List<Slayer.Row> {
         if (!Config.helmetPanel.value || !worn) return emptyList()
@@ -148,7 +155,6 @@ object DoubleOrNothing {
         val showDeleted = Config.helmetListShow.value != 1
         // compact: each count row heads its own item list (no second "Doubled" / "Deleted" line)
         val compact = Config.helmetCompact.value
-        val start = out.size
         if (showDoubled) out += Slayer.Row.Stat("Best doubled", s.best?.let { "${it.first} ${coins(it.second)}" } ?: "-", good)
         if (showDeleted) out += Slayer.Row.Stat("Worst deleted", s.worst?.let { "${it.first} ${coins(it.second)}" } ?: "-", bad)
         if (showDoubled) {
@@ -158,11 +164,6 @@ object DoubleOrNothing {
         if (showDeleted) {
             out += Slayer.Row.Stat("Deleted", "${s.deleted}  ${if (s.lost > 0) "-" else ""}${coins(s.lost)}", bad)
             if (compact) items(out, deletedItems(), Config.helmetDrops.value, bad, "-")
-        }
-        // in your inventory the panel keeps its full height whatever you pick, so the buttons under it never move
-        if (Minecraft.getInstance().gui.screen() is net.minecraft.client.gui.screens.inventory.InventoryScreen) {
-            val full = 4 + if (compact && Config.helmetDrops.value > 0) 2 * (Config.helmetDrops.value + 1) else 0
-            repeat(full - (out.size - start)) { out += Slayer.Row.Note("", 0) }
         }
         out += Slayer.Row.Stat("Profit", if (Prices.loaded) signed(s.profit) else "loading prices...", if (s.profit >= 0) good else bad)
         return out

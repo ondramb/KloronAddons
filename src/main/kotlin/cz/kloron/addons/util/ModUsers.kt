@@ -56,6 +56,10 @@ object ModUsers {
 
     /** The "Show me" state we last tried to apply this game start (no retry loop on failures). */
     private var attempted: Boolean? = null
+
+    /** Failures that may pass on their own (the chat key not fetched yet, Mojang or the network down): tried again quietly. */
+    private var quietRetries = 0
+    private var retryAt = 0L
     @Volatile
     private var busy = false
 
@@ -129,6 +133,7 @@ object ModUsers {
     /** Every tick: applies the "Show me" option once it changes (and once per game start). */
     fun tick(mc: Minecraft) {
         if (busy || mc.player == null) return
+        if (retryAt != 0L && System.currentTimeMillis() >= retryAt) { retryAt = 0L; attempted = null }
         val want = Config.showMe.value
         if (attempted == want) return
         val listed = Config.listedAs
@@ -192,6 +197,16 @@ object ModUsers {
             }
             mc.execute {
                 busy = false
+                val passing = result != null && ("no chat signing key" in result || "key expired" in result || "Timeout" in result ||
+                    "ConnectException" in result || "UnresolvedAddress" in result || result.startsWith("HTTP 5"))
+                if (passing && quietRetries < 2) {
+                    // the game fetches the chat key in the background and a single fetch can fail: try again in 1, then 5 minutes
+                    quietRetries++
+                    retryAt = System.currentTimeMillis() + (if (quietRetries == 1) 60_000L else 300_000L)
+                    KloronAddons.LOGGER.info("KloronAddons user list {} failed, trying again later: {}", action, result)
+                    return@execute
+                }
+                quietRetries = 0
                 if (result == null) {
                     Config.listedAs = if (action == "register") name else null
                     Config.save()

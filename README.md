@@ -94,6 +94,12 @@ stays loaded and nothing is sent to the server.
   descriptions.
 
 ### Chat
+- **Chat alerts**: your own reminders. When a chat line contains your text (case ignored), a big
+  title shows on your screen with a sound. Add them with the "Add" button in Chat or with
+  `/ka alert add <text> | <title>` (the title is optional; without it your text shows), see and
+  remove them with `/ka alert list`. Styles: big title, title with the screen edges blinking,
+  a banner that drops in at the top, or a small line above the hotbar; ping, triple ping or bell;
+  any colour or Rainbow. "Try" shows an example.
 - **Compact chat**: a message that repeats within a minute replaces the old line with a
   counter, `(x3)`.
 - **Timestamps** in front of messages.
@@ -157,18 +163,19 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   the crosshair, which dagger to use and whether you have to switch it. Only your own boss and its
   demons count, not other players' Demonlords next to you. Your boss's outline, box and line take
   the colour of that attunement. A countdown for the nearest fire pillar with a
-  sound for the last 3 seconds. Optionally hide the dagger warnings in chat, fire particles, blaze
-  smoke and the coloured attunement dust (during Blaze quests or always) and the fire on your screen (World).
+  sound for the last 3 seconds. Optionally hide the dagger warnings in chat, fire particles (flames, lava, ash), blaze
+  smoke, fireballs and the coloured attunement dust and sparkles (during Blaze quests or always) and the fire on your screen (World).
 - **Double or Nothing tracker**: while you wear the Double or Nothing helmet (hidden with any
   other helmet), a panel like the slayer one shows the drops it doubled and deleted with their
-  value, your profit or loss and the most valuable drop doubled and deleted. Pick the tracker
-  under the panel in your inventory: all drops, slayer, mob drops, dungeon chests, Kuudra chests,
-  experiments, frozen corpses or dyes (told from the area you are in, the menu you have open and
-  the item), each for this session or in total. A second panel lists the items doubled and
-  deleted for that tracker with their value, most valuable first (3 per list by default, the rest
-  in one line; show both lists, only the doubled or only the deleted items, also with the third
-  switch under the panel in your inventory); with **Compact** the
-  items are listed in the helmet panel under its Doubled and Deleted lines instead.
+  value, your profit or loss and the most valuable drop doubled and deleted. Trackers: all
+  drops, slayer, mob drops, dungeon chests, Kuudra chests, experiments, frozen corpses or dyes
+  (told from the area you are in, the menu you have open and the item), each for this session or
+  in total. A second panel lists the items doubled and deleted for that tracker with their value,
+  most valuable first (3 per list by default, the rest in one line; both lists, only the doubled
+  or only the deleted items); with **Compact** the items are listed in the helmet panel instead.
+  In your inventory the tracker is one panel you use with the mouse: pick the tracker from a
+  list, switch Session / Total and Both / Doubled / Deleted, and scroll through every item with
+  the mouse wheel, each list with its total.
   `/ka helmet reset` starts a new session.
 - **Sven Packmaster T5**: while the boss is visible it is marked as usual; when it turns
   invisible and hides its soul in a chief wolf, that chief gets the box and outline and the
@@ -272,6 +279,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.8.4**: Fixed: the slayer profit panel did not show up in slayer areas when the sidebar showed the area with a different icon (a pin instead of "⏣"); it now also stays while the quest panel hides because you are idle. The Double or Nothing drop source reads the whole sidebar for the same reason. "Hide fire particles" now also hides the lava pops and drips, smoke and ash the game makes itself, the coloured attunement sparkles in Blaze quests, and fireballs. The user list tries again quietly (after 1 and 5 minutes) when the game had no chat key yet, instead of saying it failed right away. New: **Chat alerts** (Chat): your own reminders, a big title and a sound when a chat line contains your text; add them from the menu or with `/ka alert add <text> | <title>`, list and remove them with `/ka alert list`. Four styles (big title, title + flash, banner, action bar), three sounds and a colour. Double or Nothing: in your inventory the helmet tracker is one panel you use with the mouse: pick the source from a list, switch Session / Total and Both / Doubled / Deleted, and scroll through every doubled and deleted item with the mouse wheel, each list with its total.
 - **1.8.3**: Fixed: spawn costs were charged only for the first boss when Hypixel started the next quest on its own; now every boss counts. Double or Nothing: switch Both / Doubled / Deleted under the panel in your inventory, and "Doubled only" / "Deleted only" also hide the other side's lines. Slayer profit: shows the session (or slaying) time, and shows up in slayer areas without a quest. HUD panels (Menus & HUD): background for all panels at once, the coloured edge can be turned off, item names lined up in a column. Theme codes only change look settings and change nothing if any value is broken. `/ka profit resettotal` asks you to run it again to confirm. Inferno Demonlord: when your boss splits into its demons, the line leads to the one you can hit now (first split: the wither skeleton first, second split: the pigman first). Wolf areas include the widened Park caves (Howling, Soul and Spirit Cave) and the Restless Cave on Galatea. Item lock: a locked item (gold padlock, follows the item) and a locked slot (blue padlock, also on the empty slot) look different, and locking tells you which one you got.
 - **1.8.2**: Double or Nothing panel: best doubled and worst deleted first, then doubled, deleted and the profit; in Compact the items sit under the Doubled and Deleted lines (no repeated lines). See-through panels use light text, so it stays readable over the game. Rainbow is a colour choice for the boss, miniboss and Sven chief highlights (replaces the "Rainbow boss" switch). A key to turn the line to your boss on and off. "Empty hand stays normal": the held item position only moves an item or weapon. Settings menu: more compact (descriptions on two lines, hover for the rest; all slayer panel lines inside "Slayer HUD").
 - **1.8.1**: Fixed: the buttons under the slayer, profit and Double or Nothing panels in your inventory did not react to clicks since 1.7.2 (Session / Total, the tracker picker, Pause, Reset), also with REI. Double or Nothing list: show both, only doubled or only deleted items. Every panel can be made see-through: Shift + scroll over it in the HUD editor. The helmet panel shows its profit below the best doubled and worst deleted drops. Right-click in the Item Overview search clears it again.

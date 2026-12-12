@@ -308,6 +308,30 @@ object Config {
         "tab.levelColorsChat", Category.CHAT, false,
         "New level colours in chat", "Uses the new SkyBlock level colours (set in Tab List) for the [level] in front of names in chat too."
     ).apply { enabledWhen = { levelColors.value }; disabledHint = "Turn on \"New SkyBlock level colours\" in Tab List first." }
+    val chatAlerts = toggle(
+        "chat.alerts", Category.CHAT, false,
+        "Chat alerts", "Your own reminders: when a chat line contains your text, it shows big on your screen with a sound. Add one with the button or /ka alert add <text> | <title> (the title is optional), see and remove them with /ka alert list."
+    )
+    val chatAlertStyle = choice(
+        "chat.alertStyle", Category.CHAT, 1, listOf("Big title", "Title + flash", "Banner", "Action bar"),
+        "Alert style", "Big title: large text in the middle. Title + flash: the same, and the screen edges blink in the alert colour. Banner: a box that drops in at the top. Action bar: small, above your hotbar."
+    ).apply { enabledWhen = { chatAlerts.value } }
+    val chatAlertSound = choice(
+        "chat.alertSound", Category.CHAT, 1, listOf("Ping", "Triple ping", "Bell", "Off"),
+        "Alert sound", "What you hear with an alert."
+    ).apply { enabledWhen = { chatAlerts.value } }
+    val chatAlertColor = color(
+        "chat.alertColor", Category.CHAT, 0xFFFFAA00.toInt(),
+        "Alert colour", "Colour of the alert text, flash and banner edges (the last one is Rainbow).", highlightPresets
+    ).apply { enabledWhen = { chatAlerts.value } }
+    val chatAlertsTry = action(
+        "chat.alertsTry", Category.CHAT, "Try an alert", "Try",
+        "Shows an example alert with your style, sound and colour."
+    ) { cz.kloron.addons.util.ChatAlerts.show("Your alert looks like this") }
+    val chatAlertsEdit = action(
+        "chat.alertsEdit", Category.CHAT, "Add an alert", "Add",
+        "Opens the chat with /ka alert add started: type the text to look for and optionally \" | \" with the title to show."
+    ) { cz.kloron.addons.util.ChatAlerts.openChat() }
     val chatCompact = toggle(
         "chat.compact", Category.CHAT, false,
         "Compact chat", "When the same message arrives again within a minute, the old line is replaced and a counter is added: \"Your bazaar order was filled (x3)\"."
@@ -429,7 +453,7 @@ object Config {
     ).apply { enabledWhen = { helmetPanel.value }; disabledHint = "Turn on \"Double or Nothing tracker\" first." }
     val helmetDrops = slider(
         "helmet.drops", Category.SLAYERS, 3, 0, 20,
-        "Double or Nothing: items listed", "The items the helmet doubled and deleted for the tracker you picked, with their value, most valuable first: this many per list, the rest in one line. Shown in a second panel (\"Double or Nothing drops\", move it with \"Edit HUD\"), or in the helmet panel with \"Compact\". 0 hides them."
+        "Double or Nothing: items listed", "The items the helmet doubled and deleted for the tracker you picked, with their value, most valuable first: this many per list, the rest in one line. Shown in a second panel (\"Double or Nothing drops\", move it with \"Edit HUD\"), or in the helmet panel with \"Compact\". 0 hides them. In your inventory the helmet panel shows this many rows per list (at least 3) and scrolls through all of them."
     ).apply { enabledWhen = { helmetPanel.value }; disabledHint = "Turn on \"Double or Nothing tracker\" first." }
     val helmetListShow = choice(
         "helmet.listShow", Category.SLAYERS, 0, listOf("Both", "Doubled", "Deleted"),
@@ -521,7 +545,7 @@ object Config {
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val blazeHideFire = choice(
         "slayer.blazeHideFire", Category.SLAYERS, 0, listOf("Off", "During Blaze quests", "Always"),
-        "Hide fire particles", "Flames, smoke and lava particles sent by the server and the thick smoke of blazes are not drawn, and in Blaze quests also the coloured attunement dust (black, yellow, white, cyan). Clears the view in Blaze fights and raises FPS on the Crimson Isle. Torches and other blocks keep their flames."
+        "Hide fire particles", "Flames, smoke, lava and ash particles are not drawn, nor fireballs, and in Blaze quests also the coloured attunement dust and sparkles (black, yellow, white, cyan). Clears the view in Blaze fights and raises FPS on the Crimson Isle. Torches and other blocks keep their flames."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val svenSolver = toggle(
         "slayer.svenSolver", Category.SLAYERS, true,
@@ -575,6 +599,7 @@ object Config {
         group("Vanilla item models", vanillaItemModels, vanillaPaperItems)
         group("Item lock", itemLock, lockMoveInMenus)
         group("Themed menus", themedMenus, themedMenusSource)
+        group("Chat alerts", chatAlerts, chatAlertsEdit, chatAlertStyle, chatAlertSound, chatAlertColor, chatAlertsTry)
         group("HUD panels", null, hudOpacity, hudEdge, hudAlignItems)
         group("Level colours", levelColors, levelColorSet)
         group("Fullbright", fullbright, fullbrightStrength)
@@ -710,6 +735,10 @@ object Config {
             }
             root.getAsJsonArray("lockedItems")?.forEach { lockedItems += it.asString }
             root.getAsJsonArray("lockedSlots")?.forEach { lockedSlots += it.asInt }
+            root.getAsJsonArray("chatAlerts")?.forEach { e ->
+                val o = e.asJsonObject
+                cz.kloron.addons.util.ChatAlerts.rules += cz.kloron.addons.util.ChatAlerts.Rule(o.get("match").asString, o.get("title")?.asString ?: "")
+            }
             listedAs = root.get("listedAs")?.takeIf { it.isJsonPrimitive }?.asString
         } catch (e: Exception) {
             KloronAddons.LOGGER.error("Could not read config, using defaults", e)
@@ -733,6 +762,9 @@ object Config {
             root.add("pageIcons", JsonObject().apply { pageIcons.toSortedMap().forEach { (k, v) -> add(k.toString(), v) } })
             root.add("lockedItems", com.google.gson.JsonArray().apply { lockedItems.sorted().forEach { add(it) } })
             root.add("lockedSlots", com.google.gson.JsonArray().apply { lockedSlots.sorted().forEach { add(it) } })
+            root.add("chatAlerts", com.google.gson.JsonArray().apply {
+                cz.kloron.addons.util.ChatAlerts.rules.forEach { r -> add(JsonObject().apply { addProperty("match", r.match); addProperty("title", r.title) }) }
+            })
             listedAs?.let { root.addProperty("listedAs", it) }
             Files.createDirectories(file.parent)
             val tmp = file.resolveSibling("config.json.tmp")

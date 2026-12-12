@@ -63,6 +63,15 @@ object KloronAddons : ClientModInitializer {
                         .then(ClientCommands.literal("items").executes { pendingOverview = true; 1 })
                         .then(ClientCommands.literal("hud").executes { pendingHud = true; 1 })
                         .then(ClientCommands.literal("helditem").executes { pendingHeld = true; 1 })
+                        .then(ClientCommands.literal("alert")
+                            .then(ClientCommands.literal("add").then(
+                                ClientCommands.argument("text", StringArgumentType.greedyString())
+                                    .executes { cz.kloron.addons.util.ChatAlerts.add(StringArgumentType.getString(it, "text")); 1 }))
+                            .then(ClientCommands.literal("remove").then(
+                                ClientCommands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+                                    .executes { cz.kloron.addons.util.ChatAlerts.remove(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(it, "n")); 1 }))
+                            .then(ClientCommands.literal("list").executes { cz.kloron.addons.util.ChatAlerts.list(); 1 })
+                            .executes { cz.kloron.addons.util.ChatAlerts.list(); 1 })
                         .then(ClientCommands.literal("pb").executes { cz.kloron.addons.slayer.Slayer.printBests(); 1 })
                         .then(ClientCommands.literal("session")
                             .then(ClientCommands.literal("reset").executes { cz.kloron.addons.slayer.Slayer.resetSession(); 1 })
@@ -85,6 +94,7 @@ object KloronAddons : ClientModInitializer {
         }
         Keys.init()
         cz.kloron.addons.slayer.SlayerHud.init()
+        cz.kloron.addons.util.ChatAlerts.init()
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_EXTRACTION.register { ctx ->
             cz.kloron.addons.slayer.SlayerWorld.drawLine(ctx.camera(), ctx.deltaTracker().getGameTimeDeltaPartialTick(false))
         }
@@ -120,6 +130,7 @@ object KloronAddons : ClientModInitializer {
             StorageOverlay.tick(mc)
             Keys.tick(mc)
             cz.kloron.addons.util.ModUsers.tick(mc)
+            cz.kloron.addons.util.ChatAlerts.tick()
             cz.kloron.addons.util.UpdateCheck.tick(mc)
             if (Config.itemOverview.value) SackCache.tick(mc)
             cz.kloron.addons.slayer.Slayer.tick(mc)
@@ -141,6 +152,7 @@ object KloronAddons : ClientModInitializer {
             if (!overlay) {
                 Hypixel.onChat(message.string)
                 Cooldowns.onChat(message.string)
+                cz.kloron.addons.util.ChatAlerts.onChat(message.string)
                 cz.kloron.addons.slayer.Slayer.onChat(message.string)
                 cz.kloron.addons.slayer.DoubleOrNothing.onChat(message)
                 cz.kloron.addons.slayer.SlayerProfit.onChat(message)
