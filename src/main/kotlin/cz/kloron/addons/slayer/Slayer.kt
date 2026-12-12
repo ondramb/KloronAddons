@@ -410,20 +410,30 @@ object Slayer {
             if (Config.panelSession.value) out += Row.Stat("Session", "$sessionKills ${if (sessionKills == 1) "boss" else "bosses"}")
             if (Config.panelPerHour.value) out += Row.Stat("Per hour", "$perHour")
         }
+        if (Config.panelLevel.value) levelLine?.takeIf { it.trimStart().startsWith(t.slayer) }?.let { line ->
+            val m = levelRegex.matchEntire(line)
+            if (m != null) out += Row.Stat("${t.slayer} level", m.groupValues[2] + (m.groupValues[3].takeIf { it.isNotEmpty() }?.let { " - $it XP to next" } ?: " (max)"))
+        }
+        return out
+    }
+
+    /** The slayer profit panel (its own HUD element): the drops, then the overall profit as the very bottom line. */
+    fun profitRows(): List<Row> {
+        val t = type ?: return emptyList()
         val pd = SlayerProfit.shown
-        if (Config.panelProfit.value && pd.started) {
+        if (!Config.panelProfit.value || !pd.started) return emptyList()
+        val now = System.currentTimeMillis()
+        val out = ArrayList<Row>()
+        run {
             val total = pd === SlayerProfit.total
+            out += Row.Title("Slayer profit - " + (if (total) "Total" else "Session"), colorOf(t))
             val profit = SlayerProfit.profit(pd)
             val hours = (if (total) pd.activeMs else sessionElapsed(now)) / 3_600_000.0
             val color = if (profit >= 0) Access.goodColor() else Access.badColor()
             fun signed(v: Double) = (if (v >= 0) "+" else "-") + DoubleOrNothing.coins(kotlin.math.abs(v))
-            out += Row.Stat(if (total) "Total profit" else "Profit", signed(profit), color)
-            if (hours > 0.01) out += Row.Stat("Profit per hour", signed(profit / hours), color)
             for (l in SlayerProfit.breakdown(pd, Config.panelDrops.value)) out += Row.Item(l.count, l.name, l.color, signed(l.value), if (l.value >= 0) Access.goodColor() else Access.badColor())
-        }
-        if (Config.panelLevel.value) levelLine?.takeIf { it.trimStart().startsWith(t.slayer) }?.let { line ->
-            val m = levelRegex.matchEntire(line)
-            if (m != null) out += Row.Stat("${t.slayer} level", m.groupValues[2] + (m.groupValues[3].takeIf { it.isNotEmpty() }?.let { " - $it XP to next" } ?: " (max)"))
+            if (hours > 0.01) out += Row.Stat("Profit per hour", signed(profit / hours), color)
+            out += Row.Stat(if (total) "Total profit" else "Profit", signed(profit), color)
         }
         return out
     }
@@ -437,13 +447,17 @@ object Slayer {
         Row.Stat("Average kill", "23.7s"),
         Row.Stat("Session", "28 bosses"),
         Row.Stat("Per hour", "59"),
-        Row.Stat("Profit", "+18.4M", Access.goodColor()),
-        Row.Stat("Profit per hour", "+41.2M", Access.goodColor()),
+        Row.Stat("Blaze level", "9 (max)"),
+    )
+
+    fun sampleProfit(): List<Row> = listOf(
+        Row.Title("Slayer profit - Session", 0xFFFFAA00.toInt()),
         Row.Item("594x", "Derelict Ashe", 0xFF55FF55.toInt(), "+1.0M", Access.goodColor()),
         Row.Item("64x", "Gabagool Distillate", 0xFF5555FF.toInt(), "+646.4k", Access.goodColor()),
         Row.Item("", "Mob coins", 0xFFFFAA00.toInt(), "+72.0k", Access.goodColor()),
         Row.Item("", "Spawn costs", 0xFFFF5555.toInt(), "-750.0k", Access.badColor()),
-        Row.Stat("Blaze level", "9 (max)"),
+        Row.Stat("Profit per hour", "+41.2M", Access.goodColor()),
+        Row.Stat("Profit", "+18.4M", Access.goodColor()),
     )
 
     private fun fmt(v: Double) = String.format(java.util.Locale.ROOT, "%,d", v.toLong())

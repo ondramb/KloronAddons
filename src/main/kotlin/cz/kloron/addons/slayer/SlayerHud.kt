@@ -50,6 +50,8 @@ object SlayerHud {
                 }
             }
             if (rows.isNotEmpty()) out += panel(rows)
+            val profit = if (sample) Slayer.profitRows().ifEmpty { Slayer.sampleProfit() } else Slayer.profitRows()
+            if (profit.isNotEmpty()) out += panel(profit, HudLayout.slayerProfit)
         }
 
         val alert = Slayer.alert

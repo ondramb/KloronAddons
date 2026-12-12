@@ -1,6 +1,7 @@
 package cz.kloron.addons.slayer
 
 import cz.kloron.addons.config.Config
+import cz.kloron.addons.ui.Colors
 import cz.kloron.addons.ui.Draw
 import cz.kloron.addons.ui.Theme
 import cz.kloron.addons.ui.inRect
@@ -19,6 +20,8 @@ import net.minecraft.sounds.SoundEvents
  */
 object SessionButton {
     private var armedUntil = 0L
+    private const val H = 14
+    private const val GAP = 3
 
     private fun activeFor(s: AbstractContainerScreen<*>) =
         s is InventoryScreen && Config.slayers.value && Config.slayerHud.value && Slayer.active
@@ -26,24 +29,19 @@ object SessionButton {
     private fun pauseLabel() = if (Slayer.manuallyPaused) "Continue" else "Pause"
     private fun resetLabel() = if (System.currentTimeMillis() < armedUntil) "Click again" else "Reset"
 
-    private fun viewLabel() = if (Config.profitView.value == 1) "Profit: Total" else "Profit: Session"
-
-    /** x, y, w, h of the pause, reset and session/total buttons, or null when the panel isn't shown. */
-    private fun boxes(s: AbstractContainerScreen<*>): Triple<IntArray, IntArray, IntArray?>? {
-        val panel = SlayerHud.pieces(sample = false).firstOrNull { it.element === HudLayout.slayerPanel } ?: return null
-        val e = HudLayout.slayerPanel
-        val (ox, oy) = e.origin(panel.w, panel.h, s.width, s.height)
-        val pw = (panel.w * e.scale).toInt()
-        val ph = (panel.h * e.scale).toInt()
-        val h = 14
-        val gap = 3
-        val w = maxOf(pw, Draw.width("Continue") + Draw.width("Click again") + 28 + gap)
-        val w1 = (w - gap) / 2
-        // under the panel, or above it when the panel sits at the bottom of the screen
-        val below = oy + ph + 6 + 2 * h <= s.height
-        val y = if (below) oy + ph + 3 else oy - h - 3
-        val v = if (Config.panelProfit.value) intArrayOf(ox, if (below) y + h + gap else y - h - gap, w, h) else null
-        return Triple(intArrayOf(ox, y, w1, h), intArrayOf(ox + w1 + gap, y, w - w1 - gap, h), v)
+    /**
+     * x, y, w of the space for [rows] buttons right under [element]'s panel (above it when the panel
+     * sits at the bottom of the screen), or null when that panel isn't shown or this isn't your inventory.
+     */
+    private fun under(s: AbstractContainerScreen<*>, element: HudLayout.Element, rows: Int, minW: Int): IntArray? {
+        if (s !is InventoryScreen) return null
+        val panel = SlayerHud.pieces(sample = false).firstOrNull { it.element === element } ?: return null
+        val (ox, oy) = element.origin(panel.w, panel.h, s.width, s.height)
+        val pw = (panel.w * element.scale).toInt()
+        val ph = (panel.h * element.scale).toInt()
+        val need = rows * H + (rows - 1) * GAP
+        val y = if (oy + ph + 3 + need <= s.height) oy + ph + 3 else oy - need - 3
+        return intArrayOf(ox, y, maxOf(pw, minW))
     }
 
     private fun button(g: GuiGraphicsExtractor, b: IntArray, text: String, hover: Boolean, warn: Boolean) {
@@ -52,40 +50,79 @@ object SessionButton {
         Draw.text(g, text, x + (w - Draw.width(text)) / 2, y + 3, if (warn) 0xFFF87171.toInt() else if (hover) Theme.TEXT else Theme.TEXT_DIM)
     }
 
+    // solid, so the scoreboard or chat behind doesn't show through the labels
+    private fun solid() = Colors.withAlpha(Theme.PANEL, 255)
+
+    /** "<  name  >": the half under the mouse lights up (left: previous, right: next). */
+    private fun picker(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, name: String, mx: Int, my: Int) {
+        val hover = inRect(mx, my, x, y, w, H)
+        Draw.roundBordered(g, x, y, w, H, solid(), if (hover) Theme.accent else Theme.SURFACE_BORDER)
+        val left = mx < x + w / 2
+        Draw.text(g, "<", x + 5, y + 3, if (hover && left) Theme.accent else Theme.TEXT_DIM)
+        Draw.text(g, ">", x + w - 5 - Draw.width(">"), y + 3, if (hover && !left) Theme.accent else Theme.TEXT_DIM)
+        Draw.text(g, name, x + (w - Draw.width(name)) / 2, y + 3, Theme.TEXT)
+    }
+
+    /** "Session | Total": two halves, the shown one filled with the accent colour. */
+    private fun sessionTotal(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, value: Int, mx: Int, my: Int) {
+        val half = w / 2
+        for ((i, label) in listOf("Session", "Total").withIndex()) {
+            val hx = x + i * half
+            val hw = if (i == 0) half - 1 else w - half - 1
+            val on = value == i
+            Draw.roundBordered(g, hx, y, hw, H, solid(), if (on || inRect(mx, my, hx, y, hw, H)) Theme.accent else Theme.SURFACE_BORDER)
+            if (on) g.fill(hx + 1, y + 1, hx + hw - 1, y + H - 1, Colors.withAlpha(Theme.accent, 90))
+            Draw.text(g, label, hx + (hw - Draw.width(label)) / 2, y + 3, if (on) Theme.TEXT else Theme.TEXT_DIM)
+        }
+    }
+
+    private fun helmetArea(s: AbstractContainerScreen<*>) = under(s, HudLayout.helmet, 2, Draw.width("<  Frozen corpses  >") + 16)
+    private fun profitArea(s: AbstractContainerScreen<*>) = under(s, HudLayout.slayerProfit, 1, Draw.width("Session") * 2 + 24)
+    private fun slayerArea(s: AbstractContainerScreen<*>) =
+        if (activeFor(s)) under(s, HudLayout.slayerPanel, 1, Draw.width("Continue") + Draw.width("Click again") + 28 + GAP) else null
+
     @JvmStatic
     fun draw(g: GuiGraphicsExtractor, s: AbstractContainerScreen<*>, mouseX: Int, mouseY: Int) {
-        if (!activeFor(s)) return
-        val (p, r, v) = boxes(s) ?: return
         Theme.useMenu()
-        v?.let { button(g, it, viewLabel(), inRect(mouseX, mouseY, it[0], it[1], it[2], it[3]), false) }
-        button(g, p, pauseLabel(), inRect(mouseX, mouseY, p[0], p[1], p[2], p[3]), false)
-        button(g, r, resetLabel(), inRect(mouseX, mouseY, r[0], r[1], r[2], r[3]), System.currentTimeMillis() < armedUntil)
+        helmetArea(s)?.let { (x, y, w) ->
+            picker(g, x, y, w, DoubleOrNothing.views[Config.helmetSource.value], mouseX, mouseY)
+            sessionTotal(g, x, y + H + GAP, w, Config.helmetView.value, mouseX, mouseY)
+        }
+        profitArea(s)?.let { (x, y, w) -> sessionTotal(g, x, y, w, Config.profitView.value, mouseX, mouseY) }
+        slayerArea(s)?.let { (x, y, w) ->
+            val w1 = (w - GAP) / 2
+            button(g, intArrayOf(x, y, w1, H), pauseLabel(), inRect(mouseX, mouseY, x, y, w1, H), false)
+            val rx = x + w1 + GAP
+            button(g, intArrayOf(rx, y, w - w1 - GAP, H), resetLabel(), inRect(mouseX, mouseY, rx, y, w - w1 - GAP, H), System.currentTimeMillis() < armedUntil)
+        }
     }
 
     @JvmStatic
     fun mouseClicked(s: AbstractContainerScreen<*>, mx: Double, my: Double): Boolean {
-        if (!activeFor(s)) return false
-        val (p, r, v) = boxes(s) ?: return false
         // where the buttons lie over the inventory (small windows), clicks stay with the inventory
         if (inRect(mx, my, s.leftPos, s.topPos, s.imageWidth, s.imageHeight)) return false
         val now = System.currentTimeMillis()
-        when {
-            inRect(mx, my, p[0], p[1], p[2], p[3]) -> {
-                armedUntil = 0L
-                Slayer.togglePause()
+        fun click(): Boolean {
+            helmetArea(s)?.let { (x, y, w) ->
+                if (inRect(mx, my, x, y, w, H)) { Config.helmetSource.set(Config.helmetSource.value + if (mx < x + w / 2) -1 else 1); Config.save(); return true }
+                if (inRect(mx, my, x, y + H + GAP, w, H)) { Config.helmetView.set(if (mx < x + w / 2) 0 else 1); Config.save(); return true }
             }
-            v != null && inRect(mx, my, v[0], v[1], v[2], v[3]) -> {
-                armedUntil = 0L
-                Config.profitView.set(1 - Config.profitView.value)
-                Config.save()
+            profitArea(s)?.let { (x, y, w) ->
+                if (inRect(mx, my, x, y, w, H)) { Config.profitView.set(if (mx < x + w / 2) 0 else 1); Config.save(); return true }
             }
-            inRect(mx, my, r[0], r[1], r[2], r[3]) -> {
-                if (now < armedUntil) { armedUntil = 0L; Slayer.resetSession() } else armedUntil = now + 3000L
+            slayerArea(s)?.let { (x, y, w) ->
+                val w1 = (w - GAP) / 2
+                if (inRect(mx, my, x, y, w1, H)) { armedUntil = 0L; Slayer.togglePause(); return true }
+                if (inRect(mx, my, x + w1 + GAP, y, w - w1 - GAP, H)) {
+                    if (now < armedUntil) { armedUntil = 0L; Slayer.resetSession() } else armedUntil = now + 3000L
+                    return true
+                }
             }
-            else -> { armedUntil = 0L; return false }
+            armedUntil = 0L
+            return false
         }
+        if (!click()) return false
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f))
         return true
     }
-
 }

@@ -387,8 +387,16 @@ object Config {
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val helmetPanel = toggle(
         "helmet.panel", Category.SLAYERS, true,
-        "Double or Nothing tracker", "A panel like the slayer one while you wear the Double or Nothing helmet: drops doubled and deleted this session with their value, your profit or loss, the most valuable drop doubled and deleted, and all-time totals. Values use public prices (bazaar instant sell, else lowest BIN), downloaded only while you use the helmet. Move it with \"Edit HUD\"."
+        "Double or Nothing tracker", "A panel like the slayer one while you wear the Double or Nothing helmet: drops doubled and deleted with their value, your profit or loss and the most valuable drop doubled and deleted, by source, for this session or in total. Hidden while you wear another helmet. Values use public prices (bazaar, else lowest BIN), downloaded only while you use the helmet. Move it with \"Edit HUD\"."
     )
+    val helmetSource = choice(
+        "helmet.source", Category.SLAYERS, 0, cz.kloron.addons.slayer.DoubleOrNothing.views,
+        "Double or Nothing tracker shows", "Which drops the helmet panel counts: all, slayer drops, all mob drops, dungeon or Kuudra chests, experiments, frozen corpses or dyes. The source is told from where you are (the area, the menu you have open) and the item. Also switchable with the button under the panel in your inventory."
+    ).apply { enabledWhen = { helmetPanel.value }; disabledHint = "Turn on \"Double or Nothing tracker\" first." }
+    val helmetView = choice(
+        "helmet.view", Category.SLAYERS, 0, listOf("Session", "Total"),
+        "Double or Nothing: session or total", "Session: since you started the game or your last reset. Total: everything since you have used the tracker, saved between games."
+    ).apply { enabledWhen = { helmetPanel.value }; disabledHint = "Turn on \"Double or Nothing tracker\" first." }
     val helmetReset = action(
         "helmet.reset", Category.SLAYERS, "Double or Nothing session", "Reset",
         "Starts a new helmet session (all-time totals stay). Command: /ka helmet reset."
@@ -593,7 +601,11 @@ object Config {
 
     // ---- persistence -----------------------------------------------------------------------
     fun load() {
-        if (!Files.exists(file)) return save()
+        if (!Files.exists(file)) {
+            // a new player starts with every feature off and turns on what they want
+            options.filterIsInstance<Toggle>().forEach { it.set(false) }
+            return save()
+        }
         try {
             val root = JsonParser.parseString(Files.readString(file)).asJsonObject
             for (option in options) {

@@ -98,6 +98,7 @@ object KloronAddons : ClientModInitializer {
         }
 
         ClientTickEvents.END_CLIENT_TICK.register { mc ->
+            cz.kloron.addons.slayer.DoubleOrNothing.tick(mc)
             if (pendingConfig) {
                 pendingConfig = false
                 mc.gui.setScreen(ConfigScreen(null))
