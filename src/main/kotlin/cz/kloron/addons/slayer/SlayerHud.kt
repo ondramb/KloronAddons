@@ -43,7 +43,7 @@ object SlayerHud {
     }
 
     private fun drawPieces(g: GuiGraphicsExtractor) {
-        for (p in pieces(sample = false)) if (Slayer.active || p.element === HudLayout.helmet) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
+        for (p in pieces(sample = false)) if (Slayer.active || p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
     }
 
     private var cached: List<Piece> = emptyList()
@@ -90,8 +90,10 @@ object SlayerHud {
         val pillar = if (sample) 4 else SlayerWorld.pillarSeconds
         if (pillar != null) out += big(HudLayout.pillar, "PILLAR ${pillar}s", if (pillar <= 2) 0xFFFF5555.toInt() else 0xFFFFAA00.toInt(), 2.5f)
 
-        val helmet = if (sample) DoubleOrNothing.panelRows().ifEmpty { DoubleOrNothing.samplePanel() } else DoubleOrNothing.panelRows()
+        val helmet = if (sample) DoubleOrNothing.panelRows().ifEmpty { DoubleOrNothing.samplePanel() + if (Config.helmetCompact.value) DoubleOrNothing.sampleDrops().drop(1) else emptyList() } else DoubleOrNothing.panelRows()
         if (helmet.isNotEmpty()) out += panel(helmet, HudLayout.helmet)
+        val drops = if (sample) DoubleOrNothing.dropRows().ifEmpty { if (Config.helmetCompact.value) emptyList() else DoubleOrNothing.sampleDrops() } else DoubleOrNothing.dropRows()
+        if (drops.isNotEmpty()) out += panel(drops, HudLayout.helmetDrops)
 
         if (sample) out += attunement("ASHEN", SlayerWorld.Attunement.ASHEN.color, "Firedust Dagger - ready")
         else SlayerWorld.attunement?.let { out += attunement(it.name, it.color, SlayerWorld.daggerHint()) }

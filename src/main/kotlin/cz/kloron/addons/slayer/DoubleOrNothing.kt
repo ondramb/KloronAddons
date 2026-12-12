@@ -84,9 +84,10 @@ object DoubleOrNothing {
             return on
         }
 
-    fun onChat(text: String) {
+    fun onChat(message: net.minecraft.network.chat.Component) {
         if (!Config.helmetPanel.value) return
-        val (doubled, name, n) = parse(text.stripFormatting().trim()) ?: return
+        val (doubled, name, n) = parse(message.string.stripFormatting().trim()) ?: return
+        SlayerProfit.learnColor(message, name)
         val area = Slayer.sidebarLines().firstOrNull { it.trimStart().startsWith("⏣") || it.trimStart().startsWith("ф") } ?: ""
         val screen = if (screenClosed == 0L || System.currentTimeMillis() - screenClosed < 3000L) lastScreen else ""
         val src = sourceOf(name, area, screen, Slayer.type != null)
@@ -147,8 +148,53 @@ object DoubleOrNothing {
         out += Slayer.Row.Stat("Profit", if (Prices.loaded) signed(s.profit) else "loading prices...", if (s.profit >= 0) good else bad)
         out += Slayer.Row.Stat("Best doubled", s.best?.let { "${it.first} ${coins(it.second)}" } ?: "-", good)
         out += Slayer.Row.Stat("Worst deleted", s.worst?.let { "${it.first} ${coins(it.second)}" } ?: "-", bad)
+        if (Config.helmetCompact.value) {
+            val start = out.size
+            lists(out)
+            // in your inventory the list keeps its full height, so the buttons under the panel never move
+            if (Minecraft.getInstance().gui.screen() is net.minecraft.client.gui.screens.inventory.InventoryScreen)
+                repeat(2 * (Config.helmetDrops.value + 2) - (out.size - start)) { out += Slayer.Row.Note("", 0) }
+        }
         return out
     }
+
+    private fun lists(out: MutableList<Slayer.Row>) {
+        val max = Config.helmetDrops.value
+        if (max == 0) return
+        val tally = shown()
+        section(out, "Doubled", tally.mapNotNull { (name, t) -> if (t.doubled > 0) Triple(name, t.doubled, (Prices.of(name) ?: 0.0) * t.doubled) else null }, max, Access.goodColor(), "+")
+        section(out, "Deleted", tally.mapNotNull { (name, t) -> if (t.deleted > 0) Triple(name, t.deleted, (Prices.of(name) ?: 0.0) * t.deleted) else null }, max, Access.badColor(), "-")
+    }
+
+    /**
+     * The "Double or Nothing drops" panel: what the chosen tracker doubled and deleted, item by item
+     * (most valuable first, the rest in one line), only while you wear the helmet and it has drops.
+     */
+    fun dropRows(): List<Slayer.Row> {
+        if (!Config.helmetPanel.value || Config.helmetCompact.value || !worn) return emptyList()
+        val out = ArrayList<Slayer.Row>()
+        out += Slayer.Row.Title("${views[Config.helmetSource.value]} drops - ${Config.helmetView.label}", 0xFFFFAA00.toInt())
+        lists(out)
+        return if (out.size > 1) out else emptyList()
+    }
+
+    private fun section(out: MutableList<Slayer.Row>, label: String, items: List<Triple<String, Int, Double>>, max: Int, color: Int, sign: String) {
+        if (items.isEmpty()) return
+        val sorted = items.sortedByDescending { it.third }
+        out += Slayer.Row.Note(label, color)
+        for ((name, n, value) in sorted.take(max))
+            out += Slayer.Row.Item("${String.format(java.util.Locale.ROOT, "%,d", n)}x", name, SlayerProfit.colorOf(name), sign + coins(value), color)
+        if (sorted.size > max) out += Slayer.Row.Item("", "${sorted.size - max} more", 0xFF9CA3AF.toInt(), sign + coins(sorted.drop(max).sumOf { it.third }), color)
+    }
+
+    fun sampleDrops(): List<Slayer.Row> = listOf(
+        Slayer.Row.Title("Slayer drops - Session", 0xFFFFAA00.toInt()),
+        Slayer.Row.Note("Doubled", Access.goodColor()),
+        Slayer.Row.Item("1x", "Duplex I", 0xFFFF55FF.toInt(), "+310.8k", Access.goodColor()),
+        Slayer.Row.Item("128x", "Derelict Ashe", 0xFF55FF55.toInt(), "+236.8k", Access.goodColor()),
+        Slayer.Row.Note("Deleted", Access.badColor()),
+        Slayer.Row.Item("64x", "Gabagool Distillate", 0xFF5555FF.toInt(), "-646.4k", Access.badColor()),
+    )
 
     fun samplePanel(): List<Slayer.Row> = listOf(
         Slayer.Row.Title("High Class Archfiend Helmet", 0xFFFFAA00.toInt(), helmet ?: net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_HELMET)),

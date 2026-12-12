@@ -46,7 +46,7 @@ object SlayerProfit {
     private val colors = HashMap<String, Int>()
 
     /** The colour of [name] inside [c]: a styled part holding it, or a "§x" code right before it. */
-    private fun learnColor(c: Component, name: String) {
+    fun learnColor(c: Component, name: String) {
         if (name in colors) return
         for (part in c.toFlatList()) {
             val t = part.string
@@ -65,6 +65,9 @@ object SlayerProfit {
     /** Coins mobs dropped while on a quest (your purse going up a little while no menu is open). */
     private var lastPurse = -1L
     private val purseRegex = Regex("^(?:Purse|Piggy): ([\\d,]+)")
+
+    /** The rarity colour chat showed [name] in (0 when not seen yet); the saved ones load with the total. */
+    fun colorOf(name: String): Int { total; return colors[name] ?: 0 }
 
     /** Every sidebar read: coins from kills, but not sales or trades (those happen in a menu, or are big). */
     fun onSidebar(lines: List<String>) {

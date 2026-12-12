@@ -31,6 +31,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
         const val CONFIRM_MS = 3000L
         const val MAX_DESC_LINES = 5
         var lastCategory = Config.Category.GENERAL
+        val openGroups = HashSet<String>()
     }
 
     private var category = lastCategory
@@ -49,8 +50,10 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
     private val listY get() = py + HEADER_H + 1
     private val listW get() = pw - SIDEBAR_W - 2
     private val listH get() = ph - HEADER_H - 2
-    private val cardX get() = listX + 8
-    private val cardW get() = listW - 16 - 6
+    // settings inside an unfolded feature are indented under it
+    private var indent = 0
+    private val cardX get() = listX + 8 + indent
+    private val cardW get() = listW - 16 - 6 - indent
     private val textW get() = cardW - CONTROL_W - 24
 
     /** Width for an option's name and description: toggles are narrow, so their text may use more room. */
@@ -106,6 +109,36 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
         return if (q.isEmpty()) Config.options.filter { it.category == category }
         else Config.options.filter { q in it.name.lowercase() || q in it.description.lowercase() || q in it.category.title.lowercase() }
     }
+
+    /** A row of the list: a setting, or a feature's header ([group] set; [option] is then its master switch, if any). */
+    private class Entry(val option: Config.Option<*>?, val group: Config.Group?, val member: Boolean)
+
+    private fun isOpen(g: Config.Group) = g.title in openGroups
+
+    /** The list as shown: while searching every match on its own, otherwise features folded into one row. */
+    private fun entries(): List<Entry> {
+        val opts = visibleOptions()
+        if (searching) return opts.map { Entry(it, null, false) }
+        val out = ArrayList<Entry>()
+        for (o in opts) {
+            val g = o.group
+            if (g == null) { out += Entry(o, null, false); continue }
+            if (o !== g.members.first()) continue
+            out += Entry(g.master, g, false)
+            if (isOpen(g)) g.members.forEach { if (it !== g.master) out += Entry(it, null, true) }
+        }
+        return out
+    }
+
+    /** Folded headers are one line; an unfolded master switch is a full card with its description. */
+    private fun headerOnly(e: Entry) = e.group != null && (e.option == null || !isOpen(e.group))
+
+    private fun entryHeight(e: Entry): Int {
+        indent = if (e.member) 10 else 0
+        return if (headerOnly(e)) 24 else rowHeight(e.option!!)
+    }
+
+    private fun nameX(arrow: Boolean) = cardX + 10 + if (arrow) 12 else 0
 
     /** Option name, shortened so it never runs into the control on the right. */
     private fun displayName(option: Config.Option<*>) = Draw.ellipsize(option.name, textWidth(option) - 14)
@@ -187,9 +220,10 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
     }
 
     private fun drawOptions(g: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
-        val options = visibleOptions()
+        val entries = entries()
         val previewSpace = if (showPreview) PREVIEW_H + 6 else 0
-        contentHeight = previewSpace + options.sumOf { rowHeight(it) + 6 } + 8
+        contentHeight = previewSpace + entries.sumOf { entryHeight(it) + 6 } + 8
+        indent = 0
         val maxScroll = (contentHeight - listH).coerceAtLeast(0).toFloat()
         scroll.target = scroll.target.coerceIn(0f, maxScroll)
         val off = scroll.update().coerceIn(0f, maxScroll).toInt()
@@ -202,62 +236,23 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
         }
         var y = firstRowY - off
 
-        if (options.isEmpty()) {
+        if (entries.isEmpty()) {
             Draw.centered(g, "Nothing found", listX + listW / 2, listY + 30, Theme.TEXT_MUTED)
         }
 
         var tooltip: String? = null
-        for (option in options) {
-            val rh = rowHeight(option)
+        for (e in entries) {
+            val rh = entryHeight(e)
             if (y + rh >= listY && y <= listY + listH) {
-                val enabled = option.enabled
                 val hovered = mouseInList && inRect(mouseX, mouseY, cardX, y, cardW, rh)
-                val h = hover(option, hovered && enabled)
-                Draw.roundBordered(g, cardX, y, cardW, rh, Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, h * 0.6f), Theme.SURFACE_BORDER)
-
-                var ty = y + ROW_PAD
-                if (searching) {
-                    Draw.text(g, option.category.title.uppercase(), cardX + 10, ty, Colors.alpha(Theme.accent, 0.9f))
-                    ty += 10
-                }
-                val name = displayName(option)
-                Draw.text(g, name, cardX + 10, ty, if (enabled) Theme.TEXT else Theme.TEXT_MUTED)
-                if (!option.isDefault) {
-                    val rx = cardX + 14 + Draw.width(name)
-                    val rHover = hovered && inRect(mouseX, mouseY, rx - 2, ty - 2, 12, 12)
-                    Draw.text(g, "↺", rx, ty, if (rHover) Theme.TEXT else Theme.TEXT_MUTED)
-                    if (rHover) tooltip = "Reset to default"
-                }
-                ty += 12
-                for (line in descLines(option).take(MAX_DESC_LINES)) {
-                    g.text(font, line, cardX + 10, ty, if (enabled) Theme.TEXT_DIM else Theme.TEXT_MUTED, false)
-                    ty += 10
-                }
-
-                val ctrlX = cardX + cardW - CONTROL_W - 10
-                val ctrlCy = y + rh / 2
-                when (option) {
-                    is Config.Toggle -> drawToggle(g, option, cardX + cardW - 36, ctrlCy - 6, hovered)
-                    is Config.Slider -> drawSlider(g, option, ctrlX, ctrlCy, mouseX, mouseY)
-                    is Config.ColorOption -> drawSwatches(g, option, ctrlX, ctrlCy, mouseX, mouseY)
-                    is Config.Choice -> drawChoice(g, option, ctrlCy, mouseX, mouseY)
-                    is Config.Info -> g.fill(cardX + 2, y + 4, cardX + 4, y + rh - 4, Theme.accent)
-                    is Config.Action -> {
-                        val (bx, by, bw) = choiceRect(ctrlCy)
-                        val bh = inRect(mouseX, mouseY, bx, by, bw, 16)
-                        Draw.roundBordered(g, bx, by, bw, 16, if (bh) Theme.accent else Theme.FIELD, if (bh) Theme.accent else Theme.SURFACE_BORDER)
-                        Draw.centered(g, option.button, bx + bw / 2, by + 4, if (bh) 0xFF000000.toInt() else Theme.TEXT)
-                    }
-                }
-                if (!enabled) {
-                    // grey the control out and explain why on hover (toggles are narrow, so only cover the switch)
-                    val gx = if (option is Config.Toggle) cardX + cardW - 40 else ctrlX - 2
-                    g.fill(gx, y + 2, cardX + cardW - 2, y + rh - 2, Colors.withAlpha(Theme.SURFACE, 0xB4))
-                    if (hovered && mouseX >= gx) tooltip = option.disabledHint
-                }
+                if (e.member) g.fill(cardX - 6, y - 6, cardX - 5, y + rh, Theme.SURFACE_BORDER)
+                val t = if (headerOnly(e)) drawHeader(g, e.group!!, y, rh, hovered)
+                else drawCard(g, e.option!!, y, rh, hovered, mouseX, mouseY, arrow = e.group != null)
+                if (t != null) tooltip = t
             }
             y += rh + 6
         }
+        indent = 0
         g.disableScissor()
         tooltip?.let { g.setTooltipForNextFrame(font, Component.literal(it), mouseX, mouseY) }
 
@@ -269,6 +264,78 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
             g.fill(trackX, listY + 2, trackX + 3, listY + listH - 2, Theme.SURFACE)
             Draw.round(g, trackX, thumbY, 3, thumbH, if (draggingScrollbar) Theme.accent else Theme.TEXT_MUTED)
         }
+    }
+
+    /** One setting's card; [arrow] marks an unfolded feature's master switch (click its name to fold it). Returns a tooltip. */
+    private fun drawCard(g: GuiGraphicsExtractor, option: Config.Option<*>, y: Int, rh: Int, hovered: Boolean, mouseX: Int, mouseY: Int, arrow: Boolean): String? {
+        var tooltip: String? = null
+        val enabled = option.enabled
+        val h = hover(option, hovered && enabled)
+        Draw.roundBordered(g, cardX, y, cardW, rh, Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, h * 0.6f), Theme.SURFACE_BORDER)
+
+        var ty = y + ROW_PAD
+        if (searching) {
+            Draw.text(g, option.category.title.uppercase(), cardX + 10, ty, Colors.alpha(Theme.accent, 0.9f))
+            ty += 10
+        }
+        val name = displayName(option)
+        if (arrow) Draw.text(g, "▼", cardX + 10, ty, Theme.accent)
+        Draw.text(g, name, nameX(arrow), ty, if (enabled) Theme.TEXT else Theme.TEXT_MUTED)
+        if (!option.isDefault) {
+            val rx = nameX(arrow) + 4 + Draw.width(name)
+            val rHover = hovered && inRect(mouseX, mouseY, rx - 2, ty - 2, 12, 12)
+            Draw.text(g, "↺", rx, ty, if (rHover) Theme.TEXT else Theme.TEXT_MUTED)
+            if (rHover) tooltip = "Reset to default"
+        }
+        ty += 12
+        for (line in descLines(option).take(MAX_DESC_LINES)) {
+            g.text(font, line, cardX + 10, ty, if (enabled) Theme.TEXT_DIM else Theme.TEXT_MUTED, false)
+            ty += 10
+        }
+
+        val ctrlX = cardX + cardW - CONTROL_W - 10
+        val ctrlCy = y + rh / 2
+        when (option) {
+            is Config.Toggle -> drawToggle(g, option, cardX + cardW - 36, ctrlCy - 6, hovered)
+            is Config.Slider -> drawSlider(g, option, ctrlX, ctrlCy, mouseX, mouseY)
+            is Config.ColorOption -> drawSwatches(g, option, ctrlX, ctrlCy, mouseX, mouseY)
+            is Config.Choice -> drawChoice(g, option, ctrlCy, mouseX, mouseY)
+            is Config.Info -> g.fill(cardX + 2, y + 4, cardX + 4, y + rh - 4, Theme.accent)
+            is Config.Action -> {
+                val (bx, by, bw) = choiceRect(ctrlCy)
+                val bh = inRect(mouseX, mouseY, bx, by, bw, 16)
+                Draw.roundBordered(g, bx, by, bw, 16, if (bh) Theme.accent else Theme.FIELD, if (bh) Theme.accent else Theme.SURFACE_BORDER)
+                Draw.centered(g, option.button, bx + bw / 2, by + 4, if (bh) 0xFF000000.toInt() else Theme.TEXT)
+            }
+        }
+        if (!enabled) {
+            // grey the control out and explain why on hover (toggles are narrow, so only cover the switch)
+            val gx = if (option is Config.Toggle) cardX + cardW - 40 else ctrlX - 2
+            g.fill(gx, y + 2, cardX + cardW - 2, y + rh - 2, Colors.withAlpha(Theme.SURFACE, 0xB4))
+            if (hovered && mouseX >= gx) tooltip = option.disabledHint
+        }
+        return tooltip
+    }
+
+    /** A folded feature (or one without a master switch): arrow, name, and its on/off switch if it has one. */
+    private fun drawHeader(g: GuiGraphicsExtractor, group: Config.Group, y: Int, rh: Int, hovered: Boolean): String? {
+        val m = group.master
+        val h = hover(group, hovered)
+        Draw.roundBordered(g, cardX, y, cardW, rh, Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, 0.35f + h * 0.4f), Theme.SURFACE_BORDER)
+        val open = isOpen(group)
+        Draw.text(g, if (open) "▼" else "▶", cardX + 10, y + 8, if (open || h > 0.5f) Theme.accent else Theme.TEXT_DIM)
+        Draw.text(g, Draw.ellipsize(group.title, cardW - 80), cardX + 22, y + 8, if (m == null || m.enabled) Theme.TEXT else Theme.TEXT_MUTED)
+        if (m == null) {
+            val n = "${group.members.size} settings"
+            Draw.text(g, n, cardX + cardW - 10 - Draw.width(n), y + 8, Theme.TEXT_MUTED)
+            return null
+        }
+        drawToggle(g, m, cardX + cardW - 36, y + rh / 2 - 6, hovered)
+        if (!m.enabled) {
+            g.fill(cardX + cardW - 40, y + 2, cardX + cardW - 2, y + rh - 2, Colors.withAlpha(Theme.SURFACE, 0xB4))
+            return if (hovered) m.disabledHint else null
+        }
+        return null
     }
 
     // ------------------------------------------------------------------------------- controls
@@ -527,9 +594,22 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
     private fun clickOption(mx: Double, my: Double, forward: Boolean): Boolean {
         if (!inRect(mx, my, listX, listY, listW, listH)) return false
         var oy = firstRowY - scroll.value.toInt()
-        for (option in visibleOptions()) {
-            val rh = rowHeight(option)
-            if (inRect(mx, my, cardX, oy, cardW, rh)) {
+        for (e in entries()) {
+            val rh = entryHeight(e)
+            if (inRect(mx, my, cardX, oy, cardW, rh)) try {
+                if (e.group != null) {
+                    val m = e.group.master
+                    val nameY = oy + ROW_PAD
+                    if (forward && m != null && !headerOnly(e) && !m.isDefault &&
+                        inRect(mx, my, nameX(true) + 2 + Draw.width(displayName(m)), nameY - 2, 12, 12)) { m.reset(); Config.save(); return true }
+                    if (m != null && mx >= cardX + cardW - 44) {
+                        if (forward && m.enabled) { m.set(!m.value); Config.save() }
+                    } else if (forward) {
+                        if (!openGroups.remove(e.group.title)) openGroups += e.group.title
+                    }
+                    return true
+                }
+                val option = e.option!!
                 if (!option.enabled) return true
                 val cy = oy + rh / 2
                 val nameY = oy + ROW_PAD + if (searching) 10 else 0
@@ -565,9 +645,10 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
                     is Config.Action -> option.run()
                 }
                 return true
-            }
+            } finally { indent = 0 }
             oy += rh + 6
         }
+        indent = 0
         return false
     }
 

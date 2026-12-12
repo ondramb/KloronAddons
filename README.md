@@ -38,6 +38,8 @@ settings: `/ka` (or `/kloronaddons`).
 - The settings menu and the storage window can use different themes.
 - **Accent effect**: Static, Pulse (fades between two colours) or Rainbow.
 - Slot styles (Classic, Tiles, Outline), window opacity, corner style, animations.
+- In the settings menu a feature with several settings is one row: click it to unfold its
+  settings, its on/off switch sits on that row. Search shows every matching setting.
 
 ![Settings menu](docs/images/settings.jpg)
 
@@ -100,8 +102,12 @@ stays loaded and nothing is sent to the server.
 - **Infinite chat** (Chat): keeps the whole chat of this game (up to 50,000 messages) instead of
   the last 100, so you can scroll back to the start.
 - **Hide fire on screen**: the flames over your view while you burn are not drawn.
-- **Held item size** (10-200%) and position (towards the middle, up or down), and **your size** in
-  third person (25-300%): looks only, your hitbox, reach and camera stay the same. Others don't see it.
+- **Held item size** (10-200%) and position (towards the middle, up or down): set it in the
+  **held item editor** (`/ka helditem`, World or the HUD editor's "Held item..." button) by dragging
+  the item with the mouse and scrolling for its size, with the game visible.
+- **Hit animation length** (100-400%): your arm swing when you hit or use an item takes longer.
+- **Your size** in third person (25-300%).
+- These change only how it looks to you: your hitbox, reach, camera and attack speed stay the same.
 
 ### Slayers
 Off by default; turn on "Slayer helper" in the Slayers category. It reads your quest from the
@@ -136,8 +142,8 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   panel hides until you slay again. It also hides after you switch islands.
 - **Highlight your boss and minibosses** with an outline, a thick box with a see-through fill,
   or both (box width and fill adjustable). Never through walls: the outline shows only while you
-  can see the mob and walls hide the box. **Hide other players' bosses** and their name tags
-  (optional).
+  can see the mob and walls hide the box. **Rainbow boss**: your boss's outline, box and line
+  cycle through all colours. **Hide other players' bosses** and their name tags (optional).
 - **Line to your boss**: a line from your crosshair to your boss (or to the Sven T5 chief to
   hit), so you see at once where it went when it teleports behind you. Only while nothing blocks
   your view to it; width adjustable.
@@ -152,18 +158,21 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   value, your profit or loss and the most valuable drop doubled and deleted. Pick the tracker
   under the panel in your inventory: all drops, slayer, mob drops, dungeon chests, Kuudra chests,
   experiments, frozen corpses or dyes (told from the area you are in, the menu you have open and
-  the item), each for this session or in total. `/ka helmet reset` starts a new session.
+  the item), each for this session or in total. A second panel lists the items doubled and
+  deleted for that tracker with their value, most valuable first (3 per list by default, the rest
+  in one line); with **Compact** the list sits at the bottom of the helmet panel instead.
+  `/ka helmet reset` starts a new session.
 - **Sven Packmaster T5**: while the boss is visible it is marked as usual; when it turns
-  invisible and hides its soul in a chief wolf, that chief gets the box, outline and an arrow
-  above it, and the panel says which one to hit. The chief is found from where the invisible boss
+  invisible and hides its soul in a chief wolf, that chief gets the box and outline and the
+  line leads to it, and the panel says which one to hit. The chief is found from where the invisible boss
   is and from its soul particles; stunned chiefs are skipped. Every wolf is matched to its own
   name tag, so minibosses (Follower Soul, Primal Soul, ...) and other mobs crowding the fight
   don't throw it off.
 
 ![Slayer panel](docs/images/slayer-panel.png)
 
-**HUD editor** (`/ka hud` or "Edit HUD" in Slayers): drag the slayer panel, the attunement and
-dagger helper, the pillar timer and the alerts wherever you want them, scroll over one to make
+**HUD editor** (`/ka hud` or "Edit HUD" in Slayers): drag the slayer and profit panels, the
+Double or Nothing panels, the attunement and dagger helper, the pillar timer and the alerts wherever you want them, scroll over one to make
 it bigger or smaller, right-click to put it back. Positions are saved.
 
 You still do all the fighting: nothing is switched, aimed or clicked for you.
@@ -252,6 +261,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.8.0**: Double or Nothing: a panel listing the items doubled and deleted (per tracker, session or total, in their rarity colours, 3 per list by default), or with "Compact" one panel with the list at the bottom. Held item editor: drag the item in your hand and scroll for its size, with the game visible (`/ka helditem`, also from the HUD editor). Hit animation length: a slower arm swing (looks only). Rainbow boss highlight. The arrow above the Sven chief is gone (the line still leads to it). Settings menu: features with several settings fold into one row you click to unfold.
 - **1.7.3**: With REI installed, its item list and tooltips keep off the slayer, profit and Double or Nothing panels and their buttons in your inventory (they used to sit over the buttons).
 - **1.7.2**: The buttons under the panels work with REI and other overlays (their clicks were caught before reaching the inventory) and stay in place when you switch: the panels keep their size, and the buttons stick to the panel's side. The panels are drawn above the potion effect list in your inventory. The profit panel and its Session | Total switch show also before you have any profit. Panels are built once per frame (faster with long lists).
 - **1.7.1**: The slayer profit is a panel of its own (move it in the HUD editor), with a "Session | Total" switch under it in your inventory and the overall profit as its last line. Double or Nothing: the panel hides while you wear another helmet; trackers for all drops, slayer, mob drops, dungeon chests, Kuudra chests, experiments, frozen corpses and dyes, each for this session or in total (older totals stay under "All"). New installs start with every feature off.

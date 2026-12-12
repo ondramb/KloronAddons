@@ -323,6 +323,10 @@ object Config {
         "Hide fire on screen", "Does not draw the flames over your view while you are burning (lava, fire, Blaze slayer). You still burn and take damage as normal."
     )
 
+    val heldItemEdit = action(
+        "world.heldItemEdit", Category.WORLD, "Held item editor", "Edit",
+        "Move and resize the item in your hand by dragging it with the mouse (scroll for the size), with the game visible. Command: /ka helditem."
+    ) { cz.kloron.addons.ui.HeldItemScreen.open() }
     val heldItemSize = slider(
         "world.heldItemSize", Category.WORLD, 100, 10, 200,
         "Held item size", "How big the item in your hand looks in first person. 100% = normal. Looks only: reach and hits stay the same.", "%"
@@ -334,6 +338,10 @@ object Config {
     val heldItemY = slider(
         "world.heldItemY", Category.WORLD, 0, -100, 100,
         "Held item: up or down", "Moves the item in your hand up (above 0) or down (below 0) in first person."
+    )
+    val swingLength = slider(
+        "world.swingLength", Category.WORLD, 100, 100, 400,
+        "Hit animation length", "How long your arm swing takes when you hit or use an item, 100% = normal, 200% = twice as slow. Only you see it, and only the look changes: attacks and their speed stay the same.", "%"
     )
     val playerSize = slider(
         "world.playerSize", Category.WORLD, 100, 25, 300,
@@ -397,6 +405,14 @@ object Config {
         "helmet.view", Category.SLAYERS, 0, listOf("Session", "Total"),
         "Double or Nothing: session or total", "Session: since you started the game or your last reset. Total: everything since you have used the tracker, saved between games."
     ).apply { enabledWhen = { helmetPanel.value }; disabledHint = "Turn on \"Double or Nothing tracker\" first." }
+    val helmetDrops = slider(
+        "helmet.drops", Category.SLAYERS, 3, 0, 20,
+        "Double or Nothing: items listed", "The items the helmet doubled and deleted for the tracker you picked, with their value, most valuable first: this many per list, the rest in one line. Shown in a second panel (\"Double or Nothing drops\", move it with \"Edit HUD\"), or in the helmet panel with \"Compact\". 0 hides them."
+    ).apply { enabledWhen = { helmetPanel.value }; disabledHint = "Turn on \"Double or Nothing tracker\" first." }
+    val helmetCompact = toggle(
+        "helmet.compact", Category.SLAYERS, false,
+        "Double or Nothing: compact", "One panel instead of two: the doubled and deleted items are listed at the bottom of the helmet panel."
+    ).apply { enabledWhen = { helmetPanel.value }; disabledHint = "Turn on \"Double or Nothing tracker\" first." }
     val helmetReset = action(
         "helmet.reset", Category.SLAYERS, "Double or Nothing session", "Reset",
         "Starts a new helmet session (all-time totals stay). Command: /ka helmet reset."
@@ -432,6 +448,10 @@ object Config {
     val slayerBossColor = color(
         "slayer.bossColor", Category.SLAYERS, 0xFFF43F5E.toInt(),
         "Boss colour", "Colour of your boss's outline and box."
+    ).apply { enabledWhen = { slayers.value && slayerHighlightBoss.value && !slayerBossRainbow.value }; disabledHint = "Turn on \"Highlight your boss\" (and off \"Rainbow boss\") first." }
+    val slayerBossRainbow = toggle(
+        "slayer.bossRainbow", Category.SLAYERS, false,
+        "Rainbow boss", "Your boss's outline, box and line cycle through all colours instead of the boss colour. A Blaze boss still shows its attunement colour."
     ).apply { enabledWhen = { slayers.value && slayerHighlightBoss.value }; disabledHint = "Turn on \"Highlight your boss\" first." }
     val slayerHighlightMiniboss = toggle(
         "slayer.highlightMiniboss", Category.SLAYERS, true,
@@ -526,6 +546,25 @@ object Config {
         "For high contrast menus pick the \"High Contrast\" theme in General. For level colours you can tell apart pick the \"Accessible\" colour set in Tab List. Minecraft's own Options > Accessibility has the narrator, text background and a high contrast mode for the rest of the game."
     )
 
+    // features with several settings fold into one row in the menu (the master switch, if any, sits on that row)
+    init {
+        group("Accent colour", null, menuAccent, accentEffect, accentSecond, accentSpeed)
+        group("Rarity colours", itemRarity, itemRarityStyle, itemRarityOpacity)
+        group("Vanilla item models", vanillaItemModels, vanillaPaperItems)
+        group("Item lock", itemLock, lockMoveInMenus)
+        group("Themed menus", themedMenus, themedMenusSource)
+        group("Level colours", levelColors, levelColorSet)
+        group("Fullbright", fullbright, fullbrightStrength)
+        group("Held item", null, heldItemEdit, heldItemSize, heldItemX, heldItemY)
+        group("Slayer HUD", slayerHud, slayerPanelInfo, profitView, panelDrops, priceSource, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerMoveHud, slayerBests)
+        group("Double or Nothing tracker", helmetPanel, helmetSource, helmetView, helmetDrops, helmetCompact, helmetReset)
+        group("Alerts and sounds", null, slayerSpawnAlert, slayerMinibossAlert, slayerSounds, slayerTimes)
+        group("Boss and miniboss highlight", null, slayerHighlightBoss, slayerBossColor, slayerBossRainbow, slayerHighlightMiniboss, slayerMinibossColor, slayerHighlightStyle, slayerBoxWidth, slayerBoxFill, slayerHideOthers)
+        group("Line to your boss", slayerLine, slayerLineWidth)
+        group("Blaze", null, blazeAttunement, blazePillars, blazeHideDaggerWarnings, blazeHideFire)
+        group("Sven solver", svenSolver, slayerSolverColor)
+    }
+
     /** Custom names of storage pages, keyed by page index (0-8 ender chest, 9+ backpacks). */
     val pageNames = mutableMapOf<Int, String>()
 
@@ -561,11 +600,21 @@ object Config {
         open fun set(v: T) { value = v }
         fun reset() = set(default)
         val isDefault get() = value == default
+        var group: Group? = null
 
         /** Options that only matter when another option is set are shown greyed out otherwise. */
         var enabledWhen: () -> Boolean = { true }
         var disabledHint: String? = null
         val enabled get() = enabledWhen()
+    }
+
+    /** Settings of one feature, folded into one row in the menu; [master] turns the feature on and off. */
+    class Group(val title: String, val master: Toggle?, val members: List<Option<*>>)
+
+    private fun group(title: String, master: Toggle?, vararg rest: Option<*>) {
+        val g = Group(title, master, listOfNotNull(master) + rest)
+        check(g.members.all { it.category == g.members[0].category && it.group == null }) { title }
+        g.members.forEach { it.group = g }
     }
 
     class Toggle(key: String, cat: Category, def: Boolean, name: String, desc: String) : Option<Boolean>(key, cat, def, name, desc)

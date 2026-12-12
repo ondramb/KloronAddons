@@ -40,6 +40,7 @@ object KloronAddons : ClientModInitializer {
     private var pendingConfig = false
     private var pendingOverview = false
     private var pendingHud = false
+    private var pendingHeld = false
 
     override fun onInitializeClient() {
         Config.load()
@@ -61,6 +62,7 @@ object KloronAddons : ClientModInitializer {
                         ).executes { Msg.chat("Usage: /ka find <item name>"); 1 })
                         .then(ClientCommands.literal("items").executes { pendingOverview = true; 1 })
                         .then(ClientCommands.literal("hud").executes { pendingHud = true; 1 })
+                        .then(ClientCommands.literal("helditem").executes { pendingHeld = true; 1 })
                         .then(ClientCommands.literal("pb").executes { cz.kloron.addons.slayer.Slayer.printBests(); 1 })
                         .then(ClientCommands.literal("session")
                             .then(ClientCommands.literal("reset").executes { cz.kloron.addons.slayer.Slayer.resetSession(); 1 })
@@ -103,6 +105,10 @@ object KloronAddons : ClientModInitializer {
                 pendingConfig = false
                 mc.gui.setScreen(ConfigScreen(null))
             }
+            if (pendingHeld) {
+                pendingHeld = false
+                cz.kloron.addons.ui.HeldItemScreen.open()
+            }
             if (pendingHud) {
                 pendingHud = false
                 mc.gui.setScreen(cz.kloron.addons.ui.HudEditorScreen(null))
@@ -136,7 +142,7 @@ object KloronAddons : ClientModInitializer {
                 Hypixel.onChat(message.string)
                 Cooldowns.onChat(message.string)
                 cz.kloron.addons.slayer.Slayer.onChat(message.string)
-                cz.kloron.addons.slayer.DoubleOrNothing.onChat(message.string)
+                cz.kloron.addons.slayer.DoubleOrNothing.onChat(message)
                 cz.kloron.addons.slayer.SlayerProfit.onChat(message)
             }
         }

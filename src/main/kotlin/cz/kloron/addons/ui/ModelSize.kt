@@ -16,6 +16,10 @@ object ModelSize {
         return Config.heldItemX.value / 200f * (if (right) -1f else 1f)
     }
 
+    /** Your arm swing's length in ticks, stretched by "Hit animation length". */
+    @JvmStatic
+    fun swing(ticks: Int): Int = (ticks * Config.swingLength.value / 100).coerceAtLeast(1)
+
     /** Up (positive) or down. */
     @JvmStatic
     fun heldItemY(): Float = Config.heldItemY.value / 200f

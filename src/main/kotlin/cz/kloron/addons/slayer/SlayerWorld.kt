@@ -79,16 +79,16 @@ object SlayerWorld {
     var soulChiefName: String? = null
         private set
 
-    /** Boxes and labels drawn this tick (they are depth tested, so walls hide them). */
-    private class Mark(val entity: Entity, val color: Int, val box: Boolean, val label: String?)
+    /** Boxes drawn this tick (they are depth tested, so walls hide them). */
+    private class Mark(val entity: Entity, val color: Int)
     private val marks = ArrayList<Mark>()
 
     /** Highlights [e] in the chosen style: the outline only while you can see it, the box like any block would be hidden. */
-    private fun mark(e: Entity, color: Int, player: Player?, label: String? = null) {
+    private fun mark(e: Entity, color: Int, player: Player?) {
         if (marks.any { it.entity === e } || e.id in glow) return
         val style = Config.slayerHighlightStyle.value
         if (style != 1 && player != null && player.hasLineOfSight(e)) glow[e.id] = color
-        if (style != 0 || label != null) marks += Mark(e, color, style != 0, label)
+        if (style != 0) marks += Mark(e, color)
     }
 
     private fun drawMarks() {
@@ -97,17 +97,9 @@ object SlayerWorld {
         val fillAlpha = (Config.slayerBoxFill.value * 255 / 100).coerceIn(0, 255)
         for (m in marks) {
             val rgb = m.color and 0xFFFFFF
-            if (m.box) {
-                val fill = (fillAlpha shl 24) or rgb
-                val style = if (fillAlpha > 0) GizmoStyle.strokeAndFill(0xFF000000.toInt() or rgb, width, fill) else GizmoStyle.stroke(0xFF000000.toInt() or rgb, width)
-                Gizmos.cuboid(m.entity.boundingBox.inflate(0.08), style)
-            }
-            if (m.label != null) {
-                // a big arrow pointing down at the mob, above its name tags
-                val e = m.entity
-                val top = e.y + e.bbHeight
-                Gizmos.arrow(Vec3(e.x, top + 3.2, e.z), Vec3(e.x, top + 0.6, e.z), 0xFF000000.toInt() or rgb, width + 2f)
-            }
+            val fill = (fillAlpha shl 24) or rgb
+            val style = if (fillAlpha > 0) GizmoStyle.strokeAndFill(0xFF000000.toInt() or rgb, width, fill) else GizmoStyle.stroke(0xFF000000.toInt() or rgb, width)
+            Gizmos.cuboid(m.entity.boundingBox.inflate(0.08), style)
         }
     }
 
@@ -177,7 +169,7 @@ object SlayerWorld {
             ownBoss?.let { b ->
                 val c = bossColor()
                 if (b.id in glow) glow[b.id] = c
-                marks.replaceAll { if (it.entity === b) Mark(b, c, it.box, it.label) else it }
+                marks.replaceAll { if (it.entity === b) Mark(b, c) else it }
             }
         }
         if (type == Slayer.Type.WOLF && Slayer.tier >= 5 && Slayer.phase == Slayer.Phase.BOSS) {
@@ -308,7 +300,8 @@ object SlayerWorld {
 
     /** Inferno Demonlord: the boss takes the colour of the attunement it needs, so you see which dagger to hit with. */
     private fun bossColor() = attunement?.takeIf { Slayer.type == Slayer.Type.BLAZE && Slayer.phase == Slayer.Phase.BOSS }?.color
-        ?: Config.slayerBossColor.value
+        ?: if (Config.slayerBossRainbow.value) cz.kloron.addons.ui.Colors.hsv(System.currentTimeMillis() % 3000 / 3000f, 0.75f, 1f)
+        else Config.slayerBossColor.value
 
     /** Hypixel shows the new attunement as a title when you switch a dagger. */
     @JvmStatic
@@ -396,7 +389,7 @@ object SlayerWorld {
 
         val chief = possessed ?: return
         soulChief = chief.entity; soulChiefName = chief.name
-        if (Config.svenSolver.value) mark(chief.entity, Config.slayerSolverColor.value, player = Minecraft.getInstance().player, label = "HIT")
+        if (Config.svenSolver.value) mark(chief.entity, Config.slayerSolverColor.value, player = Minecraft.getInstance().player)
     }
 
     private fun svenReset() {

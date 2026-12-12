@@ -92,6 +92,11 @@ class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("K
         val rx = bx + barW - Draw.width(resetLabel) - 8
         val resetHover = mouseX >= rx - 4 && mouseX < bx + barW && mouseY >= by && mouseY < by + 16
         Draw.text(g, resetLabel, rx, by + 4, if (resetHover) accent else Theme.TEXT)
+        // the item in your hand is no HUD element: its own editor, from the corner
+        val held = heldButton()
+        val heldHover = mouseX >= held[0] && mouseX < held[0] + held[2] && mouseY >= held[1] && mouseY < held[1] + 16
+        Draw.roundBordered(g, held[0], held[1], held[2], 16, Theme.PANEL, if (heldHover) accent else Theme.PANEL_BORDER)
+        Draw.text(g, HELD, held[0] + 8, held[1] + 4, if (heldHover) accent else Theme.TEXT)
         // drawn over the game world, so always white with a shadow (a dark theme text colour would vanish there)
         val title = "KloronAddons HUD"
         Draw.text(g, title, (width - Draw.width(title)) / 2, 5, 0xFFFFFFFF.toInt(), true)
@@ -101,6 +106,9 @@ class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("K
         g.fill(x, y, x + w, y + 1, c); g.fill(x, y + h - 1, x + w, y + h, c)
         g.fill(x, y + 1, x + 1, y + h - 1, c); g.fill(x + w - 1, y + 1, x + w, y + h - 1, c)
     }
+
+    private val HELD = "Held item..."
+    private fun heldButton() = intArrayOf(width - Draw.width(HELD) - 22, height - 22, Draw.width(HELD) + 16)
 
     private fun resetAllHit(mx: Double, my: Double): Boolean {
         val help = "Drag to move  ·  Scroll to resize  ·  Right-click to reset  ·  Esc when done"
@@ -113,6 +121,12 @@ class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("K
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
         val mx = event.x(); val my = event.y()
+        val held = heldButton()
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && mx >= held[0] && mx < held[0] + held[2] && my >= held[1] && my < held[1] + 16) {
+            Config.save()
+            minecraft.gui.setScreen(HeldItemScreen(this))
+            return true
+        }
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && resetAllHit(mx, my)) {
             if (System.currentTimeMillis() < resetArmedUntil) {
                 HudLayout.all.forEach { it.reset() }

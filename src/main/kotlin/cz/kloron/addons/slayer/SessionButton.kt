@@ -90,7 +90,7 @@ object SessionButton {
         val out = ArrayList<IntArray>()
         for (p in SlayerHud.pieces(sample = false)) {
             val e = p.element
-            if (e !== HudLayout.helmet && (!Slayer.active || (e !== HudLayout.slayerPanel && e !== HudLayout.slayerProfit))) continue
+            if (e !== HudLayout.helmet && e !== HudLayout.helmetDrops && (!Slayer.active || (e !== HudLayout.slayerPanel && e !== HudLayout.slayerProfit))) continue
             val (ox, oy) = e.origin(p.w, p.h, s.width, s.height)
             out += intArrayOf(ox, oy, (p.w * e.scale).toInt(), (p.h * e.scale).toInt())
         }

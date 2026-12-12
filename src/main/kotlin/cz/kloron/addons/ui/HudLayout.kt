@@ -30,9 +30,10 @@ object HudLayout {
     val attunement = Element("slayer.attunement", "Blaze: attunement and dagger", 0.5f, 0.61f)
 
     val slayerProfit = Element("slayer.profit", "Slayer profit", 0.99f, 0.99f)
+    val helmetDrops = Element("helmet.drops", "Double or Nothing drops", 0.01f, 0.80f)
     val helmet = Element("helmet.panel", "Double or Nothing panel", 0.99f, 0.08f)
 
-    val all = listOf(slayerPanel, slayerProfit, alerts, pillar, attunement, helmet)
+    val all = listOf(slayerPanel, slayerProfit, alerts, pillar, attunement, helmet, helmetDrops)
 
     const val MIN_SCALE = 0.5f
     const val MAX_SCALE = 3f
