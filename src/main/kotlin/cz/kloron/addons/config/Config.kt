@@ -409,6 +409,10 @@ object Config {
         "helmet.drops", Category.SLAYERS, 3, 0, 20,
         "Double or Nothing: items listed", "The items the helmet doubled and deleted for the tracker you picked, with their value, most valuable first: this many per list, the rest in one line. Shown in a second panel (\"Double or Nothing drops\", move it with \"Edit HUD\"), or in the helmet panel with \"Compact\". 0 hides them."
     ).apply { enabledWhen = { helmetPanel.value }; disabledHint = "Turn on \"Double or Nothing tracker\" first." }
+    val helmetListShow = choice(
+        "helmet.listShow", Category.SLAYERS, 0, listOf("Both", "Doubled", "Deleted"),
+        "Double or Nothing: list shows", "Which items the list shows: the doubled and the deleted ones, only the doubled or only the deleted."
+    ).apply { enabledWhen = { helmetPanel.value }; disabledHint = "Turn on \"Double or Nothing tracker\" first." }
     val helmetCompact = toggle(
         "helmet.compact", Category.SLAYERS, false,
         "Double or Nothing: compact", "One panel instead of two: the doubled and deleted items are listed at the bottom of the helmet panel."
@@ -557,7 +561,7 @@ object Config {
         group("Fullbright", fullbright, fullbrightStrength)
         group("Held item", null, heldItemEdit, heldItemSize, heldItemX, heldItemY)
         group("Slayer HUD", slayerHud, slayerPanelInfo, profitView, panelDrops, priceSource, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerMoveHud, slayerBests)
-        group("Double or Nothing tracker", helmetPanel, helmetSource, helmetView, helmetDrops, helmetCompact, helmetReset)
+        group("Double or Nothing tracker", helmetPanel, helmetSource, helmetView, helmetDrops, helmetListShow, helmetCompact, helmetReset)
         group("Alerts and sounds", null, slayerSpawnAlert, slayerMinibossAlert, slayerSounds, slayerTimes)
         group("Boss and miniboss highlight", null, slayerHighlightBoss, slayerBossColor, slayerBossRainbow, slayerHighlightMiniboss, slayerMinibossColor, slayerHighlightStyle, slayerBoxWidth, slayerBoxFill, slayerHideOthers)
         group("Line to your boss", slayerLine, slayerLineWidth)

@@ -145,15 +145,15 @@ object DoubleOrNothing {
         out += Slayer.Row.Stat("Doubled", "${s.doubled}  ${if (s.won > 0) "+" else ""}${coins(s.won)}", good)
         out += Slayer.Row.Stat("Deleted", "${s.deleted}  ${if (s.lost > 0) "-" else ""}${coins(s.lost)}", bad)
         // always the same rows, so the panel (and the buttons under it) keep their place when you switch
-        out += Slayer.Row.Stat("Profit", if (Prices.loaded) signed(s.profit) else "loading prices...", if (s.profit >= 0) good else bad)
         out += Slayer.Row.Stat("Best doubled", s.best?.let { "${it.first} ${coins(it.second)}" } ?: "-", good)
         out += Slayer.Row.Stat("Worst deleted", s.worst?.let { "${it.first} ${coins(it.second)}" } ?: "-", bad)
+        out += Slayer.Row.Stat("Profit", if (Prices.loaded) signed(s.profit) else "loading prices...", if (s.profit >= 0) good else bad)
         if (Config.helmetCompact.value) {
             val start = out.size
             lists(out)
             // in your inventory the list keeps its full height, so the buttons under the panel never move
             if (Minecraft.getInstance().gui.screen() is net.minecraft.client.gui.screens.inventory.InventoryScreen)
-                repeat(2 * (Config.helmetDrops.value + 2) - (out.size - start)) { out += Slayer.Row.Note("", 0) }
+                repeat((if (Config.helmetListShow.value == 0) 2 else 1) * (Config.helmetDrops.value + 2) - (out.size - start)) { out += Slayer.Row.Note("", 0) }
         }
         return out
     }
@@ -162,8 +162,9 @@ object DoubleOrNothing {
         val max = Config.helmetDrops.value
         if (max == 0) return
         val tally = shown()
-        section(out, "Doubled", tally.mapNotNull { (name, t) -> if (t.doubled > 0) Triple(name, t.doubled, (Prices.of(name) ?: 0.0) * t.doubled) else null }, max, Access.goodColor(), "+")
-        section(out, "Deleted", tally.mapNotNull { (name, t) -> if (t.deleted > 0) Triple(name, t.deleted, (Prices.of(name) ?: 0.0) * t.deleted) else null }, max, Access.badColor(), "-")
+        val show = Config.helmetListShow.value // 0 both, 1 doubled, 2 deleted
+        if (show != 2) section(out, "Doubled", tally.mapNotNull { (name, t) -> if (t.doubled > 0) Triple(name, t.doubled, (Prices.of(name) ?: 0.0) * t.doubled) else null }, max, Access.goodColor(), "+")
+        if (show != 1) section(out, "Deleted", tally.mapNotNull { (name, t) -> if (t.deleted > 0) Triple(name, t.deleted, (Prices.of(name) ?: 0.0) * t.deleted) else null }, max, Access.badColor(), "-")
     }
 
     /**
@@ -201,9 +202,9 @@ object DoubleOrNothing {
         Slayer.Row.Stat("Slayer", "Session", 0xFF9CA3AF.toInt()),
         Slayer.Row.Stat("Doubled", "14  +62.4M", Access.goodColor()),
         Slayer.Row.Stat("Deleted", "11  -33.1M", Access.badColor()),
-        Slayer.Row.Stat("Profit", "+29.3M", Access.goodColor()),
         Slayer.Row.Stat("Best doubled", "Soul of the Omega 140M", Access.goodColor()),
         Slayer.Row.Stat("Worst deleted", "High Class Archfiend Dice 31M", Access.badColor()),
+        Slayer.Row.Stat("Profit", "+29.3M", Access.goodColor()),
     )
 
     private fun signed(v: Double) = (if (v >= 0) "+" else "-") + coins(kotlin.math.abs(v))

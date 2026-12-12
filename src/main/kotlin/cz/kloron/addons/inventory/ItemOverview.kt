@@ -234,7 +234,7 @@ class ItemOverview(private val parent: Screen?) : Screen(Component.literal("Item
             if (inRect(mx, my, px - TAB_W - 4, py + 4 + i * 24, TAB_W, 20)) { source = s; scroll = 0; refilter(); return true }
         }
         searchFocused = inRect(mx, my, searchX, py + 5, SEARCH_W, 16)
-        if (searchFocused) { if (event.button() == 1) { input.value = ""; refilter() }; return true }
+        if (searchFocused) { if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) { input.value = ""; refilter() }; return true }
         if (inRect(mx, my, sortX, py + 5, 62, 16)) { sortByAmount = !sortByAmount; descending = sortByAmount; refilter(); return true }
         if (inRect(mx, my, sortX + 66, py + 5, 18, 16)) { descending = !descending; refilter(); return true }
         if (inRect(mx, my, gridX, gridY, cols * CELL, rows * CELL)) {

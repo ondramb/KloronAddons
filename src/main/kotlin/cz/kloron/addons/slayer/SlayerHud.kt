@@ -129,7 +129,8 @@ object SlayerHud {
             val light = Theme.isLight
             val shadow = !light
             fun ink(c: Int) = if (light && Colors.luminance(c) > 0.35f) Colors.lerp(c, 0xFF000000.toInt(), 0.5f) else c
-            Draw.roundBordered(g, 0, 0, bw, bh, Theme.PANEL, Theme.PANEL_BORDER)
+            val o = element.opacity / 100f
+            Draw.roundBordered(g, 0, 0, bw, bh, Colors.alpha(Theme.PANEL, o), Colors.alpha(Theme.PANEL_BORDER, o))
             val x = pad + 2
             val right = bw - pad
             var y = pad

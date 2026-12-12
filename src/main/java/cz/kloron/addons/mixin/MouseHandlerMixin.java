@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonInfo;
+import com.mojang.blaze3d.platform.InputConstants;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -20,7 +21,7 @@ public abstract class MouseHandlerMixin {
     @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
     private void kloron$panelButtons(long window, MouseButtonInfo info, int action, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
-        if (action != 1 || info.input() != 0 || !(mc.gui.screen() instanceof AbstractContainerScreen<?> screen)) return;
+        if (action != 1 || info.input() != InputConstants.MOUSE_BUTTON_LEFT || !(mc.gui.screen() instanceof AbstractContainerScreen<?> screen)) return;
         MouseHandler self = (MouseHandler) (Object) this;
         if (SessionButton.mouseClicked(screen, self.getScaledXPos(mc.getWindow()), self.getScaledYPos(mc.getWindow()))) ci.cancel();
     }

@@ -160,7 +160,8 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   experiments, frozen corpses or dyes (told from the area you are in, the menu you have open and
   the item), each for this session or in total. A second panel lists the items doubled and
   deleted for that tracker with their value, most valuable first (3 per list by default, the rest
-  in one line); with **Compact** the list sits at the bottom of the helmet panel instead.
+  in one line; show both lists, only the doubled or only the deleted items); with **Compact** the
+  list sits at the bottom of the helmet panel instead.
   `/ka helmet reset` starts a new session.
 - **Sven Packmaster T5**: while the boss is visible it is marked as usual; when it turns
   invisible and hides its soul in a chief wolf, that chief gets the box and outline and the
@@ -173,7 +174,8 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
 
 **HUD editor** (`/ka hud` or "Edit HUD" in Slayers): drag the slayer and profit panels, the
 Double or Nothing panels, the attunement and dagger helper, the pillar timer and the alerts wherever you want them, scroll over one to make
-it bigger or smaller, right-click to put it back. Positions are saved.
+it bigger or smaller, Shift + scroll to make a panel's background see-through (so you see what is
+behind it), right-click to put it back. Positions are saved.
 
 You still do all the fighting: nothing is switched, aimed or clicked for you.
 
@@ -261,6 +263,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.8.1**: Fixed: the buttons under the slayer, profit and Double or Nothing panels in your inventory did not react to clicks since 1.7.2 (Session / Total, the tracker picker, Pause, Reset), also with REI. Double or Nothing list: show both, only doubled or only deleted items. Every panel can be made see-through: Shift + scroll over it in the HUD editor. The helmet panel shows its profit below the best doubled and worst deleted drops. Right-click in the Item Overview search clears it again.
 - **1.8.0**: Double or Nothing: a panel listing the items doubled and deleted (per tracker, session or total, in their rarity colours, 3 per list by default), or with "Compact" one panel with the list at the bottom. Held item editor: drag the item in your hand and scroll for its size, with the game visible (`/ka helditem`, also from the HUD editor). Hit animation length: a slower arm swing (looks only). Rainbow boss highlight. The arrow above the Sven chief is gone (the line still leads to it). Settings menu: features with several settings fold into one row you click to unfold.
 - **1.7.3**: With REI installed, its item list and tooltips keep off the slayer, profit and Double or Nothing panels and their buttons in your inventory (they used to sit over the buttons).
 - **1.7.2**: The buttons under the panels work with REI and other overlays (their clicks were caught before reaching the inventory) and stay in place when you switch: the panels keep their size, and the buttons stick to the panel's side. The panels are drawn above the potion effect list in your inventory. The profit panel and its Session | Total switch show also before you have any profit. Panels are built once per frame (faster with long lists).

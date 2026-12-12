@@ -13,8 +13,10 @@ object HudLayout {
         var x = defX
         var y = defY
         var scale = defScale
-        fun reset() { x = defX; y = defY; scale = defScale }
-        val isDefault get() = x == defX && y == defY && scale == defScale
+        /** Background opacity of a panel in percent (Shift + scroll in the HUD editor). */
+        var opacity = 100
+        fun reset() { x = defX; y = defY; scale = defScale; opacity = 100 }
+        val isDefault get() = x == defX && y == defY && scale == defScale && opacity == 100
 
         /** Top-left corner for this element when it is [w] x [h] pixels before scaling. */
         fun origin(w: Int, h: Int, screenW: Int, screenH: Int): Pair<Int, Int> {
@@ -56,12 +58,13 @@ object HudLayout {
             e.x = o.get("x")?.asFloat?.coerceIn(0f, 1f) ?: e.defX
             e.y = o.get("y")?.asFloat?.coerceIn(0f, 1f) ?: e.defY
             e.scale = o.get("scale")?.asFloat?.coerceIn(MIN_SCALE, MAX_SCALE) ?: e.defScale
+            e.opacity = o.get("opacity")?.asInt?.coerceIn(0, 100) ?: 100
         }
     }
 
     fun save(): JsonObject = JsonObject().apply {
         for (e in all) if (!e.isDefault) add(e.id, JsonObject().apply {
-            addProperty("x", e.x); addProperty("y", e.y); addProperty("scale", e.scale)
+            addProperty("x", e.x); addProperty("y", e.y); addProperty("scale", e.scale); addProperty("opacity", e.opacity)
         })
     }
 }

@@ -72,7 +72,8 @@ class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("K
             outline(g, b.x - 2, b.y - 2, b.w + 4, b.h + 4, if (active) accent else 0x90FFFFFF.toInt())
             HudLayout.place(g, e, b.piece.w, b.piece.h) { b.piece.draw(g) }
             // name tag above the box (below it when there is no room)
-            val label = if (e.scale != 1f) "${e.name}  ${(e.scale * 100).roundToInt()}%" else e.name
+            var label = if (e.scale != 1f) "${e.name}  ${(e.scale * 100).roundToInt()}%" else e.name
+            if (e.opacity != 100) label += "  bg ${e.opacity}%"
             val ly = if (b.y - 14 >= 0) b.y - 13 else b.y + b.h + 4
             val lw = Draw.width(label) + 6
             val lx = b.x.coerceAtMost(width - lw)
@@ -81,7 +82,7 @@ class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("K
         }
 
         // help bar at the bottom
-        val help = "Drag to move  ·  Scroll to resize  ·  Right-click to reset  ·  Esc when done"
+        val help = "Drag to move  ·  Scroll to resize  ·  Shift+scroll: see-through  ·  Right-click to reset  ·  Esc"
         val resetLabel = if (System.currentTimeMillis() < resetArmedUntil) "Click again to reset all" else "Reset all"
         val barW = Draw.width(help) + Draw.width(resetLabel) + 34
         val bx = (width - barW) / 2
@@ -111,7 +112,7 @@ class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("K
     private fun heldButton() = intArrayOf(width - Draw.width(HELD) - 22, height - 22, Draw.width(HELD) + 16)
 
     private fun resetAllHit(mx: Double, my: Double): Boolean {
-        val help = "Drag to move  ·  Scroll to resize  ·  Right-click to reset  ·  Esc when done"
+        val help = "Drag to move  ·  Scroll to resize  ·  Shift+scroll: see-through  ·  Right-click to reset  ·  Esc"
         val resetLabel = if (System.currentTimeMillis() < resetArmedUntil) "Click again to reset all" else "Reset all"
         val barW = Draw.width(help) + Draw.width(resetLabel) + 34
         val bx = (width - barW) / 2
@@ -175,6 +176,10 @@ class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("K
 
     override fun mouseScrolled(x: Double, y: Double, scrollX: Double, scrollY: Double): Boolean {
         val e = (dragging ?: boxAt(x, y)?.piece?.element) ?: return false
+        if (minecraft.hasShiftDown()) {
+            e.opacity = (e.opacity + if (scrollY > 0) 10 else -10).coerceIn(0, 100)
+            return true
+        }
         val step = if (scrollY > 0) 0.1f else -0.1f
         e.scale = ((e.scale + step) * 10).roundToInt().div(10f).coerceIn(HudLayout.MIN_SCALE, HudLayout.MAX_SCALE)
         return true
