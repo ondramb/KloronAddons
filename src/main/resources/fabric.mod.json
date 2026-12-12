@@ -10,7 +10,8 @@
   "icon": "assets/kloronaddons/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": [{ "adapter": "kotlin", "value": "cz.kloron.addons.KloronAddons" }]
+    "client": [{ "adapter": "kotlin", "value": "cz.kloron.addons.KloronAddons" }],
+    "rei_client": ["cz.kloron.addons.compat.ReiPlugin"]
   },
   "mixins": ["kloronaddons.mixins.json"],
   "accessWidener": "kloronaddons.accesswidener",

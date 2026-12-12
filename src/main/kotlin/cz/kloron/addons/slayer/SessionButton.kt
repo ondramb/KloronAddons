@@ -84,6 +84,22 @@ object SessionButton {
 
 
 
+
+    /** Where our panels and their buttons are in [s] (x, y, w, h): kept free of other mods' overlays (REI). */
+    fun zones(s: InventoryScreen): List<IntArray> {
+        val out = ArrayList<IntArray>()
+        for (p in SlayerHud.pieces(sample = false)) {
+            val e = p.element
+            if (e !== HudLayout.helmet && (!Slayer.active || (e !== HudLayout.slayerPanel && e !== HudLayout.slayerProfit))) continue
+            val (ox, oy) = e.origin(p.w, p.h, s.width, s.height)
+            out += intArrayOf(ox, oy, (p.w * e.scale).toInt(), (p.h * e.scale).toInt())
+        }
+        helmetArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, 2 * H + GAP) }
+        profitArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, H) }
+        slayerArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, H) }
+        return out
+    }
+
     @JvmStatic
     fun draw(g: GuiGraphicsExtractor, s: AbstractContainerScreen<*>, mouseX: Int, mouseY: Int) {
         if (s !is InventoryScreen) return

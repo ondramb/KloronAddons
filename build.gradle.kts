@@ -12,6 +12,8 @@ base { archivesName.set(property("mod_name") as String) }
 repositories {
     mavenCentral()
     maven("https://maven.fabricmc.net/")
+    // REI's API only (not shipped): keeps REI's item list off our panels and their buttons
+    maven("https://maven.shedaniel.me/")
 }
 
 dependencies {
@@ -19,6 +21,8 @@ dependencies {
     implementation("net.fabricmc:fabric-loader:${property("loader_version")}")
     implementation("net.fabricmc.fabric-api:fabric-api:${property("fabric_api_version")}")
     implementation("net.fabricmc:fabric-language-kotlin:${property("fabric_kotlin_version")}")
+    compileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:26.3.824") { isTransitive = false }
+    compileOnly("me.shedaniel.cloth:basic-math:0.6.1")
 }
 
 loom {
