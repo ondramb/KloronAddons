@@ -12,9 +12,11 @@ import net.minecraft.core.particles.ParticleType
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.gizmos.GizmoStyle
 import net.minecraft.gizmos.Gizmos
+import net.minecraft.ChatFormatting
 import net.minecraft.world.phys.Vec3
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.decoration.ArmorStand
@@ -34,6 +36,15 @@ object SlayerWorld {
         "Pack Enforcer", "Sven Follower", "Sven Alpha", "Voidling Devotee", "Voidling Radical", "Voidcrazed Maniac",
         "Flare Demon", "Kindleheart Demon", "Burningsoul Demon", "Follower Soul", "Primal Soul",
     )
+    /** The Inferno Demonlord's demons; their name tags use circled letters (see [plain]). */
+    private val demonNames = listOf("QUAZII", "TYPHOEUS")
+    private val demonTypes = setOf(EntityTypes.WITHER_SKELETON, EntityTypes.ZOMBIFIED_PIGLIN)
+
+    /** "ⓆⓊⒶⓏⒾⒾ" -> "QUAZII". */
+    private fun plain(s: String) = buildString(s.length) {
+        for (c in s) append(when (c) { in 'Ⓐ'..'Ⓩ' -> 'A' + (c - 'Ⓐ'); in 'ⓐ'..'ⓩ' -> 'a' + (c - 'ⓐ'); else -> c })
+    }
+
     private val chiefNames = listOf("Warrior Wolf", "Ranger Wolf", "Howling Wolf", "Explosive Wolf")
     private val bossNames = listOf(
         "Revenant Horror", "Atoned Horror", "Tarantula Broodfather", "Conjoined Brood", "Sven Packmaster", "Packmaster Soul",
@@ -49,6 +60,8 @@ object SlayerWorld {
     private val fireDaggers = listOf("Firedust Dagger", "Kindlebane Dagger", "Pyrochaos Dagger")
     private val spiritDaggers = listOf("Twilight Dagger", "Mawdredge Dagger", "Deathripper Dagger")
     private val attunementRegex = Regex("\\b(ASHEN|SPIRIT|CRYSTAL|AURIC|IMMUNE)\\b")
+    /** "ASHEN ♨6 04:01": the hits the shield still takes. */
+    private val hitsRegex = Regex("\\b(?:ASHEN|SPIRIT|CRYSTAL|AURIC)\\s*[^\\d\\s]?\\s*(\\d+)\\b(?!:)")
     private val pillarRegex = Regex("^(\\d+)s \\d+ hits$")
 
     /** Entity id -> highlight colour (only entities you can currently see). */
@@ -107,7 +120,7 @@ object SlayerWorld {
         val level = mc.level ?: return
         val player = mc.player ?: return
         glow.clear(); hidden.clear(); marks.clear()
-        ownBoss = null; owned.clear(); attunement = null; pillarSeconds = null; soulChief = null; soulChiefName = null; lineTarget = null
+        ownBoss = null; owned.clear(); attunement = null; attunementLabels = emptyList(); pillarSeconds = null; soulChief = null; soulChiefName = null; lineTarget = null
         if (!Config.slayers.value || !Hypixel.inSkyblock) { svenReset(); return }
 
         val me = player.gameProfile.name
@@ -142,6 +155,16 @@ object SlayerWorld {
                     continue
                 }
                 if (miniboss) continue
+                // in the split phase your owner tag stands over a demon: take the demon, never a normal blaze next to it
+                if (type == Slayer.Type.BLAZE && stands.any { it !== stand && near(it, stand, 1.0, 1.5) && plain(names[it.id]!!).uppercase().let { n -> demonNames.any { n.contains(it) } } }) {
+                    val demon = bodyUnder(stand, stands, want = demonTypes) ?: continue
+                    if (mine) {
+                        owned += demon
+                        if (Config.slayerHighlightBoss.value && !demon.isInvisible) mark(demon, bossColor(), player)
+                    }
+                    else if (Config.slayerHideOthers.value) { hidden += demon.id; hideCluster(stand, stands) }
+                    continue
+                }
                 // the mob right under the boss's own name tag (not a miniboss or chief that has its own tag);
                 // when that can't be told this tick, keep the boss we already found
                 val chiefIds = chiefs.values.mapTo(HashSet()) { it.entity.id }
@@ -193,6 +216,45 @@ object SlayerWorld {
         // never through walls: only while you could see it by turning to it
         if (target.distanceToSqr(player) > 40.0 * 40.0 || !player.hasLineOfSight(target)) return
         lineTarget = target; lineColor = color
+    }
+
+    /** Your boss and its demons with the attunement each needs, shown on their bodies. */
+    private class AttunementLabel(val body: LivingEntity, val att: Attunement, val hits: String?)
+    private var attunementLabels: List<AttunementLabel> = emptyList()
+
+    /**
+     * HUD, every frame: the attunement word at half each body's height, only while you can see that body
+     * (never through walls). Drawn as HUD so the boss's outline and box can't cover it.
+     */
+    fun drawAttunementLabels(g: GuiGraphicsExtractor, partialTick: Float) {
+        val mc = Minecraft.getInstance()
+        if (attunementLabels.isEmpty() || mc.gui.hud.isHidden) return
+        val player = mc.player ?: return
+        val camera = mc.gameRenderer.mainCamera()
+        val f = camera.forwardVector()
+        val font = mc.font
+        val h = g.guiHeight()
+        for (label in attunementLabels) {
+            val e = label.body; val a = label.att; val hits = label.hits
+            if (e.isRemoved || e.isInvisible || e.distanceToSqr(player) > 40.0 * 40.0 || !player.hasLineOfSight(e)) continue
+            val at = Vec3(Mth.lerp(partialTick.toDouble(), e.xo, e.x), Mth.lerp(partialTick.toDouble(), e.yo, e.y) + e.bbHeight * 0.5, Mth.lerp(partialTick.toDouble(), e.zo, e.z))
+            val rel = at.subtract(camera.position())
+            val dist = rel.length()
+            if (rel.x * f.x() + rel.y * f.y() + rel.z * f.z() <= 0.5) continue // behind you
+            val ndc = mc.gameRenderer.projectPointToScreen(at)
+            val sx = ((ndc.x + 1) / 2 * g.guiWidth()).toFloat()
+            val sy = ((1 - ndc.y) / 2 * h).toFloat()
+            // about the size it would have in the world, but always readable
+            val k = (0.035 * h / dist).toFloat().coerceIn(1f, 3f)
+            val text = Component.literal(a.name + if (hits != null) " $hits ${if (hits == "1") "hit" else "hits"}" else "").withStyle(ChatFormatting.BOLD)
+            val pose = g.pose()
+            pose.pushMatrix()
+            pose.translate(sx, sy)
+            pose.scale(k, k)
+            val x = -font.width(text) / 2; val y = -4
+            g.text(font, text, x, y, a.color, false)
+            pose.popMatrix()
+        }
     }
 
     /** Every frame: a line from the crosshair to [lineTarget], so you see where to turn. */
@@ -251,18 +313,18 @@ object SlayerWorld {
     }
 
     /** The mob a name tag stand belongs to: the closest living entity right below it, preferring the slayer's mob type. */
-    private fun bodyUnder(stand: ArmorStand, stands: List<ArmorStand>, exclude: Set<Int> = emptySet()): LivingEntity? {
+    private fun bodyUnder(stand: ArmorStand, stands: List<ArmorStand>, exclude: Set<Int> = emptySet(), want: Set<EntityType<*>>? = null): LivingEntity? {
         val level = stand.level()
         val box = stand.boundingBox.inflate(1.5, 0.0, 1.5).expandTowards(0.0, -4.5, 0.0)
-        val want = when (Slayer.type) {
-            Slayer.Type.WOLF -> EntityTypes.WOLF
-            Slayer.Type.ZOMBIE -> EntityTypes.ZOMBIE
-            Slayer.Type.ENDERMAN -> EntityTypes.ENDERMAN
-            Slayer.Type.BLAZE -> EntityTypes.BLAZE
+        val types = want ?: when (Slayer.type) {
+            Slayer.Type.WOLF -> setOf(EntityTypes.WOLF)
+            Slayer.Type.ZOMBIE -> setOf(EntityTypes.ZOMBIE)
+            Slayer.Type.ENDERMAN -> setOf(EntityTypes.ENDERMAN)
+            Slayer.Type.BLAZE -> setOf(EntityTypes.BLAZE)
             else -> null
         }
         return level.getEntities(stand, box) { it is LivingEntity && it !is ArmorStand && it !is Player && it.isAlive && it.id !in exclude }
-            .minByOrNull { it.distanceToSqr(stand) + if (want != null && it.type != want) 1000.0 else 0.0 } as LivingEntity?
+            .minByOrNull { it.distanceToSqr(stand) + if (types != null && it.type !in types) 1000.0 else 0.0 } as LivingEntity?
     }
 
     private fun near(a: Entity, b: Entity, horizontal: Double, vertical: Double): Boolean {
@@ -293,13 +355,20 @@ object SlayerWorld {
     }
 
     private fun blaze(mc: Minecraft, player: Player, stands: List<ArmorStand>) {
-        if (Config.blazeAttunement.value && Slayer.phase == Slayer.Phase.BOSS) {
+        if ((Config.blazeAttunement.value || Config.blazeAttunementLabel.value) && Slayer.phase == Slayer.Phase.BOSS) {
             // only shields of your own boss and its demons: each belongs to the owner tag closest to it
             val shields = stands.filter { it.distanceToSqr(player) < 20.0 * 20.0 && ownedByMe(it) }.mapNotNull { s ->
                 val word = attunementRegex.find(s.customName!!.string.stripFormatting())?.groupValues?.get(1) ?: return@mapNotNull null
                 s to Attunement.valueOf(word)
             }
-            if (shields.isNotEmpty()) {
+            // each body gets the shield tag right above it
+            if (Config.blazeAttunementLabel.value) attunementLabels = owned.mapNotNull { b ->
+                shields.filter { it.first.y >= b.y && horizontalSq(it.first, b) < 2.0 * 2.0 }.minByOrNull { horizontalSq(it.first, b) }?.let { (tag, a) ->
+                    val hits = hitsRegex.find(tag.customName!!.string.stripFormatting())?.groupValues?.get(1)
+                    AttunementLabel(b, a, hits)
+                }
+            }
+            if (Config.blazeAttunement.value && shields.isNotEmpty()) {
                 // the demon you aim at, else the one next to your boss, else the nearest
                 val target = mc.crosshairPickEntity
                 val pick = target?.let { t -> shields.minByOrNull { it.first.distanceToSqr(t) }?.takeIf { it.first.distanceToSqr(t) < 9.0 } }

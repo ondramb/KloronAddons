@@ -555,6 +555,10 @@ object Config {
         "slayer.blazeAttunement", Category.SLAYERS, true,
         "Blaze: attunement helper", "Inferno Demonlord: shows the attunement the demon you aim at needs (ASHEN, SPIRIT, AURIC, CRYSTAL) under the crosshair, and which dagger to use. Your boss's outline, box and line take the colour of that attunement. You switch daggers yourself."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val blazeAttunementLabel = toggle(
+        "slayer.blazeAttunementLabel", Category.SLAYERS, true,
+        "Blaze: attunement on the boss", "Inferno Demonlord: writes the attunement your boss and each of its demons needs (ASHEN, SPIRIT, AURIC, CRYSTAL) and the hits its shield still takes in big letters of its colour right on them, only while you can see them."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val blazePillars = toggle(
         "slayer.blazePillars", Category.SLAYERS, true,
         "Blaze: fire pillar timer", "Big countdown until the nearest fire pillar explodes, with a sound for the last 3 seconds."
@@ -631,7 +635,7 @@ object Config {
         group("Alerts and sounds", null, slayerSpawnAlert, slayerMinibossAlert, slayerSounds, slayerTimes)
         group("Boss and miniboss highlight", null, slayerHighlightBoss, slayerBossColor, slayerHighlightMiniboss, slayerMinibossColor, slayerHighlightStyle, slayerBoxWidth, slayerBoxFill, slayerHideOthers)
         group("Line to your boss", slayerLine, slayerLineWidth)
-        group("Blaze", null, blazeAttunement, blazePillars, blazeHideDaggerWarnings, blazeHideFire)
+        group("Blaze", null, blazeAttunement, blazeAttunementLabel, blazePillars, blazeHideDaggerWarnings, blazeHideFire)
         group("Sven solver", svenSolver, slayerSolverColor)
     }
 

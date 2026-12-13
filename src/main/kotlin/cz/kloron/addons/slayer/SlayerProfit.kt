@@ -161,7 +161,7 @@ object SlayerProfit {
     class Line(val count: String, val name: String, val color: Int, val value: Double)
 
     /** Panel lines: each drop with its value (most valuable first), then mob coins and spawn costs. */
-    /** First drop shown in your inventory, where the list scrolls with the mouse wheel. */
+    /** First drop shown in your inventory, where the list scrolls with the mouse wheel; only clamped where it is read (the panel also lists the other tab, to keep its size). */
     var scroll = 0
 
     fun dropCount(d: Data) = d.items.count { it.value != 0 }
@@ -171,7 +171,7 @@ object SlayerProfit {
         val drops = d.items.filter { it.value != 0 }.map { (name, n) ->
             Line("${String.format(java.util.Locale.ROOT, "%,d", n)}x", name, colors[name] ?: 0, (Prices.of(name) ?: 0.0) * n)
         }.sortedByDescending { it.value }
-        val off = if (scrolling && max > 0) scroll.coerceIn(0, (drops.size - max).coerceAtLeast(0)).also { scroll = it } else 0
+        val off = if (scrolling && max > 0) scroll.coerceIn(0, (drops.size - max).coerceAtLeast(0)) else 0
         val out = drops.drop(off).take(max).toMutableList()
         if (drops.size > max && max > 0) out += if (scrolling) Line("", "${off + 1}-${off + max} of ${drops.size}, scroll for more", 0xFF9CA3AF.toInt(), drops.sumOf { it.value } - out.sumOf { it.value })
         else Line("", "${drops.size - max} more", 0xFF9CA3AF.toInt(), drops.drop(max).sumOf { it.value })

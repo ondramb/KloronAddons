@@ -21,6 +21,8 @@ object SlayerHud {
     class Piece(val element: HudLayout.Element, val w: Int, val h: Int, val draw: (GuiGraphicsExtractor) -> Unit)
 
     fun init() {
+        // under the panels
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("kloronaddons", "attunement")) { g, t -> SlayerWorld.drawAttunementLabels(g, t.getGameTimeDeltaPartialTick(false)) }
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("kloronaddons", "slayer")) { g, _ -> draw(g) }
     }
 
