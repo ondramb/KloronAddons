@@ -6,7 +6,9 @@
   "client": [
     "AbstractContainerScreenMixin",
     "AvatarRendererMixin",
+    "ChatComponentAccessor",
     "ChatComponentMixin",
+    "ChatScreenMixin",
     "ClientPacketListenerMixin",
     "ContainerScreenMixin",
     "EntityMixin",

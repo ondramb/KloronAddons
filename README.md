@@ -94,6 +94,12 @@ stays loaded and nothing is sent to the server.
   descriptions.
 
 ### Chat
+- **Copy chat messages**: right-click a message in chat to copy its text (no colours, no timestamp).
+- **Chat translator** (off by default): Shift-click a message in chat to translate it into the
+  language you pick; the translation shows under it, with who wrote it kept as it is (hover it for
+  the original). Only the one message you click is sent, to Google Translate. Shift-clicking a
+  player name still puts it into the chat box. Both keys can be changed in Chat to any key or
+  mouse button, with Shift, Ctrl or Alt.
 - **Chat alerts**: your own reminders. When a chat line contains your text (case ignored), a big
   title shows on your screen with a sound. Add them with the "Add" button in Chat or with
   `/ka alert add <text> | <title>` (the title is optional; without it your text shows), see and
@@ -263,8 +269,9 @@ Join the [KloronAddons Discord](https://discord.gg/MWUa3jFdb7) for release annou
   (on by default, can be turned off in General): once per game start it reads the public
   release list on GitHub, nothing about you is sent. And item prices for the Double or Nothing
   tracker and the slayer profit (Hypixel's public bazaar, lowest BIN from lb.tricked.pro, item
-  names from Coflnet, the current mayor for Aatrox's discount), only once you wear that helmet or get a drop, then every 10 minutes;
-  nothing about you is sent.
+  names from Coflnet, the current mayor for Aatrox's discount), only once you wear that helmet, get a drop or
+  the profit panel shows, then every 10 minutes; nothing about you is sent. And the optional chat
+  translator (off by default): only the one chat message you Shift-click is sent to Google Translate.
 - Item lock only ever *stops* a click or drop from being sent; it never clicks for you.
 - The slayer helper only reads what the game already shows: outlines appear only on mobs you
   can see, boxes are hidden by walls, the line to your boss shows only while nothing blocks your
@@ -279,6 +286,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.8.5**: Fixed: the slayer profit panel showed the drops as worth 0 until your first kill (prices now load as soon as the panel shows). With REI: the Double or Nothing panel in your inventory is drawn above REI, the mouse wheel scrolls its lists instead of REI's, and if REI's item grid is where the panel would be, the panel moves to the other side of your inventory. New: **Chat translator** (Chat, off by default): Shift-click a chat message to translate it into your language. New: right-click a chat message to copy it. Both keys can be set to any key or mouse button. The slayer profit panel's drops scroll with the mouse wheel in your inventory.
 - **1.8.4**: Fixed: the slayer profit panel did not show up in slayer areas when the sidebar showed the area with a different icon (a pin instead of "⏣"); it now also stays while the quest panel hides because you are idle. The Double or Nothing drop source reads the whole sidebar for the same reason. "Hide fire particles" now also hides the lava pops and drips, smoke and ash the game makes itself, the coloured attunement sparkles in Blaze quests, and fireballs. The user list tries again quietly (after 1 and 5 minutes) when the game had no chat key yet, instead of saying it failed right away. New: **Chat alerts** (Chat): your own reminders, a big title and a sound when a chat line contains your text; add them from the menu or with `/ka alert add <text> | <title>`, list and remove them with `/ka alert list`. Four styles (big title, title + flash, banner, action bar), three sounds and a colour. Double or Nothing: in your inventory the helmet tracker is one panel you use with the mouse: pick the source from a list, switch Session / Total and Both / Doubled / Deleted, and scroll through every doubled and deleted item with the mouse wheel, each list with its total.
 - **1.8.3**: Fixed: spawn costs were charged only for the first boss when Hypixel started the next quest on its own; now every boss counts. Double or Nothing: switch Both / Doubled / Deleted under the panel in your inventory, and "Doubled only" / "Deleted only" also hide the other side's lines. Slayer profit: shows the session (or slaying) time, and shows up in slayer areas without a quest. HUD panels (Menus & HUD): background for all panels at once, the coloured edge can be turned off, item names lined up in a column. Theme codes only change look settings and change nothing if any value is broken. `/ka profit resettotal` asks you to run it again to confirm. Inferno Demonlord: when your boss splits into its demons, the line leads to the one you can hit now (first split: the wither skeleton first, second split: the pigman first). Wolf areas include the widened Park caves (Howling, Soul and Spirit Cave) and the Restless Cave on Galatea. Item lock: a locked item (gold padlock, follows the item) and a locked slot (blue padlock, also on the empty slot) look different, and locking tells you which one you got.
 - **1.8.2**: Double or Nothing panel: best doubled and worst deleted first, then doubled, deleted and the profit; in Compact the items sit under the Doubled and Deleted lines (no repeated lines). See-through panels use light text, so it stays readable over the game. Rainbow is a colour choice for the boss, miniboss and Sven chief highlights (replaces the "Rainbow boss" switch). A key to turn the line to your boss on and off. "Empty hand stays normal": the held item position only moves an item or weapon. Settings menu: more compact (descriptions on two lines, hover for the rest; all slayer panel lines inside "Slayer HUD").

@@ -106,8 +106,32 @@ object SessionButton {
             val rx = x + w1 + GAP
             button(g, intArrayOf(rx, y, w - w1 - GAP, H), resetLabel(), inRect(mouseX, mouseY, rx, y, w - w1 - GAP, H), System.currentTimeMillis() < armedUntil)
         }
-        // last: its source list opens over the other buttons
+        // last: its source list opens over the other buttons (with REI: after REI, see [drawHelmetAboveRei])
+        if (!HelmetPanel.reiLoaded) HelmetPanel.draw(g, s, mouseX, mouseY)
+    }
+
+    /** With REI: the helmet panel is drawn after REI's overlay, so REI's items and tooltips never cover it. */
+    @JvmStatic
+    fun drawHelmetAboveRei(g: GuiGraphicsExtractor, s: InventoryScreen, mouseX: Int, mouseY: Int) {
+        if (!HelmetPanel.reiLoaded || !HelmetPanel.shown(s)) return
+        g.nextStratum()
+        Theme.useMenu()
         HelmetPanel.draw(g, s, mouseX, mouseY)
+    }
+
+    /** The mouse wheel over the profit panel in your inventory scrolls its drops. */
+    @JvmStatic
+    fun mouseScrolled(s: AbstractContainerScreen<*>, mx: Double, my: Double, dy: Double): Boolean {
+        if (s !is InventoryScreen || !Slayer.profitShown || dy == 0.0) return false
+        val p = SlayerHud.pieces(sample = false).firstOrNull { it.element === HudLayout.slayerProfit } ?: return false
+        val e = p.element
+        val (ox, oy) = e.origin(p.w, p.h, s.width, s.height)
+        if (!inRect(mx, my, ox, oy, (p.w * e.scale).toInt(), (p.h * e.scale).toInt())) return false
+        val max = Config.panelDrops.value
+        val count = SlayerProfit.dropCount(SlayerProfit.shown)
+        if (max == 0 || count <= max) return true
+        SlayerProfit.scroll = (SlayerProfit.scroll - kotlin.math.sign(dy).toInt()).coerceIn(0, count - max)
+        return true
     }
 
     @JvmStatic

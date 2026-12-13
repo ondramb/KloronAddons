@@ -68,7 +68,27 @@ object HelmetPanel {
         if (showDeleted()) groups += Group(1, "Deleted", drops(false), summary.lost, y, slots).also { y = it.bottom + 5 }
         val h = y + ROW + 4
         val (ox, oy) = e.origin(W, h, s.width, s.height)
-        return Layout(ox, oy, e.scale, h, groups, summary)
+        return reiPlace(s, h, e.scale, ox, oy)?.let { (x, y, k) -> Layout(x, y, k, h, groups, summary) }
+            ?: Layout(ox, oy, e.scale, h, groups, summary)
+    }
+
+    val reiLoaded by lazy { net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("roughlyenoughitems") }
+
+    /**
+     * With REI's item grid where the panel would be: the panel moves to the other side of your
+     * inventory, smaller if it has to, so neither covers the other. Null when it can stay.
+     */
+    private fun reiPlace(s: AbstractContainerScreen<*>, h: Int, scale: Float, ox: Int, oy: Int): Triple<Int, Int, Float>? {
+        if (!reiLoaded) return null
+        val (gx, gy, gw, gh) = cz.kloron.addons.compat.ReiPlugin.visibleEntryGrid() ?: return null
+        val pw = (W * scale).toInt(); val ph = (h * scale).toInt()
+        if (ox >= gx + gw || ox + pw <= gx || oy >= gy + gh || oy + ph <= gy) return null
+        val reiRight = gx + gw / 2 >= s.width / 2
+        val space = if (reiRight) s.leftPos - 8 else s.width - (s.leftPos + s.imageWidth) - 8
+        if (space < 50) return null
+        val k = minOf(scale, space.toFloat() / W)
+        val x = if (reiRight) s.leftPos - 4 - (W * k).toInt() else s.leftPos + s.imageWidth + 4
+        return Triple(x, oy.coerceIn(4, (s.height - h * k - 4).toInt().coerceAtLeast(4)), k)
     }
 
     /** Where the panel is (x, y, w, h), kept free of other mods' overlays (REI). */

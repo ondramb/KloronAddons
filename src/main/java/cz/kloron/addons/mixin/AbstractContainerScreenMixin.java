@@ -90,7 +90,6 @@ public abstract class AbstractContainerScreenMixin extends Screen {
 
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
     private void kloron$mouseScrolled(double x, double y, double scrollX, double scrollY, CallbackInfoReturnable<Boolean> cir) {
-        if (cz.kloron.addons.slayer.HelmetPanel.mouseScrolled((AbstractContainerScreen<?>) (Object) this, x, y, scrollY)) { cir.setReturnValue(true); return; }
         OverlayView view = kloron$view();
         if (view != null && view.mouseScrolled(x, y, scrollY)) cir.setReturnValue(true);
     }

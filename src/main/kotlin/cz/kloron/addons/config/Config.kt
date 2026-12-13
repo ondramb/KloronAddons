@@ -308,6 +308,26 @@ object Config {
         "tab.levelColorsChat", Category.CHAT, false,
         "New level colours in chat", "Uses the new SkyBlock level colours (set in Tab List) for the [level] in front of names in chat too."
     ).apply { enabledWhen = { levelColors.value }; disabledHint = "Turn on \"New SkyBlock level colours\" in Tab List first." }
+    val chatTranslate = toggle(
+        "chat.translate", Category.CHAT, false,
+        "Chat translator", "Shift-click a message in chat (or the key you set) to translate it into your language; the translation shows under it (hover it for the original). Only the message you click is sent, to Google Translate. Shift-clicking a player name still puts it into the chat box."
+    )
+    val chatTranslateKey = bind(
+        "chat.translateKey", Category.CHAT, "shift+key.mouse.left",
+        "Translate with", "Click the button, then press the key or mouse button you want, with Shift, Ctrl or Alt if you like (Esc cancels). It acts on the message under the mouse while chat is open."
+    ).apply { enabledWhen = { chatTranslate.value } }
+    val chatCopy = toggle(
+        "chat.copy", Category.CHAT, true,
+        "Copy chat messages", "Right-click a message in chat (or the key you set) to copy its text, without colours or the timestamp."
+    )
+    val chatCopyKey = bind(
+        "chat.copyKey", Category.CHAT, "key.mouse.right",
+        "Copy with", "Click the button, then press the key or mouse button you want, with Shift, Ctrl or Alt if you like (Esc cancels). It acts on the message under the mouse while chat is open."
+    ).apply { enabledWhen = { chatCopy.value } }
+    val chatTranslateTo = choice(
+        "chat.translateTo", Category.CHAT, 0, cz.kloron.addons.util.ChatTranslator.languages.map { it.first },
+        "Translate into", "The language messages are translated into."
+    ).apply { enabledWhen = { chatTranslate.value } }
     val chatAlerts = toggle(
         "chat.alerts", Category.CHAT, false,
         "Chat alerts", "Your own reminders: when a chat line contains your text, it shows big on your screen with a sound. Add one with the button or /ka alert add <text> | <title> (the title is optional), see and remove them with /ka alert list."
@@ -599,6 +619,8 @@ object Config {
         group("Vanilla item models", vanillaItemModels, vanillaPaperItems)
         group("Item lock", itemLock, lockMoveInMenus)
         group("Themed menus", themedMenus, themedMenusSource)
+        group("Chat translator", chatTranslate, chatTranslateTo, chatTranslateKey)
+        group("Copy chat messages", chatCopy, chatCopyKey)
         group("Chat alerts", chatAlerts, chatAlertsEdit, chatAlertStyle, chatAlertSound, chatAlertColor, chatAlertsTry)
         group("HUD panels", null, hudOpacity, hudEdge, hudAlignItems)
         group("Level colours", levelColors, levelColorSet)
@@ -681,6 +703,23 @@ object Config {
         val label get() = labels[value]
     }
 
+    /** A key or mouse button with Shift / Ctrl / Alt, saved like "shift+key.mouse.left"; set in the menu by pressing it. */
+    class Bind(key: String, cat: Category, def: String, name: String, desc: String) : Option<String>(key, cat, def, name, desc) {
+        private fun parts() = value.split('+')
+        fun matches(k: com.mojang.blaze3d.platform.InputConstants.Key, mods: Int) = encode(k, mods) == value
+        val label: String get() {
+            val p = parts()
+            val key = com.mojang.blaze3d.platform.InputConstants.getKey(p.last()).displayName.string
+            return (p.dropLast(1).map { it.replaceFirstChar(Char::uppercase) } + key).joinToString(" + ")
+        }
+        companion object {
+            /** Ctrl, Shift and Alt only (not Caps / Num Lock), always in that order. */
+            fun encode(k: com.mojang.blaze3d.platform.InputConstants.Key, mods: Int) =
+                listOfNotNull("ctrl".takeIf { mods and 2 != 0 }, "shift".takeIf { mods and 1 != 0 }, "alt".takeIf { mods and 4 != 0 }, k.name).joinToString("+")
+        }
+    }
+
+    private fun bind(key: String, cat: Category, def: String, name: String, desc: String) = Bind(key, cat, def, name, desc).also(options::add)
     private fun toggle(key: String, cat: Category, def: Boolean, name: String, desc: String) = Toggle(key, cat, def, name, desc).also(options::add)
     private fun slider(key: String, cat: Category, def: Int, min: Int, max: Int, name: String, desc: String, suffix: String = "") =
         Slider(key, cat, def, min, max, name, desc, suffix).also(options::add)
@@ -715,6 +754,7 @@ object Config {
                         val i = option.labels.indexOfFirst { it.equals(el.asString, ignoreCase = true) }
                         if (i >= 0) option.set(i)
                     }
+                    is Bind -> option.set(el.asString)
                     is Info, is Action -> {}
                 }
             }
@@ -755,6 +795,7 @@ object Config {
                 is Slider -> root.addProperty(option.key, option.value)
                 is ColorOption -> root.addProperty(option.key, option.value.toLong() and 0xFFFFFFFFL)
                 is Choice -> root.addProperty(option.key, option.label)
+                is Bind -> root.addProperty(option.key, option.value)
                 is Info, is Action -> {}
             }
             root.add("hudLayout", cz.kloron.addons.ui.HudLayout.save())

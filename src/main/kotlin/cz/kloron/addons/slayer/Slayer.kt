@@ -443,6 +443,8 @@ object Slayer {
     fun profitRows(pd: SlayerProfit.Data = SlayerProfit.shown): List<Row> {
         val t = type ?: (if (Hypixel.inSkyblock) areaType() else null) ?: return emptyList()
         if (!Config.panelProfit.value) return emptyList()
+        // shown before your first kill too (just in the area): the drops need their prices now
+        cz.kloron.addons.util.Prices.ensure()
         val now = System.currentTimeMillis()
         val out = ArrayList<Row>()
         val total = pd === SlayerProfit.total
@@ -454,7 +456,8 @@ object Slayer {
             val hours = (if (total) pd.activeMs else sessionElapsed(now)) / 3_600_000.0
             val color = if (profit >= 0) Access.goodColor() else Access.badColor()
             fun signed(v: Double) = (if (v >= 0) "+" else "-") + DoubleOrNothing.coins(kotlin.math.abs(v))
-            for (l in SlayerProfit.breakdown(pd, Config.panelDrops.value)) out += Row.Item(l.count, l.name, l.color, signed(l.value), if (l.value >= 0) Access.goodColor() else Access.badColor())
+            val inInventory = Minecraft.getInstance().gui.screen() is net.minecraft.client.gui.screens.inventory.InventoryScreen
+            for (l in SlayerProfit.breakdown(pd, Config.panelDrops.value, inInventory)) out += Row.Item(l.count, l.name, l.color, signed(l.value), if (l.value >= 0) Access.goodColor() else Access.badColor())
             val ms = if (total) pd.activeMs else sessionElapsed(now)
             out += Row.Stat(if (total) "Slaying time" else "Session time", uptime(ms), 0xFF9CA3AF.toInt())
             if (hours > 0.01) out += Row.Stat("Profit per hour", signed(profit / hours), color)

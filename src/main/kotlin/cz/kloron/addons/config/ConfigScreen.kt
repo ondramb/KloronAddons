@@ -27,6 +27,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
         const val ROW_PAD = 6
         const val CONTROL_W = 112
         const val CHOICE_W = 104
+        private val modifierKeys = setOf(InputConstants.KEY_LSHIFT, InputConstants.KEY_RSHIFT, InputConstants.KEY_LCONTROL, InputConstants.KEY_RCONTROL, InputConstants.KEY_LALT, InputConstants.KEY_RALT)
         const val PREVIEW_H = 96
         const val CONFIRM_MS = 3000L
         const val MAX_DESC_LINES = 2
@@ -308,6 +309,13 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
             is Config.ColorOption -> drawSwatches(g, option, ctrlX, ctrlCy, mouseX, mouseY)
             is Config.Choice -> drawChoice(g, option, ctrlCy, mouseX, mouseY)
             is Config.Info -> g.fill(cardX + 2, y + 4, cardX + 4, y + rh - 4, Theme.accent)
+            is Config.Bind -> {
+                val (bx, by, bw) = choiceRect(ctrlCy)
+                val waiting = listening === option
+                val bh = inRect(mouseX, mouseY, bx, by, bw, 16)
+                Draw.roundBordered(g, bx, by, bw, 16, Theme.FIELD, if (waiting || bh) Theme.accent else Theme.SURFACE_BORDER)
+                Draw.centered(g, Draw.ellipsize(if (waiting) "> press a key <" else option.label, bw - 8), bx + bw / 2, by + 4, if (waiting) Theme.accent else Theme.TEXT)
+            }
             is Config.Action -> {
                 val (bx, by, bw) = choiceRect(ctrlCy)
                 val bh = inRect(mouseX, mouseY, bx, by, bw, 16)
@@ -550,7 +558,14 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
     }
 
     // ---------------------------------------------------------------------------------- input
+    /** The key option waiting for its new key or mouse button. */
+    private var listening: Config.Bind? = null
+
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        listening?.let {
+            it.set(Config.Bind.encode(InputConstants.Type.MOUSE.getOrCreate(event.button()), event.modifiers()))
+            listening = null; Config.save(); return true
+        }
         val mx = event.x(); val my = event.y()
         val button = event.button()
         if (button != InputConstants.MOUSE_BUTTON_LEFT && button != InputConstants.MOUSE_BUTTON_RIGHT) {
@@ -654,6 +669,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
                     }
                     is Config.Choice -> {}
                     is Config.Info -> {}
+                    is Config.Bind -> if (inRect(mx, my, choiceRect(cy).first, cy - 8, CHOICE_W, 16)) listening = option
                     is Config.Action -> option.run()
                 }
                 return true
@@ -695,6 +711,13 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
     }
 
     override fun keyPressed(event: KeyEvent): Boolean {
+        listening?.let {
+            if (event.isEscape()) { listening = null; return true }
+            // Shift, Ctrl and Alt alone wait for the key that goes with them
+            if (event.key() in modifierKeys) return true
+            it.set(Config.Bind.encode(InputConstants.getKey(event), event.modifiers()))
+            listening = null; Config.save(); return true
+        }
         if (search.isFocused) {
             if (event.isEscape()) { search.isFocused = false; setFocused(null); return true }
             if (search.keyPressed(event)) return true
