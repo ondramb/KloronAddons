@@ -170,7 +170,7 @@ object ModUsers {
         val name = mc.user.name
         attempted = "$want:$style"
         when {
-            want && (!listed.equals(name, ignoreCase = true) || Config.listedStyle != style) -> send("register", mc)
+            want && (!listed.equals(name, ignoreCase = true) || (Config.listedStyle ?: "none") != style) -> send("register", mc) // listed before styles existed = no style
             !want && listed != null -> {
                 if (listed.equals(name, ignoreCase = true)) send("remove", mc)
                 else { Config.listedAs = null; Config.save() } // listed with another account: can't prove it here
@@ -255,7 +255,9 @@ object ModUsers {
                 } else {
                     KloronAddons.LOGGER.warn("KloronAddons user list {} failed: {}", action, result)
                     Msg.chat(
-                        (if (action == "register") "Could not add you to the KloronAddons user list: " else "Could not remove you from the KloronAddons user list: ") +
+                        (if (action == "remove") "Could not remove you from the KloronAddons user list: "
+                            else if (Config.listedAs.equals(name, ignoreCase = true)) "You are on the KloronAddons user list, but your name style could not be updated: "
+                            else "Could not add you to the KloronAddons user list: ") +
                             reason(result) + " It will try again next time you start the game.",
                         ChatFormatting.YELLOW
                     )

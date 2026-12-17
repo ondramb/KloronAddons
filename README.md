@@ -304,6 +304,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.8.12**: Fixed: players already on the user list were sent to the list again at every game start, and without a Mojang chat key got a "Could not add you" message although they were still listed.
 - **1.8.11**: Name styles: animated colours (rainbow, shimmer, fire, pulse, blink...) and bold or italic for your name in the tab list, seen by other KloronAddons users when you are on the user list.
 - **1.8.10**: Fixed: with a compact tab list from another mod (SkyHanni, SkyBlockAddons) your own name and other KloronAddons users' names disappeared from the tab list.
 - **1.8.9**: Blaze demon timer is more exact: it ends the moment your demon first loses health (it can be hit before it reports landing) and learns that time.
