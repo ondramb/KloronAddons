@@ -2,6 +2,7 @@
  * KloronAddons users list (opt-in).
  *
  * GET  /users     -> {"users": ["Name", ...], "styles": {"name": "rainbow-b"}}   (public, cached for 5 minutes)
+ *                     ?fresh=<anything> skips the cache, at most once per 30 s (any other query is ignored)
  * POST /register  -> adds the player
  * POST /remove    -> removes the player
  *
@@ -128,12 +129,22 @@ export default {
 
     if (request.method === "GET" && url.pathname === "/users") {
       const cache = caches.default;
-      const cached = await cache.match(request);
+      // one cache entry whatever the query: "?anything" must not skip the cache (every miss reads KV)
+      const key = new Request(url.origin + "/users");
+      // "?fresh=..." (/ka users reload) skips it at most once per 30 s, whoever asks
+      if (url.searchParams.has("fresh")) {
+        const gate = new Request(url.origin + "/__fresh-gate");
+        if (!(await cache.match(gate))) {
+          await cache.put(gate, new Response("1", { headers: { "cache-control": "public, max-age=30" } }));
+          await cache.delete(key);
+        }
+      }
+      const cached = await cache.match(key);
       if (cached) return cached;
       const users = JSON.parse((await env.USERS.get("all")) ?? "[]");
       const styles = JSON.parse((await env.USERS.get("styles")) ?? "{}");
       const response = json(200, { users, styles }, { "cache-control": "public, max-age=300" });
-      ctx.waitUntil(cache.put(request, response.clone()));
+      ctx.waitUntil(cache.put(key, response.clone()));
       return response;
     }
 
