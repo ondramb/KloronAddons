@@ -1,7 +1,7 @@
 # KloronAddons user list (Cloudflare Worker)
 
-- `GET /users` - the public list, `{"users": [...]}`
-- `POST /register` / `POST /remove` - `{name, uuid, expiresAt, publicKey, keySignature, signature}`
+- `GET /users` - the public list, `{"users": [...], "styles": {"name": "rainbow-b"}}`
+- `POST /register` / `POST /remove` - `{name, uuid, expiresAt, publicKey, keySignature, signature}`; `/register` may add `style` (a short code like `rainbow-b`, then signed as `...:<unix minute>:<style>`)
 
 The mod only calls `/register` or `/remove` when the player turns "Show me to other users" on or
 off. Ownership is proven with the account's chat-signing key: `publicKey` + `expiresAt` +

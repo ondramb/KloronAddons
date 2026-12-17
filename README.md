@@ -250,6 +250,11 @@ Mojang's certificate and the signature, and looks up the current name of that UU
 token and private key never leave the game. Turn the option off and you are removed again.
 The list service is a small Cloudflare Worker; its code is in [`worker/`](worker).
 
+**Name style**: make your name in the tab list shine, flow or blink (Rainbow, Gold and Ice shimmer,
+Fire, Toxic, Galaxy, Ocean, Red pulse, Blink), optionally bold or italic. You see it right away; with
+"Show me to other users" on, only the short style code is added to your list entry, so other users
+see it too (within about 15 minutes) and you see theirs. Frozen with "Reduce motion".
+
 ![Tab list with a level colour and the KloronAddons icon](docs/images/tab-list.png)
 
 ![Level colours](docs/images/level-colors.jpg)
@@ -299,6 +304,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.8.11**: Name styles: animated colours (rainbow, shimmer, fire, pulse, blink...) and bold or italic for your name in the tab list, seen by other KloronAddons users when you are on the user list.
 - **1.8.10**: Fixed: with a compact tab list from another mod (SkyHanni, SkyBlockAddons) your own name and other KloronAddons users' names disappeared from the tab list.
 - **1.8.9**: Blaze demon timer is more exact: it ends the moment your demon first loses health (it can be hit before it reports landing) and learns that time.
 - **1.8.8**: Blaze: a countdown until the Demonlord's two demons land and can be hit, movable in the HUD editor. Fixed: the forge overlay's last slot flickered when the tab list widget showed fewer slots than The Forge menu.

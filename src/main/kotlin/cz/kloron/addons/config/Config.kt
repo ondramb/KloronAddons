@@ -306,6 +306,14 @@ object Config {
         "tab.showMe", Category.TAB, false,
         "Show me to other users", "Adds your Minecraft name to the public KloronAddons user list, so other users see the mark behind your name. To prove the account is yours, the request is signed with your account's chat-signing key, which Mojang certifies - your login and private key never leave the game. Turn it off to be removed again."
     )
+    val nameStyle = choice(
+        "tab.nameStyle", Category.TAB, 0, cz.kloron.addons.ui.NameStyles.styles.map { it.label },
+        "Name style", "How your name looks in the tab list: colours that shine, flow or blink. You see it right away; with \"Show me to other users\" on, other KloronAddons users see it too (within about 15 minutes), and you see theirs."
+    ).apply { enabledWhen = { modUsers.value }; disabledHint = "Turn on \"KloronAddons users\" first." }
+    val nameFont = choice(
+        "tab.nameFont", Category.TAB, 0, cz.kloron.addons.ui.NameStyles.fonts,
+        "Name font", "Bold or italic letters for your name in the tab list, with the name style."
+    ).apply { enabledWhen = { modUsers.value }; disabledHint = "Turn on \"KloronAddons users\" first." }
     val levelColorSet = choice(
         "tab.levelColorSet", Category.TAB, 0, cz.kloron.addons.ui.LevelColors.setNames,
         "Colour set", "Which colours the new levels use. The preview above shows every level with its colour name. The highest level is animated in every set."
@@ -715,6 +723,8 @@ object Config {
 
     /** The name this installation put on the public user list ("Show me to other users"), if any. */
     var listedAs: String? = null
+    /** The name style the user list has for [listedAs]. */
+    var listedStyle: String? = null
     val lockedSlots = mutableSetOf<Int>()
 
     /** Page icons as saved item data (decoded when a world is loaded), keyed by page index. */
@@ -853,6 +863,7 @@ object Config {
                 cz.kloron.addons.util.ChatAlerts.rules += cz.kloron.addons.util.ChatAlerts.Rule(o.get("match").asString, o.get("title")?.asString ?: "")
             }
             listedAs = root.get("listedAs")?.takeIf { it.isJsonPrimitive }?.asString
+            listedStyle = root.get("listedStyle")?.takeIf { it.isJsonPrimitive }?.asString
         } catch (e: Exception) {
             KloronAddons.LOGGER.error("Could not read config, using defaults", e)
         }
@@ -880,6 +891,7 @@ object Config {
                 cz.kloron.addons.util.ChatAlerts.rules.forEach { r -> add(JsonObject().apply { addProperty("match", r.match); addProperty("title", r.title) }) }
             })
             listedAs?.let { root.addProperty("listedAs", it) }
+            listedStyle?.let { root.addProperty("listedStyle", it) }
             Files.createDirectories(file.parent)
             val tmp = file.resolveSibling("config.json.tmp")
             Files.writeString(tmp, gson.toJson(root))

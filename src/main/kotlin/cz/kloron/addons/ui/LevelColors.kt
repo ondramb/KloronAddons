@@ -102,7 +102,23 @@ object LevelColors {
         if (!Config.levelColors.value || !Config.levelColorsChat.value || !Hypixel.inSkyblock) message else recolor(message)
 
     private fun recolor(component: Component): Component {
-        // flatten to characters with their style; old-style "§" codes inside the text are turned into styles too
+        val (text, styles) = flatten(component)
+
+        val match = levelRegex.find(text) ?: return component
+        if (match.range.first > 12) return component
+        if (match.range.first > 0 && text[match.range.first - 1] != ' ') return component
+        val level = match.groupValues[1].toIntOrNull() ?: return component
+        val tier = tierFor(level) ?: return component
+
+        val digits = match.groups[1]!!.range
+        val n = digits.last - digits.first + 1
+        for (i in digits) styles[i] = styles[i].withColor(colorAt(tier, i - digits.first, n))
+
+        return rebuild(text.toString(), styles)
+    }
+
+    /** The text of [component] with each character's style; old-style "§" codes inside the text are turned into styles too. */
+    fun flatten(component: Component): Pair<StringBuilder, ArrayList<Style>> {
         val styles = ArrayList<Style>()
         val text = StringBuilder()
         component.visit(FormattedText.StyledContentConsumer<Unit> { base, s ->
@@ -122,18 +138,11 @@ object LevelColors {
             }
             Optional.empty()
         }, Style.EMPTY)
+        return text to styles
+    }
 
-        val match = levelRegex.find(text) ?: return component
-        if (match.range.first > 12) return component
-        if (match.range.first > 0 && text[match.range.first - 1] != ' ') return component
-        val level = match.groupValues[1].toIntOrNull() ?: return component
-        val tier = tierFor(level) ?: return component
-
-        val digits = match.groups[1]!!.range
-        val n = digits.last - digits.first + 1
-        for (i in digits) styles[i] = styles[i].withColor(colorAt(tier, i - digits.first, n))
-
-        // rebuild, joining neighbouring characters with the same style
+    /** Back to a component, joining neighbouring characters with the same style. */
+    fun rebuild(text: String, styles: List<Style>): Component {
         val out: MutableComponent = Component.empty()
         var start = 0
         for (i in 1..text.length) {

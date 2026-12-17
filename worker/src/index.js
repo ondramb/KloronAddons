@@ -1,11 +1,12 @@
 /**
  * KloronAddons users list (opt-in).
  *
- * GET  /users     -> {"users": ["Name", ...]}   (public, cached for 5 minutes)
+ * GET  /users     -> {"users": ["Name", ...], "styles": {"name": "rainbow-b"}}   (public, cached for 5 minutes)
  * POST /register  -> adds the player
  * POST /remove    -> removes the player
  *
- * POST body: {name, uuid, expiresAt, publicKey, keySignature, signature}
+ * POST body: {name, uuid, expiresAt, publicKey, keySignature, signature[, style]}
+ * A register with a style signs "...:<unix minute>:<style>"; the style is a short code the mod draws itself.
  *
  * Ownership check, without any login token: every Minecraft account gets a chat-signing key pair
  * from Mojang, and Mojang signs the public half together with the player's UUID ("player
@@ -18,6 +19,7 @@
 const NAME = /^[A-Za-z0-9_]{3,16}$/;
 const UUID = /^[0-9a-f]{32}$/;
 const WINDOW_MINUTES = 5;
+const STYLE = /^[a-z0-9_-]{1,24}$/;
 
 // https://api.minecraftservices.com/publickeys -> playerCertificateKeys
 const MOJANG_CERT_KEYS = [
@@ -62,10 +64,10 @@ async function mojangSigned(uuid, expiresAt, publicKey, keySignature) {
   return false;
 }
 
-async function playerSigned(action, uuid, name, publicKey, signature) {
+async function playerSigned(action, uuid, name, publicKey, signature, style) {
   const minute = Math.floor(Date.now() / 60000);
   for (let m = minute - WINDOW_MINUTES; m <= minute + 1; m++) {
-    const text = new TextEncoder().encode(`kloronaddons:${action}:${uuid}:${name.toLowerCase()}:${m}`);
+    const text = new TextEncoder().encode(`kloronaddons:${action}:${uuid}:${name.toLowerCase()}:${m}` + (style ? `:${style}` : ""));
     try {
       if (await verify(publicKey, "SHA-256", signature, text)) return true;
     } catch {
@@ -95,19 +97,28 @@ async function currentName(uuid) {
   return null;
 }
 
-async function rebuild(env, changedLower, canonical) {
+async function rebuild(env, changedLower, canonical, style) {
   const names = new Map();
+  const styles = {};
   let cursor;
   do {
     const page = await env.USERS.list({ prefix: "u:", cursor });
-    for (const key of page.keys) names.set(key.name.slice(2), key.metadata?.name ?? key.name.slice(2));
+    for (const key of page.keys) {
+      const lower = key.name.slice(2);
+      names.set(lower, key.metadata?.name ?? lower);
+      if (key.metadata?.style && key.metadata.style !== "none") styles[lower] = key.metadata.style;
+    }
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
   // listing can lag a little behind the write we just did
-  if (canonical) names.set(changedLower, canonical);
-  else names.delete(changedLower);
+  delete styles[changedLower];
+  if (canonical) {
+    names.set(changedLower, canonical);
+    if (style && style !== "none") styles[changedLower] = style;
+  } else names.delete(changedLower);
   const list = [...names.values()].sort((a, b) => a.localeCompare(b));
   await env.USERS.put("all", JSON.stringify(list));
+  await env.USERS.put("styles", JSON.stringify(styles));
   return list.length;
 }
 
@@ -120,7 +131,8 @@ export default {
       const cached = await cache.match(request);
       if (cached) return cached;
       const users = JSON.parse((await env.USERS.get("all")) ?? "[]");
-      const response = json(200, { users }, { "cache-control": "public, max-age=300" });
+      const styles = JSON.parse((await env.USERS.get("styles")) ?? "{}");
+      const response = json(200, { users, styles }, { "cache-control": "public, max-age=300" });
       ctx.waitUntil(cache.put(request, response.clone()));
       return response;
     }
@@ -144,18 +156,23 @@ export default {
       } catch {
         return json(400, { error: "bad request" });
       }
+      const style = action === "register" && body?.style != null ? String(body.style) : null;
       if (!NAME.test(name) || !UUID.test(uuid) || !Number.isSafeInteger(expiresAt)) return json(400, { error: "bad request" });
+      if (style !== null && !STYLE.test(style)) return json(400, { error: "bad request" });
       if (expiresAt < Date.now()) return json(403, { error: "key expired" });
       if (!(await mojangSigned(uuid, expiresAt, publicKey, keySignature))) return json(403, { error: "key not signed by Mojang" });
-      if (!(await playerSigned(action, uuid, name, publicKey, signature))) return json(403, { error: "bad signature" });
+      if (!(await playerSigned(action, uuid, name, publicKey, signature, style))) return json(403, { error: "bad signature" });
       const canonical = await currentName(uuid);
       if (!canonical) return json(503, { error: "name lookup unavailable" });
       if (canonical.toLowerCase() !== name.toLowerCase()) return json(403, { error: "name does not match account" });
 
       const lower = canonical.toLowerCase();
       if (action === "register") {
-        await env.USERS.put(`u:${lower}`, "", { metadata: { name: canonical, uuid } });
-        const count = await rebuild(env, lower, canonical);
+        // an older mod sends no style: keep the one stored
+        const old = style === null ? (await env.USERS.getWithMetadata(`u:${lower}`)).metadata?.style : null;
+        const kept = style ?? old ?? undefined;
+        await env.USERS.put(`u:${lower}`, "", { metadata: { name: canonical, uuid, style: kept } });
+        const count = await rebuild(env, lower, canonical, kept);
         return json(200, { ok: true, name: canonical, count });
       }
       await env.USERS.delete(`u:${lower}`);

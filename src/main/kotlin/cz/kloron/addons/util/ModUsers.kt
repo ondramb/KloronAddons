@@ -4,6 +4,8 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import cz.kloron.addons.KloronAddons
 import cz.kloron.addons.config.Config
+import cz.kloron.addons.ui.LevelColors
+import cz.kloron.addons.ui.NameStyles
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.PlayerInfo
@@ -50,12 +52,20 @@ object ModUsers {
 
     @Volatile
     private var names: Set<String> = emptySet()
+    /** Name style code of each listed user (lower-case name), from the user-list service. */
+    @Volatile
+    private var styles: Map<String, String> = emptyMap()
     @Volatile
     private var loading = false
     private var loadedAt = 0L
 
     /** The "Show me" state we last tried to apply this game start (no retry loop on failures). */
-    private var attempted: Boolean? = null
+    private var attempted: String? = null
+    private var lastStyle: String? = null
+    private var styleSince = 0L
+
+    /** Your own name style code, from the settings. */
+    private fun myStyle() = NameStyles.code(Config.nameStyle.value, Config.nameFont.value)
 
     /** Failures that may pass on their own (the chat key not fetched yet, Mojang or the network down): tried again quietly. */
     private var quietRetries = 0
@@ -75,14 +85,16 @@ object ModUsers {
     // "[287] Name ...", "[MVP+] Name", or just "Name"
     private val nameRegex = Regex("^(?:\\[[^\\]]*] )*([A-Za-z0-9_]{3,16})(?![A-Za-z0-9_])")
 
-    private fun get(url: String): Set<String> {
+    private fun get(url: String): com.google.gson.JsonObject {
         val request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(10))
             .header("User-Agent", "KloronAddons/${KloronAddons.VERSION}").GET().build()
         val response = client.send(request, HttpResponse.BodyHandlers.ofString())
         if (response.statusCode() != 200) error("HTTP ${response.statusCode()}")
-        return JsonParser.parseString(response.body()).asJsonObject.getAsJsonArray("users")
-            .map { it.asString.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+        return JsonParser.parseString(response.body()).asJsonObject
     }
+
+    private fun usersOf(o: com.google.gson.JsonObject) =
+        o.getAsJsonArray("users").map { it.asString.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
 
     private fun ensureLoaded() {
         if (loading) return
@@ -94,7 +106,9 @@ object ModUsers {
             val all = HashSet<String>()
             for (url in listOf("$SERVICE/users", GITHUB_LIST)) {
                 try {
-                    all += get(url)
+                    val o = get(url)
+                    all += usersOf(o)
+                    o.getAsJsonObject("styles")?.let { st -> styles = st.entrySet().associate { (k, v) -> k.lowercase() to v.asString } }
                 } catch (e: Exception) {
                     KloronAddons.LOGGER.warn("Could not load KloronAddons users from {}: {}", url, e.toString())
                 }
@@ -115,8 +129,16 @@ object ModUsers {
         val shown = nameRegex.find(name.string.trim())?.groupValues?.get(1)?.lowercase()
         val self = Minecraft.getInstance().user.name.lowercase()
         val candidates = listOfNotNull(shown, info.profile.name.lowercase())
-        if (candidates.none { it == self || it in names }) return name
-        return name.copy().append(pad)
+        val user = candidates.firstOrNull { it == self || it in names } ?: return name
+        // your own style shows right away; others' come with the user list
+        val code = if (user == self) myStyle() else styles[user]
+        val styled = if (code == null) name else run {
+            val text = LevelColors.flatten(name).first.toString()
+            val lead = text.length - text.trimStart().length
+            val range = nameRegex.find(text.trimStart())?.groups?.get(1)?.range ?: return@run name
+            NameStyles.apply(name, (range.first + lead)..(range.last + lead), code)
+        }
+        return styled.copy().append(pad)
     }
 
     /** Called by the tab list right after it drew [name] at [x], [y]: draws the icon over the tagged spaces. */
@@ -136,14 +158,19 @@ object ModUsers {
     /** Every tick: applies the "Show me" option once it changes (and once per game start). */
     fun tick(mc: Minecraft) {
         if (busy || mc.player == null) return
-        if (retryAt != 0L && System.currentTimeMillis() >= retryAt) { retryAt = 0L; attempted = null }
+        val now = System.currentTimeMillis()
+        if (retryAt != 0L && now >= retryAt) { retryAt = 0L; attempted = null }
         val want = Config.showMe.value
-        if (attempted == want) return
+        val style = myStyle()
+        // wait until the style has stayed the same a few seconds, so clicking through them sends one request
+        if (style != lastStyle) { lastStyle = style; styleSince = now }
+        if (now - styleSince < 4_000L) return
+        if (attempted == "$want:$style") return
         val listed = Config.listedAs
         val name = mc.user.name
-        attempted = want
+        attempted = "$want:$style"
         when {
-            want && !listed.equals(name, ignoreCase = true) -> send("register", mc)
+            want && (!listed.equals(name, ignoreCase = true) || Config.listedStyle != style) -> send("register", mc)
             !want && listed != null -> {
                 if (listed.equals(name, ignoreCase = true)) send("remove", mc)
                 else { Config.listedAs = null; Config.save() } // listed with another account: can't prove it here
@@ -169,6 +196,7 @@ object ModUsers {
     private fun send(action: String, mc: Minecraft) {
         val user = mc.user
         val name = user.name
+        val style = myStyle()
         busy = true
         Thread({
             val result = try {
@@ -176,7 +204,7 @@ object ModUsers {
                     .orElseThrow { IllegalStateException("no chat signing key for this account") }
                 val data = keyPair.publicKey().data()
                 val uuid = user.profileId.toString().replace("-", "")
-                val text = "kloronaddons:$action:$uuid:${name.lowercase()}:${System.currentTimeMillis() / 60000}"
+                val text = "kloronaddons:$action:$uuid:${name.lowercase()}:${System.currentTimeMillis() / 60000}" + if (action == "register") ":$style" else ""
                 val signature = Signature.getInstance("SHA256withRSA").run {
                     initSign(keyPair.privateKey()); update(text.toByteArray()); sign()
                 }
@@ -188,6 +216,7 @@ object ModUsers {
                     addProperty("publicKey", b64.encodeToString(data.key().encoded))
                     addProperty("keySignature", b64.encodeToString(data.keySignature()))
                     addProperty("signature", b64.encodeToString(signature))
+                    if (action == "register") addProperty("style", style)
                 }.toString()
                 val request = HttpRequest.newBuilder(URI.create("$SERVICE/$action")).timeout(Duration.ofSeconds(15))
                     .header("User-Agent", "KloronAddons/${KloronAddons.VERSION}")
@@ -211,11 +240,14 @@ object ModUsers {
                 }
                 quietRetries = 0
                 if (result == null) {
+                    val firstTime = !Config.listedAs.equals(name, ignoreCase = true)
                     Config.listedAs = if (action == "register") name else null
+                    Config.listedStyle = if (action == "register") style else null
                     Config.save()
                     if (action == "register") {
                         names = names + name.lowercase()
-                        Msg.chat("You are now on the KloronAddons user list. Other users see the KloronAddons icon behind your name.", ChatFormatting.GREEN)
+                        styles = styles + (name.lowercase() to style)
+                        if (firstTime) Msg.chat("You are now on the KloronAddons user list. Other users see the KloronAddons icon behind your name.", ChatFormatting.GREEN)
                     } else {
                         names = names - name.lowercase()
                         Msg.chat("You were removed from the KloronAddons user list.", ChatFormatting.GRAY)
