@@ -105,9 +105,12 @@ object ModUsers {
         }, "KloronAddons-Users").apply { isDaemon = true }.start()
     }
 
+    /** True while the vanilla tab list draws; set by PlayerTabOverlayMixin. */
+    @JvmField var tabRendering = false
+
     @JvmStatic
     fun decorate(name: Component?, info: PlayerInfo): Component? {
-        if (name == null || !Config.modUsers.value) return name
+        if (name == null || !tabRendering || !Config.modUsers.value) return name
         ensureLoaded()
         val shown = nameRegex.find(name.string.trim())?.groupValues?.get(1)?.lowercase()
         val self = Minecraft.getInstance().user.name.lowercase()

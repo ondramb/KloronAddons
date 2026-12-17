@@ -12,6 +12,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -26,6 +27,13 @@ public abstract class PlayerTabOverlayMixin {
         Component recolored = ModUsers.decorate(LevelColors.recolorTab(original), info);
         if (recolored != original) cir.setReturnValue(recolored);
     }
+
+    /** Only the vanilla tab list gets the icon's padding: other mods (compact tab) read the names too and must get them clean. */
+    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    private void kloron$tabStart(CallbackInfo ci) { ModUsers.tabRendering = true; }
+
+    @Inject(method = "extractRenderState", at = @At("RETURN"))
+    private void kloron$tabEnd(CallbackInfo ci) { ModUsers.tabRendering = false; }
 
     /** The player name text in the tab list: draw it, then the user icon over its tagged padding. */
     @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE",

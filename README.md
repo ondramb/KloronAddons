@@ -299,6 +299,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.8.10**: Fixed: with a compact tab list from another mod (SkyHanni, SkyBlockAddons) your own name and other KloronAddons users' names disappeared from the tab list.
 - **1.8.9**: Blaze demon timer is more exact: it ends the moment your demon first loses health (it can be hit before it reports landing) and learns that time.
 - **1.8.8**: Blaze: a countdown until the Demonlord's two demons land and can be hit, movable in the HUD editor. Fixed: the forge overlay's last slot flickered when the tab list widget showed fewer slots than The Forge menu.
 - **1.8.7**: New Mining category: a pickaxe ability timer (cooldown, READY alert), a forge overlay (from The Forge menu or the tab list widget, to the second, with a chat message when an item is done) and a mining profit panel (session / total, pause, reset, click items to edit or remove). Every HUD panel can have its own title and edge colour (sack items, value, profit per hour) in the mines. Click a drop in the slayer profit panel in your inventory to edit its amount or remove it, each asks to confirm. Fixed: items bought on the bazaar or auction house (or put into sacks by hand) counted as slayer drops.
