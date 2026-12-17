@@ -35,12 +35,15 @@ object NameStyles {
     private val fontKeys = listOf("", "b", "i", "bi")
 
     /** "rainbow-b" for Rainbow in bold; "none" for a plain name; "-x" at the end hides the KloronAddons icon. */
-    fun code(style: Int, font: Int, hideIcon: Boolean = false): String =
+    fun code(style: Int, font: Int, hideIcon: Boolean = false, rank: Boolean = false): String =
         (if (style <= 0 && font <= 0) "none" else styles[style.coerceIn(styles.indices)].key + fontKeys[font.coerceIn(fontKeys.indices)].let { if (it.isEmpty()) "" else "-$it" }) +
-            if (hideIcon) "-x" else ""
+            (if (hideIcon) "-x" else "") + (if (rank) "-r" else "")
 
     /** Whether the user with style [code] shows the KloronAddons icon. */
     fun showsIcon(code: String?) = code == null || "x" !in code.split('-').drop(1)
+
+    /** Whether the user with style [code] wants their rank ("[MVP+]") in chat styled too. */
+    fun stylesRank(code: String) = "r" in code.split('-').drop(1)
 
     /** [component] with the characters [range] drawn in the style [code]; unknown codes change nothing. */
     fun apply(component: Component, range: IntRange, code: String): Component {

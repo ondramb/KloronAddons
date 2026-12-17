@@ -310,6 +310,10 @@ object Config {
         "tab.showIcon", Category.TAB, true,
         "Show my icon", "Shows the KloronAddons icon behind your name. Off = your name has no icon, for you and (with \"Show me to other users\") for other KloronAddons users too, who still see your name style."
     ).apply { enabledWhen = { modUsers.value }; disabledHint = "Turn on \"KloronAddons users\" first." }
+    val styleRank = toggle(
+        "tab.styleRank", Category.TAB, false,
+        "Style my rank too", "Your rank (like [MVP+]) gets your name style too, in chat, the tab list and above your head. Other KloronAddons users see that with \"Show me to other users\"."
+    ).apply { enabledWhen = { modUsers.value }; disabledHint = "Turn on \"KloronAddons users\" first." }
     val nameStyle = choice(
         "tab.nameStyle", Category.TAB, 0, cz.kloron.addons.ui.NameStyles.styles.map { it.label },
         "Name style", "How your name looks in the tab list: colours that shine, flow or blink. You see it right away; with \"Show me to other users\" on, other KloronAddons users see it too (within about 15 minutes), and you see theirs."

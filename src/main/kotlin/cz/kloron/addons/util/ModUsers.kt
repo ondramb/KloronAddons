@@ -66,7 +66,7 @@ object ModUsers {
     private var styleSince = 0L
 
     /** Your own name style code, from the settings. */
-    private fun myStyle() = NameStyles.code(Config.nameStyle.value, Config.nameFont.value, !Config.showIcon.value)
+    private fun myStyle() = NameStyles.code(Config.nameStyle.value, Config.nameFont.value, !Config.showIcon.value, Config.styleRank.value)
 
     /** Failures that may pass on their own (the chat key not fetched yet, Mojang or the network down): tried again quietly. */
     private var quietRetries = 0
@@ -145,6 +145,7 @@ object ModUsers {
     @JvmStatic
     fun decorateNameTag(name: Component?, profileName: String): Component? = decorate(name, profileName, false)
 
+    private val rankBefore = Regex("\\[(?:VIP|MVP|YOUTUBE|ADMIN|GM|MOD|HELPER|PIG|OWNER|STAFF)[^\\]]{0,4}] $")
     private val wordRegex = Regex("(?<![A-Za-z0-9_])[A-Za-z0-9_]{3,16}(?![A-Za-z0-9_])")
 
     /**
@@ -165,7 +166,11 @@ object ModUsers {
         for (m in wordRegex.findAll(text)) {
             val user = m.value.lowercase()
             val code = (if (user == self) myStyle() else if (user in names) styles[user] else null) ?: continue
-            for (i in m.range) chars[i] = NameStyles.restyle(code, i - m.range.first, m.value.length, chars[i])
+            // "[MVP+] " right before the name, with "Style my rank too"
+            val rank = if (NameStyles.stylesRank(code)) rankBefore.find(text.substring(0, m.range.first)) else null
+            val from = rank?.range?.first ?: m.range.first
+            val n = m.range.last - from + 1
+            for (i in from..m.range.last) if (text[i] != ' ') chars[i] = NameStyles.restyle(code, i - from, n, chars[i])
             changed = true
         }
         if (!changed) return line
@@ -186,7 +191,10 @@ object ModUsers {
         val styled = if (code == null) name else run {
             val lead = text.length - text.trimStart().length
             val range = nameRegex.find(text.trimStart())?.groups?.get(1)?.range ?: return@run name
-            NameStyles.apply(name, (range.first + lead)..(range.last + lead), code)
+            val start = range.first + lead
+            // "[MVP+] " right before the name, with "Style my rank too"
+            val from = (if (NameStyles.stylesRank(code)) rankBefore.find(text.substring(0, start))?.range?.first else null) ?: start
+            NameStyles.apply(name, from..(range.last + lead), code)
         }
         // colours keep the text the same, so tab lists of other mods (they read these names too) still parse them;
         // the icon's padding would not, so it goes only into the vanilla tab list

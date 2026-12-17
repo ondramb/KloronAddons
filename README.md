@@ -255,7 +255,7 @@ Fire, Toxic, Galaxy, Ocean, Red pulse, Blink), optionally bold or italic. You se
 "Show me to other users" on, only the short style code is added to your list entry, so other users
 see it too (within about 15 minutes) and you see theirs. Frozen with "Reduce motion". `/ka users reload` loads the
 list right away. Works in Skyblocker's tab list too, on the name tag above the player's head and
-for their name in chat (animated, wherever it appears in a line). **Show my icon** off hides the icon behind your name, for others too.
+for their name in chat (animated, wherever it appears in a line). **Show my icon** off hides the icon behind your name, for others too. **Style my rank too** gives your rank (like [MVP+]) your name style as well.
 
 ![Tab list with a level colour and the KloronAddons icon](docs/images/tab-list.png)
 
@@ -306,6 +306,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.8.16**: New SkyBlock level colours now also on the name tag above players' heads. New "Style my rank too" option: your rank (like [MVP+]) gets your name style in chat, the tab list and above your head (other users see it too).
 - **1.8.15**: Name styles in chat are now animated like in the tab list and apply to every mention of a KloronAddons user in a line (e.g. "has joined"), not only to whoever writes.
 - **1.8.14**: Name styles also on the name tag above a player's head and for their name in chat. New "Show my icon" option hides the KloronAddons icon behind your name (other users see that too).
 - **1.8.13**: Name styles and the user icon now show in Skyblocker's tab list on SkyBlock, and name styles in tab lists of other mods. Fixed: names written with old colour codes (e.g. MVP++) got no style in some tab lists. New `/ka users reload` loads the user list and name styles right away.
