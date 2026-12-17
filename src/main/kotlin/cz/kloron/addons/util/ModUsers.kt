@@ -65,7 +65,7 @@ object ModUsers {
     private var styleSince = 0L
 
     /** Your own name style code, from the settings. */
-    private fun myStyle() = NameStyles.code(Config.nameStyle.value, Config.nameFont.value)
+    private fun myStyle() = NameStyles.code(Config.nameStyle.value, Config.nameFont.value, !Config.showIcon.value)
 
     /** Failures that may pass on their own (the chat key not fetched yet, Mojang or the network down): tried again quietly. */
     private var quietRetries = 0
@@ -140,6 +140,24 @@ object ModUsers {
     @JvmStatic
     fun decorateSkyblocker(name: Component): Component = decorate(name, null, true) ?: name
 
+    /** The name tag above a player's head. */
+    @JvmStatic
+    fun decorateNameTag(name: Component?, profileName: String): Component? = decorate(name, profileName, false)
+
+    // the speaker of a chat line: "[613] [MVP+] Kloron: hi", "Guild > [MVP+] Kloron [Officer]: hi", "From [VIP] Kloron: hi"
+    private val chatSpeaker = Regex("(?:^|> |From |To )(?:\\[[^\\]]*] )*([A-Za-z0-9_]{3,16})(?: \\[[^\\]]*])?: ")
+
+    /** A chat line from a KloronAddons user: their name in their style (as it was when the line came; chat lines don't animate). */
+    fun decorateChat(message: Component): Component {
+        if (!Config.modUsers.value) return message
+        ensureLoaded()
+        val text = LevelColors.flatten(message).first.toString()
+        val speaker = chatSpeaker.find(text)?.groups?.get(1) ?: return message
+        val user = speaker.value.lowercase()
+        val code = if (user == Minecraft.getInstance().user.name.lowercase()) myStyle() else if (user in names) styles[user] else null
+        return if (code == null) message else NameStyles.apply(message, speaker.range, code)
+    }
+
     private fun decorate(name: Component?, profileName: String?, withPad: Boolean): Component? {
         if (name == null || !Config.modUsers.value) return name
         ensureLoaded()
@@ -158,7 +176,7 @@ object ModUsers {
         }
         // colours keep the text the same, so tab lists of other mods (they read these names too) still parse them;
         // the icon's padding would not, so it goes only into the vanilla tab list
-        return if (withPad) styled.copy().append(pad) else styled
+        return if (withPad && NameStyles.showsIcon(code)) styled.copy().append(pad) else styled
     }
 
     /** Called by the tab list right after it drew [name] at [x], [y]: draws the icon over the tagged spaces. */

@@ -154,7 +154,7 @@ object KloronAddons : ClientModInitializer {
 
         // new SkyBlock level colours in chat (only how the line is shown here)
         ClientReceiveMessageEvents.MODIFY_GAME.register { message, overlay ->
-            if (overlay) message else LevelColors.recolorChat(message)
+            if (overlay) message else cz.kloron.addons.util.ModUsers.decorateChat(LevelColors.recolorChat(message))
         }
 
         ClientReceiveMessageEvents.ALLOW_GAME.register { message, overlay ->

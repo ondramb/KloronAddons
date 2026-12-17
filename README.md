@@ -254,7 +254,8 @@ The list service is a small Cloudflare Worker; its code is in [`worker/`](worker
 Fire, Toxic, Galaxy, Ocean, Red pulse, Blink), optionally bold or italic. You see it right away; with
 "Show me to other users" on, only the short style code is added to your list entry, so other users
 see it too (within about 15 minutes) and you see theirs. Frozen with "Reduce motion". `/ka users reload` loads the
-list right away. Works in Skyblocker's tab list too.
+list right away. Works in Skyblocker's tab list too, on the name tag above the player's head and
+for their name in chat. **Show my icon** off hides the icon behind your name, for others too.
 
 ![Tab list with a level colour and the KloronAddons icon](docs/images/tab-list.png)
 
@@ -305,6 +306,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.8.14**: Name styles also on the name tag above a player's head and for their name in chat. New "Show my icon" option hides the KloronAddons icon behind your name (other users see that too).
 - **1.8.13**: Name styles and the user icon now show in Skyblocker's tab list on SkyBlock, and name styles in tab lists of other mods. Fixed: names written with old colour codes (e.g. MVP++) got no style in some tab lists. New `/ka users reload` loads the user list and name styles right away.
 - **1.8.12**: Fixed: players already on the user list were sent to the list again at every game start, and without a Mojang chat key got a "Could not add you" message although they were still listed.
 - **1.8.11**: Name styles: animated colours (rainbow, shimmer, fire, pulse, blink...) and bold or italic for your name in the tab list, seen by other KloronAddons users when you are on the user list.
