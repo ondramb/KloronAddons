@@ -181,7 +181,8 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   demons count, not other players' Demonlords next to you. Your boss's outline, box and line take
   the colour of that attunement. The attunement and the hits its shield still takes are also written in big
   letters right on your boss and each of its demons (only while you can see them). A countdown for the nearest fire pillar with a
-  sound for the last 3 seconds. Optionally hide the dagger warnings in chat, fire particles (flames, lava, ash), blaze
+  sound for the last 3 seconds, and one for when the demons of a split land and can be hit (it learns the time from your fights;
+  move it anywhere, e.g. the middle of the screen, in the HUD editor). Optionally hide the dagger warnings in chat, fire particles (flames, lava, ash), blaze
   smoke, fireballs and the coloured attunement dust and sparkles (during Blaze quests or always) and the fire on your screen (World).
 - **Double or Nothing tracker**: while you wear the Double or Nothing helmet (hidden with any
   other helmet), a panel like the slayer one shows the drops it doubled and deleted with their
@@ -298,6 +299,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.8.8**: Blaze: a countdown until the Demonlord's two demons land and can be hit, movable in the HUD editor. Fixed: the forge overlay's last slot flickered when the tab list widget showed fewer slots than The Forge menu.
 - **1.8.7**: New Mining category: a pickaxe ability timer (cooldown, READY alert), a forge overlay (from The Forge menu or the tab list widget, to the second, with a chat message when an item is done) and a mining profit panel (session / total, pause, reset, click items to edit or remove). Every HUD panel can have its own title and edge colour (sack items, value, profit per hour) in the mines. Click a drop in the slayer profit panel in your inventory to edit its amount or remove it, each asks to confirm. Fixed: items bought on the bazaar or auction house (or put into sacks by hand) counted as slayer drops.
 - **1.8.6**: New: the attunement (ASHEN, SPIRIT, AURIC, CRYSTAL) and the hits its shield still takes are written in bold in its colour right on your Inferno Demonlord and each of its demons (Slayers > Blaze, "attunement on the boss"). Fixed: the slayer profit drop list in your inventory jumped back to the top after scrolling when the Total tab was shown. Fixed: in the Inferno Demonlord's demon phase a normal blaze standing behind the demon could be taken for your boss and glow in the attunement colour; the demon under your name tag is highlighted now.
 - **1.8.5**: Fixed: the slayer profit panel showed the drops as worth 0 until your first kill (prices now load as soon as the panel shows). With REI: the Double or Nothing panel in your inventory is drawn above REI, the mouse wheel scrolls its lists instead of REI's, and if REI's item grid is where the panel would be, the panel moves to the other side of your inventory. New: **Chat translator** (Chat, off by default): Shift-click a chat message to translate it into your language. New: right-click a chat message to copy it. Both keys can be set to any key or mouse button. The slayer profit panel's drops scroll with the mouse wheel in your inventory.
