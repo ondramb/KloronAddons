@@ -12,10 +12,6 @@ import java.nio.file.StandardCopyOption
 private fun c(v: Long) = v.toInt()
 
 /** Presets for accent-like colours. */
-val namePresets = listOf(
-    c(0xFF7A00FF), c(0xFFFF55FF), c(0xFF3B82F6), c(0xFF55FFFF), c(0xFF10B981), c(0xFF88FF44), // violet, pink, blue, aqua, green, lime
-    c(0xFFFFDD00), c(0xFFFF8800), c(0xFFFF3333), c(0xFF990000), c(0xFFFFFFFF), c(0xFF555555), // yellow, orange, red, dark red, white, grey
-)
 val colorPresets = listOf(
     c(0xFF8B5CF6), c(0xFF3B82F6), c(0xFF06B6D4), c(0xFF10B981), // violet, blue, cyan, green
     c(0xFFF59E0B), c(0xFFF43F5E), c(0xFFEC4899), c(0xFFE5E7EB), // amber, rose, pink, white
@@ -276,6 +272,10 @@ object Config {
         "hud.tooltips", Category.MENUS, false,
         "Themed tooltips", "Draws item tooltips (the box with an item's description) in your menu theme with the accent colour as frame."
     )
+    val hideHudOnTab = toggle(
+        "hud.hideOnTab", Category.MENUS, false,
+        "Hide HUD while Tab is held", "While you hold the player list key (Tab), every KloronAddons panel, timer and alert on the screen is hidden, so the tab list is clear."
+    )
     val hudOpacity = slider(
         "hud.opacity", Category.MENUS, 100, 0, 100,
         "Panel background", "How solid the background of every KloronAddons panel (slayer, profit, Double or Nothing) is: lower lets you see the game behind them. Each panel can be made more see-through on its own with Shift + scroll in \"Edit HUD\".", "%"
@@ -325,12 +325,12 @@ object Config {
     private val customNameStyle get() = cz.kloron.addons.ui.NameStyles.styles.indexOfFirst { it.key == "custom" }
     val nameColor1 = color(
         "tab.nameColor1", Category.TAB, c(0xFF7A00FF), "Custom colour 1",
-        "With the name style \"Custom colours\": your name flows between this colour and the next. Any colour: /ka namecolor <hex> [hex], e.g. /ka namecolor 7A00FF FF55FF.",
-        namePresets
+        "With the name style \"Custom colours\": your name flows between this colour and the next. Click to pick any colour or type its hex code.",
+        emptyList()
     ).apply { enabledWhen = { modUsers.value && nameStyle.value == customNameStyle }; disabledHint = "Pick the name style \"Custom colours\" first." }
     val nameColor2 = color(
         "tab.nameColor2", Category.TAB, c(0xFFFF55FF), "Custom colour 2",
-        "The second colour of \"Custom colours\".", namePresets
+        "The second colour of \"Custom colours\".", emptyList()
     ).apply { enabledWhen = { modUsers.value && nameStyle.value == customNameStyle }; disabledHint = "Pick the name style \"Custom colours\" first." }
     val nameFont = choice(
         "tab.nameFont", Category.TAB, 0, cz.kloron.addons.ui.NameStyles.fonts,
@@ -844,7 +844,7 @@ object Config {
     fun load() {
         if (!Files.exists(file)) {
             // a new player starts with every feature off and turns on what they want
-            options.filterIsInstance<Toggle>().forEach { it.set(false) }
+            options.filterIsInstance<Toggle>().forEach { if (it !== updateCheck) it.set(false) }
             return save()
         }
         try {
@@ -886,6 +886,8 @@ object Config {
             }
             listedAs = root.get("listedAs")?.takeIf { it.isJsonPrimitive }?.asString
             listedStyle = root.get("listedStyle")?.takeIf { it.isJsonPrimitive }?.asString
+            // turns the update check on once for everyone (new players got it off); turning it off later stays off
+            if (!root.has("updateCheckOnce")) { updateCheck.set(true); save() }
         } catch (e: Exception) {
             KloronAddons.LOGGER.error("Could not read config, using defaults", e)
         }
@@ -913,6 +915,7 @@ object Config {
                 cz.kloron.addons.util.ChatAlerts.rules.forEach { r -> add(JsonObject().apply { addProperty("match", r.match); addProperty("title", r.title) }) }
             })
             listedAs?.let { root.addProperty("listedAs", it) }
+            root.addProperty("updateCheckOnce", true)
             listedStyle?.let { root.addProperty("listedStyle", it) }
             Files.createDirectories(file.parent)
             val tmp = file.resolveSibling("config.json.tmp")

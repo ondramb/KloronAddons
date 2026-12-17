@@ -239,7 +239,8 @@ object Slayer {
             status == "Slay the boss!" -> {
                 if (phase != Phase.BOSS && now - endedAt > STALE_MS) onBossSpawn()
             }
-            status.startsWith("Boss slain") -> if (phase == Phase.BOSS) onBossSlain() else phase = Phase.SLAIN
+            // a sidebar that still says "Boss slain" just after a new spawn is the last boss's (it lags behind chat)
+            status.startsWith("Boss slain") -> if (phase != Phase.BOSS) phase = Phase.SLAIN else if (now - bossSpawn > STALE_MS) onBossSlain()
             else -> progressLine.matchEntire(status)?.let {
                 val now2 = number(it.groupValues[1]) to number(it.groupValues[2])
                 if (progress != null && now2 != progress) activity(now)
@@ -254,6 +255,11 @@ object Slayer {
     }
 
     private const val STALE_MS = 5000L
+
+    // a kill was already counted (cocoon, "NICE!", healing line): the "QUEST COMPLETE" that follows is that boss's,
+    // and after a cocoon it can come only when the next boss is already up
+    private var completeOwed = false
+    private var lateCompleteAt = 0L
 
     private fun onBossSpawn() {
         activity()
@@ -275,6 +281,8 @@ object Slayer {
         if (!Config.slayers.value) return
         val text = raw.stripFormatting().trim()
         when {
+            // the quest line right after a late "QUEST COMPLETE" while the next boss is already up
+            text == "SLAYER QUEST STARTED!" && phase == Phase.BOSS && System.currentTimeMillis() - lateCompleteAt < 2000L -> {}
             text == "SLAYER QUEST STARTED!" -> {
                 SlayerProfit.onQuestStart()
                 activity()
@@ -284,8 +292,13 @@ object Slayer {
             spawnRegex.matches(text) -> if (phase != Phase.BOSS) onBossSpawn()
             // the first of these marks the kill: the healing line and the cocoon come right when the boss dies,
             // "QUEST COMPLETE" can come a few seconds later (after the cocoon)
-            text == "NICE! SLAYER BOSS SLAIN!" || text == "SLAYER QUEST COMPLETE!" || text == "YOU COCOONED YOUR SLAYER BOSS" ||
-                text.startsWith("Your Slayer Kill gave you") -> if (phase == Phase.BOSS) onBossSlain() else if (text == "SLAYER QUEST COMPLETE!") phase = Phase.SLAIN
+            text == "SLAYER QUEST COMPLETE!" -> when {
+                completeOwed -> { completeOwed = false; if (phase == Phase.BOSS) lateCompleteAt = System.currentTimeMillis() }
+                phase == Phase.BOSS -> onBossSlain()
+                else -> phase = Phase.SLAIN
+            }
+            text == "NICE! SLAYER BOSS SLAIN!" || text == "YOU COCOONED YOUR SLAYER BOSS" || text.startsWith("Your Slayer Kill gave you") ->
+                { if (phase == Phase.BOSS) onBossSlain(); completeOwed = true }
             text == "SLAYER QUEST FAILED!" || text == "Your Slayer Quest has been cancelled!" -> {
                 if (text == "SLAYER QUEST FAILED!" && Config.slayerSpawnAlert.value) showAlert("QUEST FAILED", Access.badColor(), sound = false)
                 clear()

@@ -22,14 +22,21 @@ object SlayerHud {
 
     fun init() {
         // under the panels
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("kloronaddons", "attunement")) { g, t -> SlayerWorld.drawAttunementLabels(g, t.getGameTimeDeltaPartialTick(false)) }
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("kloronaddons", "attunement")) { g, t -> if (!hiddenByTab()) SlayerWorld.drawAttunementLabels(g, t.getGameTimeDeltaPartialTick(false)) }
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("kloronaddons", "slayer")) { g, _ -> draw(g) }
+    }
+
+    /** "Hide HUD while Tab is held": the player list key is down in game. */
+    @JvmStatic
+    fun hiddenByTab(): Boolean {
+        val mc = Minecraft.getInstance()
+        return Config.hideHudOnTab.value && mc.gui.screen() == null && mc.options.keyPlayerList.isDown
     }
 
     private fun draw(g: GuiGraphicsExtractor) {
         val mc = Minecraft.getInstance()
         // the editor draws its own copies
-        if (mc.gui.hud.isHidden) return
+        if (mc.gui.hud.isHidden || hiddenByTab()) return
         // with a menu open the panel stays only for your inventory (its session buttons) and chat:
         // big windows like the storage or the item overview would be covered by it
         val screen = mc.gui.screen()

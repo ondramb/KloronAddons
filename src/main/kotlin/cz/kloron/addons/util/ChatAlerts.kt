@@ -41,7 +41,7 @@ object ChatAlerts {
     private var pingTick = 0
 
     fun init() {
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("kloronaddons", "chat_alert")) { g, _ -> draw(g) }
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("kloronaddons", "chat_alert")) { g, _ -> if (!cz.kloron.addons.slayer.SlayerHud.hiddenByTab()) draw(g) }
     }
 
     /** Shows one alert in the chosen style (also "Try it" in the menu). */

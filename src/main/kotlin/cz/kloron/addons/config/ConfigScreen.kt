@@ -306,7 +306,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
         when (option) {
             is Config.Toggle -> drawToggle(g, option, cardX + cardW - 36, ctrlCy - 6, hovered)
             is Config.Slider -> drawSlider(g, option, ctrlX, ctrlCy, mouseX, mouseY)
-            is Config.ColorOption -> drawSwatches(g, option, ctrlX, ctrlCy, mouseX, mouseY)
+            is Config.ColorOption -> if (option.presets.isEmpty()) drawPickerButton(g, option, ctrlX, ctrlCy, mouseX, mouseY) else drawSwatches(g, option, ctrlX, ctrlCy, mouseX, mouseY)
             is Config.Choice -> drawChoice(g, option, ctrlCy, mouseX, mouseY)
             is Config.Info -> g.fill(cardX + 2, y + 4, cardX + 4, y + rh - 4, Theme.accent)
             is Config.Bind -> {
@@ -388,6 +388,17 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
     private fun swatchPositions(option: Config.ColorOption, x: Int, cy: Int) = option.presets.mapIndexed { i, c ->
         val col = i % 4; val row = i / 4
         Triple(c, x + 20 + col * 22, cy - 10 + row * 11)
+    }
+
+    private fun pickerRect(x: Int, cy: Int) = intArrayOf(x + CONTROL_W - 74, cy - 8, 74, 16)
+
+    /** A colour with no presets: its colour and hex code, opening [ColorPickerScreen]. */
+    private fun drawPickerButton(g: GuiGraphicsExtractor, option: Config.ColorOption, x: Int, cy: Int, mouseX: Int, mouseY: Int) {
+        val (bx, by, bw, bh) = pickerRect(x, cy)
+        val hovered = inRect(mouseX.toDouble(), mouseY.toDouble(), bx, by, bw, bh)
+        Draw.roundBordered(g, bx, by, bw, bh, if (hovered) Theme.SURFACE_HOVER else Theme.FIELD, if (hovered) Theme.accent else Theme.SURFACE_BORDER)
+        Draw.round(g, bx + 4, by + 4, 16, 8, option.value or 0xFF000000.toInt())
+        Draw.text(g, "#%06X".format(option.value and 0xFFFFFF), bx + 25, by + 4, Theme.TEXT)
     }
 
     private fun drawSwatches(g: GuiGraphicsExtractor, option: Config.ColorOption, x: Int, cy: Int, mouseX: Int, mouseY: Int) {
@@ -668,7 +679,10 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
                             setSliderFromMouse(option, mx)
                         }
                     }
-                    is Config.ColorOption -> {
+                    is Config.ColorOption -> if (option.presets.isEmpty()) {
+                        val (bx, by, bw, bh) = pickerRect(ctrlX, cy)
+                        if (inRect(mx, my, bx, by, bw, bh)) minecraft.gui.setScreen(ColorPickerScreen(this, option))
+                    } else {
                         swatchPositions(option, ctrlX, cy).firstOrNull { (_, sx, sy) -> inRect(mx, my, sx - 1, sy - 1, 20, 11) }?.let {
                             option.set(it.first); Config.save()
                         }
