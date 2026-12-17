@@ -120,7 +120,7 @@ object SlayerWorld {
         val level = mc.level ?: return
         val player = mc.player ?: return
         glow.clear(); hidden.clear(); marks.clear()
-        ownBoss = null; owned.clear(); attunement = null; attunementLabels = emptyList(); pillarSeconds = null; soulChief = null; soulChiefName = null; lineTarget = null
+        ownBoss = null; owned.clear(); attunement = null; attunementLabels = emptyList(); pillarSeconds = null; demonHurt = false; soulChief = null; soulChiefName = null; lineTarget = null
         if (!Config.slayers.value || !Hypixel.inSkyblock) { svenReset(); return }
 
         val me = player.gameProfile.name
@@ -156,10 +156,13 @@ object SlayerWorld {
                 }
                 if (miniboss) continue
                 // in the split phase your owner tag stands over a demon: take the demon, never a normal blaze next to it
-                if (type == Slayer.Type.BLAZE && stands.any { it !== stand && near(it, stand, 1.0, 1.5) && plain(names[it.id]!!).uppercase().let { n -> demonNames.any { n.contains(it) } } }) {
+                val demonTag = if (type == Slayer.Type.BLAZE) stands.firstOrNull { it !== stand && near(it, stand, 1.0, 1.5) && plain(names[it.id]!!).uppercase().let { n -> demonNames.any { n.contains(it) } } } else null
+                if (demonTag != null) {
                     val demon = bodyUnder(stand, stands, want = demonTypes) ?: continue
                     if (mine) {
                         owned += demon
+                        // "6.6M/10M": it already took a hit, so it can be hit (often before it reports landing)
+                        demonHpRegex.find(names[demonTag.id]!!)?.let { if (it.groupValues[1] != it.groupValues[2]) demonHurt = true }
                         if (Config.slayerHighlightBoss.value && !demon.isInvisible) mark(demon, bossColor(), player)
                     }
                     else if (Config.slayerHideOthers.value) { hidden += demon.id; hideCluster(stand, stands) }
@@ -340,6 +343,8 @@ object SlayerWorld {
     private var splitsOf = 0L
     private var demonsAt = 0L
     private var demonsLanded = true
+    private var demonHurt = false
+    private val demonHpRegex = Regex("([\\d.,]+[kMB]?)/([\\d.,]+[kMB]?)")
     /** How long the demons fly before they land and can be hit; measured in each split. */
     private var demonFallMs = 2_500L
     /** Seconds until the demons land, while they are still in the air. */
@@ -360,8 +365,8 @@ object SlayerWorld {
         if (up && !demonsUp) { splits++; demonsAt = now; demonsLanded = false }
         demonsUp = up
         if (!up) { demonsLanded = true; return }
-        // they spawn high up and are immune until they touch the ground
-        if (!demonsLanded && (now - demonsAt > 300L && (skeleton?.onGround() == true || pigman?.onGround() == true) || now - demonsAt > 10_000L)) {
+        // they spawn high up and are immune until they land: the first hit that lands or the ground, whichever we see first
+        if (!demonsLanded && (demonHurt || now - demonsAt > 300L && (skeleton?.onGround() == true || pigman?.onGround() == true) || now - demonsAt > 10_000L)) {
             demonsLanded = true
             (now - demonsAt).takeIf { it in 1_000L..8_000L }?.let { demonFallMs = it }
         }
