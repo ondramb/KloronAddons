@@ -50,14 +50,18 @@ object NameStyles {
         if (style.key == "none" && font.isEmpty()) return component
         val (text, chars) = LevelColors.flatten(component)
         if (range.last >= text.length) return component
-        val t = Access.clock() / 1000.0
-        for (i in range) {
-            var s: McStyle = chars[i]
-            if (style.key != "none") s = s.withColor(style.color(i - range.first, range.count(), t))
-            if ('b' in font) s = s.withBold(true)
-            if ('i' in font) s = s.withItalic(true)
-            chars[i] = s
-        }
+        for (i in range) chars[i] = restyle(code, i - range.first, range.count(), chars[i])
         return LevelColors.rebuild(text.toString(), chars)
+    }
+
+    /** Letter [i] of a name [n] letters long, drawn in the style [code] right now. */
+    fun restyle(code: String, i: Int, n: Int, base: McStyle): McStyle {
+        val style = styles.firstOrNull { it.key == code.substringBefore('-') } ?: return base
+        val font = code.substringAfter('-', "")
+        var s = base
+        if (style.key != "none") s = s.withColor(style.color(i, n, Access.clock() / 1000.0))
+        if ('b' in font) s = s.withBold(true)
+        if ('i' in font) s = s.withItalic(true)
+        return s
     }
 }

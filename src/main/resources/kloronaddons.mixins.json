@@ -8,6 +8,7 @@
     "AvatarRendererMixin",
     "ChatComponentAccessor",
     "ChatComponentMixin",
+    "ChatLineStyleMixin",
     "ChatScreenMixin",
     "ClientPacketListenerMixin",
     "ContainerScreenMixin",

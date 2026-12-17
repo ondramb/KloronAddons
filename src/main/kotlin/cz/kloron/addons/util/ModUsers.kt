@@ -25,6 +25,7 @@ import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
 import net.minecraft.resources.Identifier
 import java.util.Optional
+import net.minecraft.util.FormattedCharSequence
 
 /**
  * "KloronAddons users" mark in the tab list.
@@ -144,18 +145,31 @@ object ModUsers {
     @JvmStatic
     fun decorateNameTag(name: Component?, profileName: String): Component? = decorate(name, profileName, false)
 
-    // the speaker of a chat line: "[613] [MVP+] Kloron: hi", "Guild > [MVP+] Kloron [Officer]: hi", "From [VIP] Kloron: hi"
-    private val chatSpeaker = Regex("(?:^|> |From |To )(?:\\[[^\\]]*] )*([A-Za-z0-9_]{3,16})(?: \\[[^\\]]*])?: ")
+    private val wordRegex = Regex("(?<![A-Za-z0-9_])[A-Za-z0-9_]{3,16}(?![A-Za-z0-9_])")
 
-    /** A chat line from a KloronAddons user: their name in their style (as it was when the line came; chat lines don't animate). */
-    fun decorateChat(message: Component): Component {
-        if (!Config.modUsers.value) return message
+    /**
+     * A chat line as it is drawn, every frame: each name of a KloronAddons user in it (the one who
+     * writes, "has joined", ...) in that user's style, so it animates like in the tab list.
+     */
+    @JvmStatic
+    fun animateChatLine(line: FormattedCharSequence): FormattedCharSequence {
+        if (!Config.modUsers.value) return line
         ensureLoaded()
-        val text = LevelColors.flatten(message).first.toString()
-        val speaker = chatSpeaker.find(text)?.groups?.get(1) ?: return message
-        val user = speaker.value.lowercase()
-        val code = if (user == Minecraft.getInstance().user.name.lowercase()) myStyle() else if (user in names) styles[user] else null
-        return if (code == null) message else NameStyles.apply(message, speaker.range, code)
+        val chars = ArrayList<Style>()
+        val points = ArrayList<Int>()
+        line.accept { _, style, cp -> chars += style; points += cp; true }
+        // one char per code point, so a match's range is also the code point range
+        val text = String(CharArray(points.size) { val cp = points[it]; if (cp < 0x10000) cp.toChar() else '?' })
+        val self = Minecraft.getInstance().user.name.lowercase()
+        var changed = false
+        for (m in wordRegex.findAll(text)) {
+            val user = m.value.lowercase()
+            val code = (if (user == self) myStyle() else if (user in names) styles[user] else null) ?: continue
+            for (i in m.range) chars[i] = NameStyles.restyle(code, i - m.range.first, m.value.length, chars[i])
+            changed = true
+        }
+        if (!changed) return line
+        return FormattedCharSequence { sink -> points.indices.all { sink.accept(it, chars[it], points[it]) } }
     }
 
     private fun decorate(name: Component?, profileName: String?, withPad: Boolean): Component? {
