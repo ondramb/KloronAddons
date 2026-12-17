@@ -624,6 +624,10 @@ object Config {
         "slayer.blazePillars", Category.SLAYERS, true,
         "Blaze: fire pillar timer", "Big countdown until the nearest fire pillar explodes, with a sound for the last 3 seconds."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val blazeDemonTimer = toggle(
+        "slayer.blazeDemonTimer", Category.SLAYERS, true,
+        "Blaze: demon timer", "When the Demonlord splits, a big countdown until its two demons land and can be hit. It learns the time from your own fights. Move it in the HUD editor, e.g. to the middle of the screen."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val blazeHideDaggerWarnings = toggle(
         "slayer.blazeHideWarnings", Category.SLAYERS, false,
         "Blaze: hide dagger warnings", "Hides \"Strike using the ... attunement on your dagger!\" and \"Your hit was reduced by Hellion Shield!\" in chat."
@@ -699,7 +703,7 @@ object Config {
         group("Pickaxe ability", miningAbility, miningAbilityAlert, pickaxeColor)
         group("Mining profit", miningProfit, miningProfitView, miningProfitDrops, miningReset, miningProfitColor)
         group("Forge", miningForge, miningForgeNotify, forgeColor)
-        group("Blaze", null, blazeAttunement, blazeAttunementLabel, blazePillars, blazeHideDaggerWarnings, blazeHideFire)
+        group("Blaze", null, blazeAttunement, blazeAttunementLabel, blazePillars, blazeDemonTimer, blazeHideDaggerWarnings, blazeHideFire)
         group("Sven solver", svenSolver, slayerSolverColor)
     }
 

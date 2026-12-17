@@ -97,6 +97,9 @@ object SlayerHud {
         val pillar = if (sample) 4 else SlayerWorld.pillarSeconds
         if (pillar != null) out += big(HudLayout.pillar, "PILLAR ${pillar}s", if (pillar <= 2) 0xFFFF5555.toInt() else 0xFFFFAA00.toInt(), 2.5f)
 
+        val demons = if (sample) 2.4 else SlayerWorld.demonSeconds
+        if (demons != null) out += big(HudLayout.demons, "DEMONS %.1fs".format(java.util.Locale.ROOT, demons), if (demons <= 0.5) 0xFF55FF55.toInt() else 0xFFFFAA00.toInt(), 2.5f)
+
         val helmet = if (sample) DoubleOrNothing.panelRows().ifEmpty { DoubleOrNothing.samplePanel() } else DoubleOrNothing.panelRows()
         if (helmet.isNotEmpty()) out += panel(helmet, HudLayout.helmet)
         val drops = if (sample) DoubleOrNothing.dropRows().ifEmpty { if (Config.helmetCompact.value) emptyList() else DoubleOrNothing.sampleDrops() } else DoubleOrNothing.dropRows()

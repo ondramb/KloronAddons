@@ -31,7 +31,8 @@ object Mining {
             areaAt = now
             val lines = tabLines()
             area = lines.firstNotNullOfOrNull { areaRegex.matchEntire(it.trim())?.groupValues?.get(1) }
-            readForges(lines)?.let { setForges(it) }
+            // the widget can be cut short (a full tab column): slots it doesn't list keep their menu reading
+            readForges(lines)?.let { setForges(withHidden(it)) }
         }
         return area
     }
@@ -152,6 +153,12 @@ object Mining {
         if (any) { saveForges(); if (Config.miningForge.value && Config.miningForgeNotify.value) Slayer.playPing(1.2f) }
     }
     private val forgeHeader = Regex("^Forges?\\b.*:$")
+    private fun slotNo(label: String) = label.substringBefore(")")
+    /** The tab reading plus the slots it doesn't list, in slot order. */
+    private fun withHidden(tab: List<ForgeSlot>): List<ForgeSlot> {
+        val shown = tab.map { slotNo(it.label) }.toSet()
+        return (tab + forges.filter { slotNo(it.label) !in shown }).sortedBy { slotNo(it.label).toIntOrNull() ?: 99 }
+    }
     private val forgeTime = Regex("^(.*?):?\\s+((?:\\d+[dhms]\\s*)+)$")
 
     /** The lines under the "Forges:" widget header (indented, up to the next blank line), or null when it isn't shown. */
@@ -205,6 +212,10 @@ object Mining {
         // a seconds-precise widget a few seconds behind keeps the countdown too
         setForges(readForges(listOf("Forges:", " 1) Refined Umber: 29m 58s"), now)!!)
         check(forges[0].endsAt == now + 1_795_000L) { "forge ignores a stale tab" }
+        // a tab widget that lists fewer slots than the menu read keeps the rest
+        forges = listOf(ForgeSlot("1) Refined Umber", now + 60_000L), ForgeSlot("2) Refined Tungsten", now + 90_000L))
+        setForges(withHidden(readForges(listOf("Forges:", " 1) Refined Umber: 1m"), now)!!))
+        check(forges.map { it.label } == listOf("1) Refined Umber", "2) Refined Tungsten")) { "forge keeps slots the tab cuts off" }
         forges = emptyList()
     }
 

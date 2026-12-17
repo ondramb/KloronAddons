@@ -338,6 +338,14 @@ object SlayerWorld {
     private var splits = 0
     private var demonsUp = false
     private var splitsOf = 0L
+    private var demonsAt = 0L
+    private var demonsLanded = true
+    /** How long the demons fly before they land and can be hit; measured in each split. */
+    private var demonFallMs = 2_500L
+    /** Seconds until the demons land, while they are still in the air. */
+    val demonSeconds: Double?
+        get() = if (demonsLanded || !Config.blazeDemonTimer.value) null
+            else (demonFallMs - (System.currentTimeMillis() - demonsAt)).coerceAtLeast(0L) / 1000.0
 
     /**
      * Inferno Demonlord split into its demons: only one can be hit at a time. The first split starts with
@@ -348,9 +356,15 @@ object SlayerWorld {
         val skeleton = owned.firstOrNull { it.type == EntityTypes.WITHER_SKELETON }
         val pigman = owned.firstOrNull { it.type == EntityTypes.ZOMBIFIED_PIGLIN }
         val up = skeleton != null || pigman != null
-        if (up && !demonsUp) splits++
+        val now = System.currentTimeMillis()
+        if (up && !demonsUp) { splits++; demonsAt = now; demonsLanded = false }
         demonsUp = up
-        if (!up) return
+        if (!up) { demonsLanded = true; return }
+        // they spawn high up and are immune until they touch the ground
+        if (!demonsLanded && (now - demonsAt > 300L && (skeleton?.onGround() == true || pigman?.onGround() == true) || now - demonsAt > 10_000L)) {
+            demonsLanded = true
+            (now - demonsAt).takeIf { it in 1_000L..8_000L }?.let { demonFallMs = it }
+        }
         ownBoss = if (skeleton != null && pigman != null) (if (splits % 2 == 1) skeleton else pigman) else skeleton ?: pigman
     }
 
