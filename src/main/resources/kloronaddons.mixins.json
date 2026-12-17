@@ -26,6 +26,7 @@
     "MouseHandlerMixin",
     "LivingEntitySwingMixin",
     "PlayerTabOverlayMixin",
+    "PlayerTabOverlayAccessor",
     "ScreenEffectRendererMixin",
     "TooltipRenderUtilMixin"
   ],

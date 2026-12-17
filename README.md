@@ -132,10 +132,21 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   during the fight, the boss timer as a bar against your personal best (PB). Pick the other lines
   yourself in Slayers: quest time, PB, average kill, average spawn, average quest, last kill,
   total kills, bosses this session, bosses per hour and your slayer level.
+- **Mining** (in the Dwarven Mines, Crystal Hollows, Mineshafts, Gold Mine and Deep Caverns):
+  a pickaxe ability panel with its cooldown (learns your real one, with Heart of the Mountain,
+  Sky Mall and other reductions, from Hypixel's messages) and an alert when it is ready again, and a mining
+  profit panel with what went into your sacks, its value, mining time and profit per hour, for
+  this session or in total (saved); under it in your inventory: Session | Total, Pause and Reset,
+  and click an item to edit or remove it (reset the total with `/ka mining resettotal`). Both read Hypixel's chat only.
+- **Forge overlay**: your forge slots and the time each has left, read when you open The Forge
+  or from the Forge widget in the tab list; remembered between games, counts down to the second
+  anywhere and shows READY when done, with an optional chat message ("Forge: Refined Umber is done!").
 - **Slayer profit**, a panel of its own next to the slayer one (move it with "Edit HUD"): coins
   made this session and per hour, or in total (every game with the mod, saved; switch with
   "Session | Total" under the panel in your inventory, Slayers >
-  "Profit shows" or `/ka profit session|total`, reset the total with `/ka profit resettotal`).
+  "Profit shows" or `/ka profit session|total`, reset the total with `/ka profit resettotal`). Items bought on the bazaar or auction house
+  don't count. Click a drop in the panel in your inventory to edit its amount or remove it
+  (both ask to confirm).
   Drops from chat (RARE DROP, VERY RARE DROP, ...) and items put in your sacks while on a quest,
   with what Double or Nothing doubled or deleted, minus the coins each boss cost to spawn (half
   while Aatrox's Slashed Pricing is on). Valued at bazaar prices, else lowest BIN; enchanted books
@@ -287,6 +298,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.8.7**: New Mining category: a pickaxe ability timer (cooldown, READY alert), a forge overlay (from The Forge menu or the tab list widget, to the second, with a chat message when an item is done) and a mining profit panel (session / total, pause, reset, click items to edit or remove). Every HUD panel can have its own title and edge colour (sack items, value, profit per hour) in the mines. Click a drop in the slayer profit panel in your inventory to edit its amount or remove it, each asks to confirm. Fixed: items bought on the bazaar or auction house (or put into sacks by hand) counted as slayer drops.
 - **1.8.6**: New: the attunement (ASHEN, SPIRIT, AURIC, CRYSTAL) and the hits its shield still takes are written in bold in its colour right on your Inferno Demonlord and each of its demons (Slayers > Blaze, "attunement on the boss"). Fixed: the slayer profit drop list in your inventory jumped back to the top after scrolling when the Total tab was shown. Fixed: in the Inferno Demonlord's demon phase a normal blaze standing behind the demon could be taken for your boss and glow in the attunement colour; the demon under your name tag is highlighted now.
 - **1.8.5**: Fixed: the slayer profit panel showed the drops as worth 0 until your first kill (prices now load as soon as the panel shows). With REI: the Double or Nothing panel in your inventory is drawn above REI, the mouse wheel scrolls its lists instead of REI's, and if REI's item grid is where the panel would be, the panel moves to the other side of your inventory. New: **Chat translator** (Chat, off by default): Shift-click a chat message to translate it into your language. New: right-click a chat message to copy it. Both keys can be set to any key or mouse button. The slayer profit panel's drops scroll with the mouse wheel in your inventory.
 - **1.8.4**: Fixed: the slayer profit panel did not show up in slayer areas when the sidebar showed the area with a different icon (a pin instead of "⏣"); it now also stays while the quest panel hides because you are idle. The Double or Nothing drop source reads the whole sidebar for the same reason. "Hide fire particles" now also hides the lava pops and drips, smoke and ash the game makes itself, the coloured attunement sparkles in Blaze quests, and fireballs. The user list tries again quietly (after 1 and 5 minutes) when the game had no chat key yet, instead of saying it failed right away. New: **Chat alerts** (Chat): your own reminders, a big title and a sound when a chat line contains your text; add them from the menu or with `/ka alert add <text> | <title>`, list and remove them with `/ka alert list`. Four styles (big title, title + flash, banner, action bar), three sounds and a colour. Double or Nothing: in your inventory the helmet tracker is one panel you use with the mouse: pick the source from a list, switch Session / Total and Both / Doubled / Deleted, and scroll through every doubled and deleted item with the mouse wheel, each list with its total.

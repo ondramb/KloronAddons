@@ -48,7 +48,7 @@ object SlayerHud {
         // in your inventory the helmet has its own panel you can click and scroll ([HelmetPanel])
         val screen = Minecraft.getInstance().gui.screen() as? net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<*>
         val helmetOwn = screen != null && HelmetPanel.shown(screen)
-        for (p in pieces(sample = false)) if (helmetOwn && (p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops)) continue else if (Slayer.active || p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops || (p.element === HudLayout.slayerProfit && Slayer.profitShown)) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
+        for (p in pieces(sample = false)) if (helmetOwn && (p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops)) continue else if (Slayer.active || p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops || (p.element === HudLayout.slayerProfit && Slayer.profitShown) || p.element === HudLayout.pickaxe || p.element === HudLayout.miningProfit || p.element === HudLayout.forge) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
     }
 
     private var cached: List<Piece> = emptyList()
@@ -102,6 +102,7 @@ object SlayerHud {
         val drops = if (sample) DoubleOrNothing.dropRows().ifEmpty { if (Config.helmetCompact.value) emptyList() else DoubleOrNothing.sampleDrops() } else DoubleOrNothing.dropRows()
         if (drops.isNotEmpty()) out += panel(drops, HudLayout.helmetDrops)
 
+        out += cz.kloron.addons.mining.Mining.pieces(sample)
         if (sample) out += attunement("ASHEN", SlayerWorld.Attunement.ASHEN.color, "Firedust Dagger - ready")
         else SlayerWorld.attunement?.let { out += attunement(it.name, it.color, SlayerWorld.daggerHint()) }
         return out
@@ -111,7 +112,15 @@ object SlayerHud {
      * The slayer panel: the boss in its slayer colour, a bar (progress, or the boss timer against your
      * PB), then label - value rows with the values lined up on the right.
      */
-    private fun panel(rows: List<Slayer.Row>, element: HudLayout.Element = HudLayout.slayerPanel): Piece {
+    /** Height of one panel row (rows start [PAD] below the panel's top). */
+    fun height(r: Slayer.Row) = when (r) {
+        is Slayer.Row.Title -> if (r.icon != null) 19 else 14
+        is Slayer.Row.Bar -> 17
+        else -> 11
+    }
+    const val PAD = 5
+
+    fun panel(rows: List<Slayer.Row>, element: HudLayout.Element = HudLayout.slayerPanel): Piece {
         val pad = 5
         val gap = 12
         // "Line up item names": every amount in one column, the names in a straight line after it
@@ -125,11 +134,6 @@ object SlayerHud {
                 is Slayer.Row.Item -> (if (countCol > 0) countCol + Draw.width(" ") + Draw.width(r.name) else Draw.width(r.label)) + gap + Draw.width(r.value)
             }
         }.coerceAtLeast(110)
-        fun height(r: Slayer.Row) = when (r) {
-            is Slayer.Row.Title -> if (r.icon != null) 19 else 14
-            is Slayer.Row.Bar -> 17
-            else -> 11
-        }
         val bw = inner + pad * 2 + 2
         val bh = rows.sumOf { height(it) } + pad * 2 - 2
         return Piece(element, bw, bh) { g ->
@@ -154,7 +158,7 @@ object SlayerHud {
             for (r in rows) {
                 when (r) {
                     is Slayer.Row.Title -> {
-                        val c = ink(r.color)
+                        val c = ink(Config.panelColorOf(element) ?: r.color)
                         if (Config.hudEdge.value) g.fill(1, 1, 3, bh - 1, c)
                         val icon = r.icon
                         if (icon != null) g.item(icon, x, y - 1)

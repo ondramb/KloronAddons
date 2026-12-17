@@ -80,7 +80,11 @@ object KloronAddons : ClientModInitializer {
                         .then(ClientCommands.literal("profit")
                             .then(ClientCommands.literal("session").executes { cz.kloron.addons.slayer.SlayerProfit.view(0); 1 })
                             .then(ClientCommands.literal("total").executes { cz.kloron.addons.slayer.SlayerProfit.view(1); 1 })
-                            .then(ClientCommands.literal("resettotal").executes { cz.kloron.addons.slayer.SlayerProfit.resetTotal(); 1 }))
+                            .then(ClientCommands.literal("resettotal").executes { cz.kloron.addons.slayer.SlayerProfit.resetTotal(); 1 })
+)
+                        .then(ClientCommands.literal("mining")
+                            .then(ClientCommands.literal("reset").executes { cz.kloron.addons.mining.Mining.reset(); 1 })
+                            .then(ClientCommands.literal("resettotal").executes { cz.kloron.addons.mining.Mining.resetTotal(); 1 }))
                         .then(ClientCommands.literal("helmet")
                             .then(ClientCommands.literal("reset").executes { cz.kloron.addons.slayer.DoubleOrNothing.resetSession(); 1 }))
                         .then(ClientCommands.literal("theme")
@@ -105,7 +109,12 @@ object KloronAddons : ClientModInitializer {
         }
         // abilities without mana cost start their cooldown on right-click
         UseItemCallback.EVENT.register { player, level, hand ->
-            if (level.isClientSide) Cooldowns.onUse(player.getItemInHand(hand))
+            if (level.isClientSide) { Cooldowns.onUse(player.getItemInHand(hand)); cz.kloron.addons.mining.Mining.onRightClick(player.getItemInHand(hand)) }
+            InteractionResult.PASS
+        }
+        // the pickaxe ability also fires when you right-click a block
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register { player, level, hand, _ ->
+            if (level.isClientSide) cz.kloron.addons.mining.Mining.onRightClick(player.getItemInHand(hand))
             InteractionResult.PASS
         }
 
@@ -134,6 +143,8 @@ object KloronAddons : ClientModInitializer {
             cz.kloron.addons.util.UpdateCheck.tick(mc)
             if (Config.itemOverview.value) SackCache.tick(mc)
             cz.kloron.addons.slayer.Slayer.tick(mc)
+            cz.kloron.addons.slayer.SlayerProfit.watchMenus()
+            cz.kloron.addons.mining.Mining.tick()
         }
 
         // "/ec" -> "/storage" (only the bare command typed by the player, see StorageOverlay.rewriteCommand)
@@ -156,6 +167,7 @@ object KloronAddons : ClientModInitializer {
                 cz.kloron.addons.slayer.Slayer.onChat(message.string)
                 cz.kloron.addons.slayer.DoubleOrNothing.onChat(message)
                 cz.kloron.addons.slayer.SlayerProfit.onChat(message)
+                cz.kloron.addons.mining.Mining.onChat(message)
             }
         }
 
@@ -163,6 +175,7 @@ object KloronAddons : ClientModInitializer {
             StorageOverlay.onDisconnect()
             SackCache.saveNow()
             cz.kloron.addons.slayer.SlayerProfit.saveNow()
+            cz.kloron.addons.mining.Mining.saveNow()
             Hypixel.reset()
             cz.kloron.addons.slayer.Slayer.reset()
             cz.kloron.addons.slayer.SlayerWorld.reset()
@@ -171,6 +184,7 @@ object KloronAddons : ClientModInitializer {
             StorageOverlay.onDisconnect()
             SackCache.saveNow()
             cz.kloron.addons.slayer.SlayerProfit.saveNow()
+            cz.kloron.addons.mining.Mining.saveNow()
             Config.save()
         }
         if (System.getProperty("kloron.audit") == "true") {

@@ -35,7 +35,11 @@ object HudLayout {
     val helmetDrops = Element("helmet.drops", "Double or Nothing drops", 0.01f, 0.80f)
     val helmet = Element("helmet.panel", "Double or Nothing panel", 0.99f, 0.08f)
 
-    val all = listOf(slayerPanel, slayerProfit, alerts, pillar, attunement, helmet, helmetDrops)
+    val pickaxe = Element("mining.ability", "Pickaxe ability", 0.01f, 0.45f)
+    val miningProfit = Element("mining.profit", "Mining profit", 0.99f, 0.60f)
+    val forge = Element("mining.forge", "Forge", 0.01f, 0.05f)
+
+    val all = listOf(slayerPanel, slayerProfit, alerts, pillar, attunement, helmet, helmetDrops, pickaxe, miningProfit, forge)
 
     const val MIN_SCALE = 0.5f
     const val MAX_SCALE = 3f

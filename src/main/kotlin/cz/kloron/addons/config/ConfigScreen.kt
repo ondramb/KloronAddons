@@ -396,6 +396,12 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
             val selected = option.value == color
             val hovered = inRect(mouseX, mouseY, sx, sy, 18, 9)
             val fill = if (hovered && !selected) Colors.lerp(color, 0xFFFFFFFF.toInt(), 0.25f) else color
+            if (color == cz.kloron.addons.config.AUTO_COLOR) {
+                if (selected) Draw.round(g, sx - 1, sy - 1, 20, 11, ring)
+                Draw.roundBordered(g, sx, sy, 18, 9, Theme.FIELD, if (hovered) Theme.accent else Theme.TEXT_MUTED)
+                Draw.text(g, "A", sx + 7, sy + 1, Theme.TEXT, false)
+                continue
+            }
             if (color == RAINBOW) {
                 if (selected) Draw.round(g, sx - 1, sy - 1, 20, 11, ring)
                 for (i in 0 until 6) g.fill(sx + i * 3, sy, sx + i * 3 + 3, sy + 9, Colors.hsv(i / 6f, 0.75f, 1f))

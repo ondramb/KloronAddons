@@ -20,6 +20,12 @@ val colorPresets = listOf(
 /** "Rainbow" in a colour picker: the colour cycles through every hue (see [cz.kloron.addons.ui.Colors.live]). */
 const val RAINBOW = 0x01FFFFFF
 
+/** "Auto" in a panel colour picker: the panel keeps its own colour (the slayer's, gold, ...). */
+const val AUTO_COLOR = 0x02FFFFFF
+
+/** Presets for a HUD panel's title and edge. */
+val panelPresets = listOf(AUTO_COLOR, c(0xFFFF5555), c(0xFFFFAA00), c(0xFF10B981), c(0xFF06B6D4), c(0xFF3B82F6), c(0xFF8B5CF6), RAINBOW)
+
 /** Presets for highlights in the world: the accent colours with Rainbow in place of white. */
 val highlightPresets = colorPresets.dropLast(1) + RAINBOW
 
@@ -555,6 +561,61 @@ object Config {
         "slayer.blazeAttunement", Category.SLAYERS, true,
         "Blaze: attunement helper", "Inferno Demonlord: shows the attunement the demon you aim at needs (ASHEN, SPIRIT, AURIC, CRYSTAL) under the crosshair, and which dagger to use. Your boss's outline, box and line take the colour of that attunement. You switch daggers yourself."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val miningAbility = toggle(
+        "mining.ability", Category.MINING, true,
+        "Pickaxe ability timer", "In the mines (Dwarven Mines, Crystal Hollows, Mineshafts, Gold Mine, Deep Caverns): a panel with your pickaxe ability and its cooldown, READY when you can use it again. Read from Hypixel's chat messages; move it with \"Edit HUD\"."
+    )
+    val miningAbilityAlert = toggle(
+        "mining.abilityAlert", Category.MINING, true,
+        "Alert when ready", "A title and a ping when your pickaxe ability is ready again."
+    ).apply { enabledWhen = { miningAbility.value } }
+    val miningProfit = toggle(
+        "mining.profit", Category.MINING, true,
+        "Mining profit", "In the mines: what went into your sacks this session, its value at today's prices (same price source as slayer profit), mining time and profit per hour. Bazaar and auction house buys don't count."
+    )
+    val miningProfitView = choice(
+        "mining.profitView", Category.MINING, 0, listOf("Session", "Total"),
+        "Mining profit shows", "Session: since you started the game (or reset it). Total: everything since you have used this mod, saved between games. Also switchable under the panel in your inventory. Reset the total with /ka mining resettotal."
+    ).apply { enabledWhen = { miningProfit.value } }
+    val miningProfitDrops = slider(
+        "mining.profitDrops", Category.MINING, 8, 0, 20,
+        "Items listed", "How many items the mining profit panel lists, the most valuable first. 0 = only the totals."
+    ).apply { enabledWhen = { miningProfit.value } }
+    val miningReset = action(
+        "mining.reset", Category.MINING, "Reset mining session", "Reset",
+        "Starts the mining profit from zero (also /ka mining reset).",
+        { cz.kloron.addons.mining.Mining.reset() }
+    ).apply { enabledWhen = { miningProfit.value } }
+    val miningForge = toggle(
+        "mining.forge", Category.MINING, true,
+        "Forge overlay", "Your forge slots and how long each has left, read when you open The Forge (counts from the moment you put something in) or from the Forge widget in the tab list. Remembered between games, keeps counting down on other islands, READY when done; move it with \"Edit HUD\"."
+    )
+    val miningForgeNotify = toggle(
+        "mining.forgeNotify", Category.MINING, true,
+        "Chat message when done", "A chat message with a ping when an item in your forge is done (\"Forge: Umber Plate is done!\"), wherever you are in SkyBlock."
+    ).apply { enabledWhen = { miningForge.value } }
+    private fun panelColor(key: String, cat: Category, what: String, name: String = "Panel colour") =
+        color(key, cat, AUTO_COLOR, name, "Colour of the $what panel's title and its edge. A = its own colour.", panelPresets)
+    val slayerPanelColor = panelColor("slayer.panelColor", Category.SLAYERS, "slayer")
+    val slayerProfitColor = panelColor("slayer.profitColor", Category.SLAYERS, "slayer profit", "Profit panel colour")
+    val helmetPanelColor = panelColor("helmet.panelColor", Category.SLAYERS, "Double or Nothing")
+    val helmetDropsColor = panelColor("helmet.dropsColor", Category.SLAYERS, "Double or Nothing drops", "Drops panel colour")
+    val pickaxeColor = panelColor("mining.abilityColor", Category.MINING, "pickaxe ability")
+    val miningProfitColor = panelColor("mining.profitColor", Category.MINING, "mining profit")
+    val forgeColor = panelColor("mining.forgeColor", Category.MINING, "forge")
+
+    /** The colour chosen for a HUD panel, or null for its own. */
+    fun panelColorOf(e: cz.kloron.addons.ui.HudLayout.Element): Int? = when (e) {
+        cz.kloron.addons.ui.HudLayout.slayerPanel -> slayerPanelColor
+        cz.kloron.addons.ui.HudLayout.slayerProfit -> slayerProfitColor
+        cz.kloron.addons.ui.HudLayout.helmet -> helmetPanelColor
+        cz.kloron.addons.ui.HudLayout.helmetDrops -> helmetDropsColor
+        cz.kloron.addons.ui.HudLayout.pickaxe -> pickaxeColor
+        cz.kloron.addons.ui.HudLayout.miningProfit -> miningProfitColor
+        cz.kloron.addons.ui.HudLayout.forge -> forgeColor
+        else -> null
+    }?.value?.takeIf { it != AUTO_COLOR }?.let { cz.kloron.addons.ui.Colors.live(it) }
+
     val blazeAttunementLabel = toggle(
         "slayer.blazeAttunementLabel", Category.SLAYERS, true,
         "Blaze: attunement on the boss", "Inferno Demonlord: writes the attunement your boss and each of its demons needs (ASHEN, SPIRIT, AURIC, CRYSTAL) and the hits its shield still takes in big letters of its colour right on them, only while you can see them."
@@ -630,11 +691,14 @@ object Config {
         group("Level colours", levelColors, levelColorSet)
         group("Fullbright", fullbright, fullbrightStrength)
         group("Held item", null, heldItemEdit, heldItemSize, heldItemX, heldItemY, heldItemEmptyVanilla)
-        group("Slayer HUD", slayerHud, slayerPanelInfo, panelQuestTime, panelPb, panelAvgKill, panelAvgSpawn, panelAvgQuest, panelLastKill, panelTotal, panelSession, panelPerHour, panelLevel, panelProfit, profitView, panelDrops, priceSource, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerMoveHud, slayerBests)
-        group("Double or Nothing tracker", helmetPanel, helmetSource, helmetView, helmetDrops, helmetListShow, helmetCompact, helmetReset)
+        group("Slayer HUD", slayerHud, slayerPanelInfo, panelQuestTime, panelPb, panelAvgKill, panelAvgSpawn, panelAvgQuest, panelLastKill, panelTotal, panelSession, panelPerHour, panelLevel, slayerPanelColor, panelProfit, profitView, panelDrops, slayerProfitColor, priceSource, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerMoveHud, slayerBests)
+        group("Double or Nothing tracker", helmetPanel, helmetSource, helmetView, helmetDrops, helmetListShow, helmetCompact, helmetReset, helmetPanelColor, helmetDropsColor)
         group("Alerts and sounds", null, slayerSpawnAlert, slayerMinibossAlert, slayerSounds, slayerTimes)
         group("Boss and miniboss highlight", null, slayerHighlightBoss, slayerBossColor, slayerHighlightMiniboss, slayerMinibossColor, slayerHighlightStyle, slayerBoxWidth, slayerBoxFill, slayerHideOthers)
         group("Line to your boss", slayerLine, slayerLineWidth)
+        group("Pickaxe ability", miningAbility, miningAbilityAlert, pickaxeColor)
+        group("Mining profit", miningProfit, miningProfitView, miningProfitDrops, miningReset, miningProfitColor)
+        group("Forge", miningForge, miningForgeNotify, forgeColor)
         group("Blaze", null, blazeAttunement, blazeAttunementLabel, blazePillars, blazeHideDaggerWarnings, blazeHideFire)
         group("Sven solver", svenSolver, slayerSolverColor)
     }
@@ -665,6 +729,7 @@ object Config {
         CHAT("Chat", "✉"),
         WORLD("World", "☀"),
         SLAYERS("Slayers", "⚔"),
+        MINING("Mining", "⛏"),
         SHORTCUTS("Shortcuts", "»"),
         ACCESS("Accessibility", "☻"),
     }

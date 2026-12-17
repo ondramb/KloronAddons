@@ -1,6 +1,7 @@
 package cz.kloron.addons.slayer
 
 import cz.kloron.addons.config.Config
+import cz.kloron.addons.mining.Mining
 import cz.kloron.addons.ui.Colors
 import cz.kloron.addons.ui.Draw
 import cz.kloron.addons.ui.Theme
@@ -72,11 +73,132 @@ object SessionButton {
     }
 
     private fun profitArea(s: AbstractContainerScreen<*>) = under(s, HudLayout.slayerProfit, 1, Draw.width("Session") * 2 + 24)
+    private fun miningArea(s: AbstractContainerScreen<*>) =
+        if (s is InventoryScreen && miningShown()) under(s, HudLayout.miningProfit, 2, Draw.width("Continue") + Draw.width("Click again") + 28 + GAP) else null
+    private var miningArmedUntil = 0L
     private fun slayerArea(s: AbstractContainerScreen<*>) =
         if (activeFor(s)) under(s, HudLayout.slayerPanel, 1, Draw.width("Continue") + Draw.width("Click again") + 28 + GAP) else null
 
 
 
+
+    // ---- click a drop in the profit panel: Edit / Remove, each confirmed --------------------
+    private class Btn(val label: String, val rect: IntArray, val warn: Boolean, val run: () -> Unit)
+    private class Popup(val x: Int, val y: Int, val w: Int, val h: Int, val lines: List<Pair<String, Int>>, val buttons: List<Btn>)
+
+    /** A profit panel whose drops can be clicked: slayer or mining. */
+    private class Tracker(
+        val element: HudLayout.Element, val shown: () -> Boolean, val rows: () -> List<Slayer.Row>,
+        val session: () -> Map<String, Int>, val total: () -> Map<String, Int>, val onTotal: () -> Boolean,
+        val remove: (String) -> Unit, val set: (String, Int) -> Unit,
+    )
+    private val trackers = listOf(
+        Tracker(HudLayout.slayerProfit, { Slayer.profitShown }, { Slayer.profitRows() },
+            { SlayerProfit.session.items }, { SlayerProfit.total.items }, { SlayerProfit.shown === SlayerProfit.total },
+            SlayerProfit::removeDrop, SlayerProfit::setDrop),
+        Tracker(HudLayout.miningProfit, { miningShown() }, { Mining.profitRows() },
+            { Mining.session.items }, { Mining.total.items }, { Mining.shown === Mining.total },
+            Mining::removeDrop, Mining::setDrop),
+    )
+    private fun miningShown() = Config.miningProfit.value && Mining.inMines
+    private var dropTracker: Tracker? = null
+
+    /** The drop being edited: its name, where its row is on screen, the step and the new amount. */
+    private var dropName: String? = null
+    private var dropRow: IntArray? = null
+    private var step = 0 // 0 choose, 1 edit amount, 2 confirm remove, 3 confirm amount
+    private var amount = 0
+    private var dropScreen: AbstractContainerScreen<*>? = null
+    private const val POP_W = 156
+
+    private fun closeDrop() { dropName = null; dropRow = null; dropScreen = null; dropTracker = null }
+
+    /** The drop row of the profit panel under the mouse: its name and its rectangle on screen. */
+    private fun dropAt(s: AbstractContainerScreen<*>, mx: Double, my: Double): Triple<Tracker, String, IntArray>? {
+        if (s !is InventoryScreen) return null
+        for (t in trackers) dropAt(s, t, mx, my)?.let { (n, r) -> return Triple(t, n, r) }
+        return null
+    }
+
+    private fun dropAt(s: InventoryScreen, t: Tracker, mx: Double, my: Double): Pair<String, IntArray>? {
+        if (!t.shown()) return null
+        val p = SlayerHud.pieces(sample = false).firstOrNull { it.element === t.element } ?: return null
+        val e = p.element
+        val (ox, oy) = e.origin(p.w, p.h, s.width, s.height)
+        val pw = (p.w * e.scale).toInt()
+        if (!inRect(mx, my, ox, oy, pw, (p.h * e.scale).toInt())) return null
+        val ly = (my - oy) / e.scale
+        var y = SlayerHud.PAD
+        for (r in t.rows()) {
+            val h = SlayerHud.height(r)
+            if (r is Slayer.Row.Item && r.count.isNotEmpty() && ly >= y - 1 && ly < y + h - 1)
+                return r.name to intArrayOf(ox, (oy + (y - 1) * e.scale).toInt(), pw, (h * e.scale).toInt())
+            y += h
+        }
+        return null
+    }
+
+    private fun popup(s: AbstractContainerScreen<*>): Popup? {
+        val name = dropName ?: return null
+        val row = dropRow ?: return null
+        val t = dropTracker ?: return null
+        if (s !== dropScreen) { closeDrop(); return null }
+        val shownItems = if (t.onTotal()) t.total() else t.session()
+        val tally = if (t.onTotal()) "total" else "session"
+        val grey = 0xFF9CA3AF.toInt()
+        val lines = ArrayList<Pair<String, Int>>()
+        lines += Draw.ellipsize(name, POP_W - 12) to SlayerProfit.colorOf(name).let { if (it == 0) Theme.TEXT else it }
+        when (step) {
+            0 -> lines += "Session ${t.session()[name] ?: 0}  ·  Total ${t.total()[name] ?: 0}" to grey
+            1 -> lines += "Amount in the $tally:" to grey
+            2 -> { lines += "Remove it from the session" to 0xFFF87171.toInt(); lines += "and the total? Can't be undone." to 0xFFF87171.toInt() }
+            3 -> lines += "Set the $tally to $amount?" to Theme.TEXT
+        }
+        val bodyH = 6 + lines.size * 11 + (if (step == 1) 18 else 0)
+        val h = bodyH + H + 6
+        val left = t.element.x > 0.5f
+        val x = (if (left) row[0] - POP_W - 4 else row[0] + row[2] + 4).coerceIn(2, s.width - POP_W - 2)
+        val y = row[1].coerceIn(2, s.height - h - 2)
+        val by = y + bodyH
+        fun row3(vararg b: Triple<String, Boolean, () -> Unit>): List<Btn> {
+            val n = b.size
+            val inner = POP_W - 12
+            return b.mapIndexed { i, (label, warn, run) ->
+                val bx = x + 6 + i * (inner + GAP) / n
+                Btn(label, intArrayOf(bx, by, (inner + GAP) / n - GAP, H), warn, run)
+            }
+        }
+        val buttons = when (step) {
+            0 -> row3(Triple("Edit", false) { amount = shownItems[name] ?: 0; step = 1 }, Triple("Remove", true) { step = 2 }, Triple("Cancel", false) { closeDrop() })
+            1 -> {
+                val ay = y + 6 + lines.size * 11
+                val small = listOf(-10, -1, 1, 10).mapIndexed { i, v ->
+                    val bw = 24
+                    val bx = if (i < 2) x + 6 + i * (bw + GAP) else x + POP_W - 6 - (4 - i) * (bw + GAP) + GAP
+                    Btn(if (v > 0) "+$v" else "$v", intArrayOf(bx, ay, bw, H), false) { amount = (amount + v).coerceAtLeast(0) }
+                }
+                small + row3(Triple("Save", false) { step = 3 }, Triple("Cancel", false) { closeDrop() })
+            }
+            2 -> row3(Triple("Yes, remove", true) { t.remove(name); closeDrop() }, Triple("Cancel", false) { closeDrop() })
+            else -> row3(Triple("Yes, save", false) { t.set(name, amount); closeDrop() }, Triple("Back", false) { step = 1 })
+        }
+        return Popup(x, y, POP_W, h, lines, buttons)
+    }
+
+    private fun drawDrops(g: GuiGraphicsExtractor, s: AbstractContainerScreen<*>, mx: Int, my: Int) {
+        val pop = popup(s)
+        if (pop == null) {
+            // the drop under the mouse lights up: it can be clicked
+            dropAt(s, mx.toDouble(), my.toDouble())?.let { (_, _, r) -> g.fill(r[0] + 2, r[1], r[0] + r[2] - 2, r[1] + r[3], Colors.withAlpha(Theme.accent, 60)) }
+            return
+        }
+        dropRow?.let { r -> g.fill(r[0] + 2, r[1], r[0] + r[2] - 2, r[1] + r[3], Colors.withAlpha(Theme.accent, 60)) }
+        Draw.roundBordered(g, pop.x, pop.y, pop.w, pop.h, solid(), Theme.accent)
+        var ty = pop.y + 6
+        for ((t, c) in pop.lines) { Draw.text(g, t, pop.x + 6, ty, c); ty += 11 }
+        if (step == 1) Draw.text(g, "$amount", pop.x + (pop.w - Draw.width("$amount")) / 2, ty + 3, Theme.TEXT)
+        for (b in pop.buttons) button(g, b.rect, b.label, inRect(mx, my, b.rect[0], b.rect[1], b.rect[2], b.rect[3]), b.warn)
+    }
 
     /** Where our panels and their buttons are in [s] (x, y, w, h): kept free of other mods' overlays (REI). */
     fun zones(s: InventoryScreen): List<IntArray> {
@@ -89,8 +211,14 @@ object SessionButton {
             out += intArrayOf(ox, oy, (p.w * e.scale).toInt(), (p.h * e.scale).toInt())
         }
         HelmetPanel.zone(s)?.let { out += it }
+        popup(s)?.let { out += intArrayOf(it.x, it.y, it.w, it.h) }
         profitArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, H) }
         slayerArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, H) }
+        miningArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, 2 * H + GAP) }
+        for (p in SlayerHud.pieces(sample = false)) if (p.element === HudLayout.miningProfit && miningShown()) {
+            val (ox, oy) = p.element.origin(p.w, p.h, s.width, s.height)
+            out += intArrayOf(ox, oy, (p.w * p.element.scale).toInt(), (p.h * p.element.scale).toInt())
+        }
         return out
     }
 
@@ -106,6 +234,15 @@ object SessionButton {
             val rx = x + w1 + GAP
             button(g, intArrayOf(rx, y, w - w1 - GAP, H), resetLabel(), inRect(mouseX, mouseY, rx, y, w - w1 - GAP, H), System.currentTimeMillis() < armedUntil)
         }
+        miningArea(s)?.let { (x, y, w) ->
+            sessionTotal(g, x, y, w, Config.miningProfitView.value, mouseX, mouseY)
+            val by = y + H + GAP
+            val w1 = (w - GAP) / 2
+            button(g, intArrayOf(x, by, w1, H), if (Mining.paused) "Continue" else "Pause", inRect(mouseX, mouseY, x, by, w1, H), false)
+            val armed = System.currentTimeMillis() < miningArmedUntil
+            button(g, intArrayOf(x + w1 + GAP, by, w - w1 - GAP, H), if (armed) "Click again" else "Reset", inRect(mouseX, mouseY, x + w1 + GAP, by, w - w1 - GAP, H), armed)
+        }
+        drawDrops(g, s, mouseX, mouseY)
         // last: its source list opens over the other buttons (with REI: after REI, see [drawHelmetAboveRei])
         if (!HelmetPanel.reiLoaded) HelmetPanel.draw(g, s, mouseX, mouseY)
     }
@@ -136,13 +273,38 @@ object SessionButton {
 
     @JvmStatic
     fun mouseClicked(s: AbstractContainerScreen<*>, mx: Double, my: Double): Boolean {
+        // an open drop menu takes its own clicks first, even over the inventory; a click elsewhere closes it
+        popup(s)?.let { pop ->
+            pop.buttons.firstOrNull { inRect(mx, my, it.rect[0], it.rect[1], it.rect[2], it.rect[3]) }?.let {
+                it.run()
+                Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f))
+                return true
+            }
+            if (inRect(mx, my, pop.x, pop.y, pop.w, pop.h)) return true
+            closeDrop()
+        }
         // where the buttons lie over the inventory (small windows), clicks stay with the inventory
         if (inRect(mx, my, s.leftPos, s.topPos, s.imageWidth, s.imageHeight)) return false
+        dropAt(s, mx, my)?.let { (t, name, r) ->
+            dropTracker = t; dropName = name; dropRow = r; step = 0; dropScreen = s
+            Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f))
+            return true
+        }
         val now = System.currentTimeMillis()
         fun click(): Boolean {
             if (HelmetPanel.mouseClicked(s, mx, my)) return true
             profitArea(s)?.let { (x, y, w) ->
                 if (inRect(mx, my, x, y, w, H)) { Config.profitView.set(if (mx < x + w / 2) 0 else 1); Config.save(); return true }
+            }
+            miningArea(s)?.let { (x, y, w) ->
+                if (inRect(mx, my, x, y, w, H)) { Config.miningProfitView.set(if (mx < x + w / 2) 0 else 1); Config.save(); return true }
+                val by = y + H + GAP
+                val w1 = (w - GAP) / 2
+                if (inRect(mx, my, x, by, w1, H)) { miningArmedUntil = 0L; Mining.togglePause(); return true }
+                if (inRect(mx, my, x + w1 + GAP, by, w - w1 - GAP, H)) {
+                    if (now < miningArmedUntil) { miningArmedUntil = 0L; Mining.reset() } else miningArmedUntil = now + 3000L
+                    return true
+                }
             }
             slayerArea(s)?.let { (x, y, w) ->
                 val w1 = (w - GAP) / 2
@@ -152,7 +314,7 @@ object SessionButton {
                     return true
                 }
             }
-            armedUntil = 0L
+            armedUntil = 0L; miningArmedUntil = 0L
             return false
         }
         if (!click()) return false

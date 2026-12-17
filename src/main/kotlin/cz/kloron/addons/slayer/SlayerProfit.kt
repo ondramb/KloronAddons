@@ -85,7 +85,7 @@ object SlayerProfit {
     private val dropRegex = Regex("^[A-Z !]*DROP! (.+?)(?: \\(\\+[^()]*Magic Find\\))?$")
     // "  +16 Derelict Ashe (Blaze Sack)" in the hover of "[Sacks] +48 items. (Last 5s.)"
     // same shape SkyHanni reads: "+amount name (sack, sack)"; "-" lines (taken out) don't count
-    private val sackRegex = Regex("^\\s*\\+([\\d,]+) (.+) \\(([^()]+)\\)\\s*$")
+    val sackRegex = Regex("^\\s*\\+([\\d,]+) (.+) \\(([^()]+)\\)\\s*$")
 
     fun onChat(message: Component) {
         if (!Config.slayers.value || Slayer.type == null) return
@@ -105,6 +105,8 @@ object SlayerProfit {
             return
         }
         if (text.startsWith("[Sacks] +")) {
+            // items bought on the bazaar or auction house, or put into sacks by hand, are no drops
+            if (recentlyTrading() || cz.kloron.addons.mining.Mining.inMines) { announced.clear(); return }
             for (c in message.toFlatList()) {
                 val hover = c.style.hoverEvent as? HoverEvent.ShowText ?: continue
                 for (line in hover.value().string.stripFormatting().lines()) {
@@ -146,6 +148,18 @@ object SlayerProfit {
         for (d in listOf(session, total)) d.spawnCost += if (Prices.slashedPricing) cost / 2 else cost
         dirty = true
     }
+
+    /** When a bazaar, auction house or sack menu was last open ("[Sacks]" messages sum up the last 5 seconds). */
+    private var lastTradeMenuAt = 0L
+    fun recentlyTrading() = System.currentTimeMillis() - lastTradeMenuAt < 7_000L
+
+    /** Every tick, slaying or not (mining uses it too). */
+    fun watchMenus() {
+        val screen = net.minecraft.client.Minecraft.getInstance().gui.screen()
+        if (screen is net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<*> && isTradeMenu(screen.title.string.stripFormatting())) lastTradeMenuAt = System.currentTimeMillis()
+    }
+    private fun isTradeMenu(title: String) =
+        title.contains("Bazaar") || title.contains("Auction") || title.contains("Confirm Purchase") || title.contains("Sack")
 
     /** Every tick: slaying time for the total's profit per hour, and saving now and then. */
     fun tick(slaying: Boolean) {
@@ -205,6 +219,29 @@ object SlayerProfit {
         total.items.clear(); total.spawnCost = 0; total.mobCoins = 0; total.activeMs = 0
         save()
         cz.kloron.addons.util.Msg.chat("Total slayer profit reset.")
+    }
+
+    /** Takes [name] out of the session and the total (bought, traded or counted by mistake). */
+    fun removeDrop(name: String) {
+        session.items.remove(name); total.items.remove(name); announced.remove(name)
+        save()
+        cz.kloron.addons.util.Msg.chat("Removed $name from the slayer profit tracker.")
+    }
+
+    /**
+     * Sets [name] to [amount] in the tally shown. Editing the session moves the total by the same
+     * amount (the session is part of it); editing the total leaves the session alone.
+     */
+    fun setDrop(name: String, amount: Int) {
+        val d = shown
+        val delta = amount - (d.items[name] ?: 0)
+        val tallies = if (d === session) listOf(session, total) else listOf(total)
+        for (t in tallies) {
+            val v = ((t.items[name] ?: 0) + delta).coerceAtLeast(0)
+            if (v == 0) t.items.remove(name) else t.items[name] = v
+        }
+        save()
+        cz.kloron.addons.util.Msg.chat("$name set to $amount in the slayer profit tracker (${if (d === session) "session" else "total"}).")
     }
 
     /** On leaving a server or closing the game: keep what the last 30 s added. */
