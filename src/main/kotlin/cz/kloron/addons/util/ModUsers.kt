@@ -96,15 +96,22 @@ object ModUsers {
     private fun usersOf(o: com.google.gson.JsonObject) =
         o.getAsJsonArray("users").map { it.asString.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
 
-    private fun ensureLoaded() {
+    /** /ka users reload: fetch the list now, past the service's 5-minute cache, and say how it went. */
+    fun reload() {
+        if (!Config.modUsers.value) { Msg.chat("Turn on \"KloronAddons users\" in Tab List first.", ChatFormatting.YELLOW); return }
+        if (loading) { Msg.chat("The KloronAddons user list is already loading.", ChatFormatting.GRAY); return }
+        ensureLoaded(force = true)
+    }
+
+    private fun ensureLoaded(force: Boolean = false) {
         if (loading) return
         val now = System.currentTimeMillis()
-        if (loadedAt != 0L && now - loadedAt < RELOAD_MS) return
+        if (!force && loadedAt != 0L && now - loadedAt < RELOAD_MS) return
         loading = true
         loadedAt = now
         Thread({
             val all = HashSet<String>()
-            for (url in listOf("$SERVICE/users", GITHUB_LIST)) {
+            for (url in listOf("$SERVICE/users" + if (force) "?fresh=$now" else "", GITHUB_LIST)) {
                 try {
                     val o = get(url)
                     all += usersOf(o)
@@ -116,6 +123,10 @@ object ModUsers {
             if (all.isNotEmpty() || names.isEmpty()) names = all // keep the old list if both sources failed
             loading = false
             KloronAddons.LOGGER.info("Loaded {} KloronAddons users", all.size)
+            if (force) Minecraft.getInstance().execute {
+                Msg.chat(if (all.isEmpty()) "Could not load the KloronAddons user list." else "KloronAddons user list reloaded: ${all.size} users, ${styles.size} name styles.",
+                    if (all.isEmpty()) ChatFormatting.YELLOW else ChatFormatting.GREEN)
+            }
         }, "KloronAddons-Users").apply { isDaemon = true }.start()
     }
 
@@ -123,22 +134,31 @@ object ModUsers {
     @JvmField var tabRendering = false
 
     @JvmStatic
-    fun decorate(name: Component?, info: PlayerInfo): Component? {
-        if (name == null || !tabRendering || !Config.modUsers.value) return name
+    fun decorate(name: Component?, info: PlayerInfo): Component? = decorate(name, info.profile.name, tabRendering)
+
+    /** Skyblocker's tab list draws the raw tab name itself: style it and make room for the icon there too. */
+    @JvmStatic
+    fun decorateSkyblocker(name: Component): Component = decorate(name, null, true) ?: name
+
+    private fun decorate(name: Component?, profileName: String?, withPad: Boolean): Component? {
+        if (name == null || !Config.modUsers.value) return name
         ensureLoaded()
-        val shown = nameRegex.find(name.string.trim())?.groupValues?.get(1)?.lowercase()
+        // without "§6"-style colour codes: Hypixel often writes ranks like "§6[MVP§c++§6] Name"
+        val text = LevelColors.flatten(name).first.toString()
+        val shown = nameRegex.find(text.trim())?.groupValues?.get(1)?.lowercase()
         val self = Minecraft.getInstance().user.name.lowercase()
-        val candidates = listOfNotNull(shown, info.profile.name.lowercase())
+        val candidates = listOfNotNull(shown, profileName?.lowercase())
         val user = candidates.firstOrNull { it == self || it in names } ?: return name
         // your own style shows right away; others' come with the user list
         val code = if (user == self) myStyle() else styles[user]
         val styled = if (code == null) name else run {
-            val text = LevelColors.flatten(name).first.toString()
             val lead = text.length - text.trimStart().length
             val range = nameRegex.find(text.trimStart())?.groups?.get(1)?.range ?: return@run name
             NameStyles.apply(name, (range.first + lead)..(range.last + lead), code)
         }
-        return styled.copy().append(pad)
+        // colours keep the text the same, so tab lists of other mods (they read these names too) still parse them;
+        // the icon's padding would not, so it goes only into the vanilla tab list
+        return if (withPad) styled.copy().append(pad) else styled
     }
 
     /** Called by the tab list right after it drew [name] at [x], [y]: draws the icon over the tagged spaces. */

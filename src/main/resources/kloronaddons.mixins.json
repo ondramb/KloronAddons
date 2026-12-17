@@ -28,6 +28,7 @@
     "PlayerTabOverlayMixin",
     "PlayerTabOverlayAccessor",
     "ScreenEffectRendererMixin",
+    "SkyblockerPlayerElementMixin",
     "TooltipRenderUtilMixin"
   ],
   "injectors": {

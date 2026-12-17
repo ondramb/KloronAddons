@@ -85,6 +85,8 @@ object KloronAddons : ClientModInitializer {
                         .then(ClientCommands.literal("mining")
                             .then(ClientCommands.literal("reset").executes { cz.kloron.addons.mining.Mining.reset(); 1 })
                             .then(ClientCommands.literal("resettotal").executes { cz.kloron.addons.mining.Mining.resetTotal(); 1 }))
+                        .then(ClientCommands.literal("users")
+                            .then(ClientCommands.literal("reload").executes { cz.kloron.addons.util.ModUsers.reload(); 1 }))
                         .then(ClientCommands.literal("helmet")
                             .then(ClientCommands.literal("reset").executes { cz.kloron.addons.slayer.DoubleOrNothing.resetSession(); 1 }))
                         .then(ClientCommands.literal("theme")
