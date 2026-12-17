@@ -66,7 +66,7 @@ object ModUsers {
     private var styleSince = 0L
 
     /** Your own name style code, from the settings. */
-    private fun myStyle() = NameStyles.code(Config.nameStyle.value, Config.nameFont.value, !Config.showIcon.value, Config.styleRank.value)
+    private fun myStyle() = NameStyles.code(Config.nameStyle.value, Config.nameFont.value, !Config.showIcon.value, Config.styleRank.value, Config.nameColor1.value, Config.nameColor2.value)
 
     /** Failures that may pass on their own (the chat key not fetched yet, Mojang or the network down): tried again quietly. */
     private var quietRetries = 0
@@ -98,6 +98,19 @@ object ModUsers {
         o.getAsJsonArray("users").map { it.asString.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
 
     /** /ka users reload: fetch the list now, past the service's 5-minute cache, and say how it went. */
+    /** "/ka namecolor 7A00FF FF55FF": the two colours of the name style "Custom colours" (one colour = both). */
+    fun setColors(input: String) {
+        val hex = input.trim().split(Regex("[\\s,]+")).map { it.removePrefix("#") }
+        if (hex.size !in 1..2 || hex.any { !it.matches(Regex("[0-9a-fA-F]{6}")) }) {
+            Msg.chat("Use: /ka namecolor <hex> [hex], e.g. /ka namecolor 7A00FF FF55FF", ChatFormatting.YELLOW); return
+        }
+        Config.nameColor1.set(hex[0].toInt(16) or 0xFF000000.toInt())
+        Config.nameColor2.set(hex.last().toInt(16) or 0xFF000000.toInt())
+        Config.nameStyle.set(NameStyles.styles.indexOfFirst { it.key == "custom" })
+        Config.save()
+        Msg.chat("Name style: custom colours #${hex[0].uppercase()} and #${hex.last().uppercase()}.", ChatFormatting.GREEN)
+    }
+
     fun reload() {
         if (!Config.modUsers.value) { Msg.chat("Turn on \"KloronAddons users\" in Tab List first.", ChatFormatting.YELLOW); return }
         if (loading) { Msg.chat("The KloronAddons user list is already loading.", ChatFormatting.GRAY); return }
@@ -135,7 +148,8 @@ object ModUsers {
     @JvmField var tabRendering = false
 
     @JvmStatic
-    fun decorate(name: Component?, info: PlayerInfo): Component? = decorate(name, info.profile.name, tabRendering)
+    // only while the vanilla tab list draws: other mods read these names too and some turn RGB colours into "<#7A00FF>" text
+    fun decorate(name: Component?, info: PlayerInfo): Component? = if (tabRendering) decorate(name, info.profile.name, true) else name
 
     /** Skyblocker's tab list draws the raw tab name itself: style it and make room for the icon there too. */
     @JvmStatic
@@ -165,6 +179,7 @@ object ModUsers {
         var changed = false
         for (m in wordRegex.findAll(text)) {
             val user = m.value.lowercase()
+            if (text.regionMatches(m.range.last + 1, " addons", 0, 7, ignoreCase = true)) continue // "kloron addons" is the mod, not the player
             val code = (if (user == self) myStyle() else if (user in names) styles[user] else null) ?: continue
             // "[MVP+] " right before the name, with "Style my rank too"
             val rank = if (NameStyles.stylesRank(code)) rankBefore.find(text.substring(0, m.range.first)) else null

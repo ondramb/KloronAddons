@@ -12,6 +12,10 @@ import java.nio.file.StandardCopyOption
 private fun c(v: Long) = v.toInt()
 
 /** Presets for accent-like colours. */
+val namePresets = listOf(
+    c(0xFF7A00FF), c(0xFFFF55FF), c(0xFF3B82F6), c(0xFF55FFFF), c(0xFF10B981), c(0xFF88FF44), // violet, pink, blue, aqua, green, lime
+    c(0xFFFFDD00), c(0xFFFF8800), c(0xFFFF3333), c(0xFF990000), c(0xFFFFFFFF), c(0xFF555555), // yellow, orange, red, dark red, white, grey
+)
 val colorPresets = listOf(
     c(0xFF8B5CF6), c(0xFF3B82F6), c(0xFF06B6D4), c(0xFF10B981), // violet, blue, cyan, green
     c(0xFFF59E0B), c(0xFFF43F5E), c(0xFFEC4899), c(0xFFE5E7EB), // amber, rose, pink, white
@@ -318,6 +322,16 @@ object Config {
         "tab.nameStyle", Category.TAB, 0, cz.kloron.addons.ui.NameStyles.styles.map { it.label },
         "Name style", "How your name looks in the tab list: colours that shine, flow or blink. You see it right away; with \"Show me to other users\" on, other KloronAddons users see it too (within about 15 minutes), and you see theirs."
     ).apply { enabledWhen = { modUsers.value }; disabledHint = "Turn on \"KloronAddons users\" first." }
+    private val customNameStyle get() = cz.kloron.addons.ui.NameStyles.styles.indexOfFirst { it.key == "custom" }
+    val nameColor1 = color(
+        "tab.nameColor1", Category.TAB, c(0xFF7A00FF), "Custom colour 1",
+        "With the name style \"Custom colours\": your name flows between this colour and the next. Any colour: /ka namecolor <hex> [hex], e.g. /ka namecolor 7A00FF FF55FF.",
+        namePresets
+    ).apply { enabledWhen = { modUsers.value && nameStyle.value == customNameStyle }; disabledHint = "Pick the name style \"Custom colours\" first." }
+    val nameColor2 = color(
+        "tab.nameColor2", Category.TAB, c(0xFFFF55FF), "Custom colour 2",
+        "The second colour of \"Custom colours\".", namePresets
+    ).apply { enabledWhen = { modUsers.value && nameStyle.value == customNameStyle }; disabledHint = "Pick the name style \"Custom colours\" first." }
     val nameFont = choice(
         "tab.nameFont", Category.TAB, 0, cz.kloron.addons.ui.NameStyles.fonts,
         "Name font", "Bold or italic letters for your name in the tab list, with the name style."
