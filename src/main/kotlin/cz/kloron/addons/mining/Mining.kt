@@ -62,8 +62,9 @@ object Mining {
         val old = forges
         for (f in new) {
             val end = f.endsAt ?: continue
-            // the widget says "30m" for a whole minute: keep counting our own seconds while it agrees
-            old.firstOrNull { it.label == f.label && it.endsAt != null && kotlin.math.abs(it.endsAt!! - end) <= f.precision }?.let { f.endsAt = it.endsAt }
+            // the widget says "30m" for a whole minute, and Hypixel refreshes the tab list only every
+            // few seconds: keep counting our own seconds while it roughly agrees
+            old.firstOrNull { it.label == f.label && it.endsAt != null && kotlin.math.abs(it.endsAt!! - end) <= f.precision + 5_000L }?.let { f.endsAt = it.endsAt }
             val same = old.firstOrNull { it.label == f.label && it.endsAt != null && kotlin.math.abs(it.endsAt!! - end) < 120_000L }
             f.told = same?.told ?: (end <= now)
         }
@@ -201,6 +202,9 @@ object Mining {
         forges = listOf(ForgeSlot("1) Refined Umber", now + 1_795_000L)); forgesLoaded = true
         setForges(readForges(listOf("Forges:", " 1) Refined Umber: 30m"), now)!!)
         check(forges[0].endsAt == now + 1_795_000L) { "forge keeps seconds" }
+        // a seconds-precise widget a few seconds behind keeps the countdown too
+        setForges(readForges(listOf("Forges:", " 1) Refined Umber: 29m 58s"), now)!!)
+        check(forges[0].endsAt == now + 1_795_000L) { "forge ignores a stale tab" }
         forges = emptyList()
     }
 
@@ -401,8 +405,11 @@ object Mining {
         }
     }
 
+    private var checked = false
     fun tick() {
         val now = System.currentTimeMillis()
+        // development runs: test the forge widget reading once
+        if (!checked && System.getProperty("kloron.dev") == "true") { checked = true; checkForgeParser(); cz.kloron.addons.KloronAddons.LOGGER.info("Forge parser self-check passed") }
         if (Hypixel.inSkyblock) { area(); readForgeMenu(now); announceForges(now) }
         if (readyAt != 0L && now >= readyAt) ready()
         // mining time: in the mines and something came in during the last minute
