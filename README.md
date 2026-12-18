@@ -15,24 +15,24 @@ Fabric · Minecraft 26.3 · open source (CC0)
 
 Open the settings with **`/ka`**. Almost everything starts **off**, so you turn on only what you want.
 
-## ✨ Highlights
+## Highlights
 
 | Feature | What it does |
 |---|---|
-| 📦 **Storage window** | Every Ender Chest page and backpack in one searchable window |
-| 🔎 **Item overview** | Everything you own in one grid, `Ctrl+O` |
-| 🔒 **Item lock** | Press `L` on an item and it can't be dropped or sold |
-| ⚔️ **Slayer helper** | Boss timer, PBs, profit per hour, boss highlight, Blaze and Sven helpers |
-| ⛏️ **Mining** | Pickaxe ability timer and a forge overlay that counts to the second |
-| 🎨 **Themes** | 14 themes + your own, for menus, tooltips and the scoreboard |
-| 💬 **Chat** | Translator, custom alerts, copy, compact chat, timestamps |
-| 🌈 **Name styles** | Animated names and new level colours, seen by other users |
+| **Storage window** | Every Ender Chest page and backpack in one searchable window |
+| **Item overview** | Everything you own in one grid, `Ctrl+O` |
+| **Item lock** | Press `L` on an item and it can't be dropped or sold |
+| **Slayer helper** | Boss timer, PBs, profit per hour, boss highlight, Blaze and Sven helpers |
+| **Mining** | Pickaxe ability timer and a forge overlay that counts to the second |
+| **Themes** | 14 themes + your own, for menus, tooltips and the scoreboard |
+| **Chat** | Translator, custom alerts, copy, compact chat, timestamps |
+| **Name styles** | Animated names and new level colours, seen by other users |
 
 ---
 
 ## Features
 
-### 📦 Storage & inventory
+### Storage & inventory
 - **One storage window**: all Ender Chest pages and backpacks together. Click a page to open it, `Ctrl+F` to search.
 - **Page names and icons**: right-click a name to rename it, drop an item on it to set an icon. A fill bar shows how full each page is.
 - **Item overview** (`Ctrl+O`): all your items from storage, sacks and inventory, added up. Click one to open its page.
@@ -44,7 +44,7 @@ Open the settings with **`/ka`**. Almost everything starts **off**, so you turn 
 |---|---|
 | ![Item overview](docs/images/item-overview.jpg) | ![Search in a menu](docs/images/menu-search.jpg) |
 
-### 🎨 Looks
+### Looks
 - **14 themes** (Midnight, Ocean, Sakura, Light, ...) or a **Custom** one, with Static, Pulse or Rainbow accents.
 - **Themed** chest menus, tooltips and scoreboard.
 - **Item overlays**: rarity colours, pet levels, dungeon stars, book and minion tiers, and ability cooldowns that grey out the item.
@@ -54,7 +54,7 @@ Open the settings with **`/ka`**. Almost everything starts **off**, so you turn 
 
 ![Settings menu](docs/images/settings.jpg)
 
-### ⚔️ Slayers
+### Slayers
 Turn on **Slayer helper** in the Slayers category.
 - **Slayer panel**: progress bar, boss timer against your PB, averages, bosses per hour. You pick the lines.
 - **Slayer profit**: drops, sack items and Double or Nothing results minus spawn costs, per session or in total. Click a drop to edit it.
@@ -69,21 +69,21 @@ Move every panel with the **HUD editor** (`/ka hud`): drag it, scroll to resize,
 
 ![Slayer panel](docs/images/slayer-panel.png)
 
-### ⛏️ Mining
+### Mining
 - **Pickaxe ability timer**: learns your real cooldown and tells you when it's ready. Resets when you enter a Glacite Mineshaft.
 - **Forge overlay**: every forge slot counts down to the second, anywhere, and a chat message tells you when it's done. Gemstone Gauntlet kills take 1 second off each.
 
-### 💬 Chat
+### Chat
 - **Translator**: Shift-click a message to translate it (only that message goes to Google Translate).
 - **Chat alerts**: show a big title with a sound when a line contains your text (`/ka alert add`).
 - **Right-click to copy**, **compact chat** `(x3)`, **timestamps**, **infinite chat history**, and hiding server switch messages.
 
-### 🌍 World
+### World
 - **Fullbright** with a toggle key.
 - **Held item size and position** (`/ka helditem`), slower hit animation, your size in third person.
 - **Hide the fire** on your screen.
 
-### 🌈 Level colours & name styles
+### Level colours & name styles
 - **New level colours** above level 480 in 8 colour sets, in the tab list, chat and above heads.
 - **KloronAddons users**: a small icon next to other users' names.
 - **Name styles**: Rainbow, Shimmer, Fire, Galaxy, or your own two colours (`/ka namecolor`). Other users see them in tab, chat and above your head.
@@ -101,7 +101,7 @@ The list service is a small Cloudflare Worker; its code is in [`worker/`](worker
 
 ![Level colours](docs/images/level-colors.jpg)
 
-### ♿ Accessibility & shortcuts
+### Accessibility & shortcuts
 - **Colour vision** modes, **rarity letters**, thicker outlines, **Reduce motion**, and a High Contrast theme.
 - **Command keys** for `/storage`, `/pets`, `/wardrobe`, `/sacks` and `/equipment` (set them in Controls).
 - **Hide HUD while Tab is held**.
@@ -109,14 +109,14 @@ The list service is a small Cloudflare Worker; its code is in [`worker/`](worker
 
 ---
 
-## 📥 Install
+## Install
 1. Set up a **Minecraft 26.3 Fabric** instance with [Fabric API](https://modrinth.com/mod/fabric-api) and [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin).
 2. Download the jar from [Releases](../../releases/latest) and put it into your `mods` folder, replacing any older KloronAddons jar.
 3. Type **`/ka`** in game.
 
 Join the **[Discord](https://discord.gg/MWUa3jFdb7)** for updates (pick the Update Ping role), help and suggestions.
 
-## 🛡️ Fair play
+## Fair play
 - **Visual only**: no macros, no auto-clicking, no ESP through walls. Every click is yours.
 - Commands it sends (like opening a storage page) are the same ones you could type, once per click.
 - **Nothing about you is sent.** The only network use is:
@@ -126,14 +126,14 @@ Join the **[Discord](https://discord.gg/MWUa3jFdb7)** for updates (pick the Upda
   - the opt-in translator, which sends only the message you click
 - Hypixel doesn't officially approve any mod, so use mods at your own risk.
 
-## 🔧 Building from source
+## Building from source
 Requires **JDK 25**.
 ```
 ./gradlew build      # jar in build/libs
 ./gradlew runClient  # offline test client (-Dkloron.dev=true treats any world as SkyBlock)
 ```
 
-## 📝 Changelog
+## Changelog
 - **1.8.20**: Pickaxe ability timer fixes: entering a Glacite Mineshaft resets it to READY, and it no longer learns a wrong cooldown from Hypixel's late "is now available!" message, from right-clicks or from uses inside a mineshaft. Forge overlay: each kill with a Gemstone Gauntlet takes 1 second off the running slots. The mining profit tracker is removed.
 - **1.8.19**: Fixed short numbers dropping a zero: 520,393,485 showed as "52M" (also 100M as "1M", 200k as "2k"). `/ka users reload` is now only for the mod author.
 - **1.8.18**: Custom name colours get a colour picker with a hex field. New "Hide HUD while Tab is held" option (Menus & HUD) hides every KloronAddons panel, timer and alert while you hold Tab. The update check is now on for everyone (once; you can still turn it off). Fixed: after a cocoon (e.g. Sven T5) the late "QUEST COMPLETE" ended the timer of the next boss, which then restarted about 5 seconds late.
@@ -194,7 +194,7 @@ Requires **JDK 25**.
 
 </details>
 
-## 🙏 Credits
+## Credits
 - The storage window is modelled on the storage overlay of
   [NoammAddons](https://github.com/Noamm9/NoammAddons) by Noamm (CC0).
 - SkyBlock item list (old item looks) from [PackDisabler](https://github.com/Noamm9/PackDisabler)
@@ -203,6 +203,6 @@ Requires **JDK 25**.
   (MIT, Copyright (c) 2020 Moulberry). See
   [THIRD_PARTY_NOTICES.txt](src/main/resources/kloronaddons/THIRD_PARTY_NOTICES.txt).
 
-## 📄 License
+## License
 KloronAddons is released into the public domain under [CC0 1.0](LICENSE).
 The bundled item list keeps its own license (see Credits).
