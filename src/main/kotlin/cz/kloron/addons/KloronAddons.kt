@@ -48,7 +48,7 @@ object KloronAddons : ClientModInitializer {
 
         // Client-side commands: handled locally by Fabric, never sent to the server.
         net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register { _, level, _, entity, _ ->
-            if (level.isClientSide && entity is net.minecraft.world.entity.LivingEntity && entity !is net.minecraft.world.entity.player.Player) cz.kloron.addons.slayer.Slayer.onAttack(entity)
+            if (level.isClientSide && entity is net.minecraft.world.entity.LivingEntity && entity !is net.minecraft.world.entity.player.Player) { cz.kloron.addons.slayer.Slayer.onAttack(entity); cz.kloron.addons.mining.Mining.onAttack(entity) }
             net.minecraft.world.InteractionResult.PASS
         }
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
@@ -82,9 +82,6 @@ object KloronAddons : ClientModInitializer {
                             .then(ClientCommands.literal("total").executes { cz.kloron.addons.slayer.SlayerProfit.view(1); 1 })
                             .then(ClientCommands.literal("resettotal").executes { cz.kloron.addons.slayer.SlayerProfit.resetTotal(); 1 })
 )
-                        .then(ClientCommands.literal("mining")
-                            .then(ClientCommands.literal("reset").executes { cz.kloron.addons.mining.Mining.reset(); 1 })
-                            .then(ClientCommands.literal("resettotal").executes { cz.kloron.addons.mining.Mining.resetTotal(); 1 }))
                         .then(ClientCommands.literal("users")
                             // shortcut: only a name check on this client (the mod is open source), enough to keep it out of everyone's command list
                             .requires { cz.kloron.addons.util.ModUsers.isOwner() }

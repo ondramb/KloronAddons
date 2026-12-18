@@ -599,23 +599,6 @@ object Config {
         "mining.abilityAlert", Category.MINING, true,
         "Alert when ready", "A title and a ping when your pickaxe ability is ready again."
     ).apply { enabledWhen = { miningAbility.value } }
-    val miningProfit = toggle(
-        "mining.profit", Category.MINING, true,
-        "Mining profit", "In the mines: what went into your sacks this session, its value at today's prices (same price source as slayer profit), mining time and profit per hour. Bazaar and auction house buys don't count."
-    )
-    val miningProfitView = choice(
-        "mining.profitView", Category.MINING, 0, listOf("Session", "Total"),
-        "Mining profit shows", "Session: since you started the game (or reset it). Total: everything since you have used this mod, saved between games. Also switchable under the panel in your inventory. Reset the total with /ka mining resettotal."
-    ).apply { enabledWhen = { miningProfit.value } }
-    val miningProfitDrops = slider(
-        "mining.profitDrops", Category.MINING, 8, 0, 20,
-        "Items listed", "How many items the mining profit panel lists, the most valuable first. 0 = only the totals."
-    ).apply { enabledWhen = { miningProfit.value } }
-    val miningReset = action(
-        "mining.reset", Category.MINING, "Reset mining session", "Reset",
-        "Starts the mining profit from zero (also /ka mining reset).",
-        { cz.kloron.addons.mining.Mining.reset() }
-    ).apply { enabledWhen = { miningProfit.value } }
     val miningForge = toggle(
         "mining.forge", Category.MINING, true,
         "Forge overlay", "Your forge slots and how long each has left, read when you open The Forge (counts from the moment you put something in) or from the Forge widget in the tab list. Remembered between games, keeps counting down on other islands, READY when done; move it with \"Edit HUD\"."
@@ -631,7 +614,6 @@ object Config {
     val helmetPanelColor = panelColor("helmet.panelColor", Category.SLAYERS, "Double or Nothing")
     val helmetDropsColor = panelColor("helmet.dropsColor", Category.SLAYERS, "Double or Nothing drops", "Drops panel colour")
     val pickaxeColor = panelColor("mining.abilityColor", Category.MINING, "pickaxe ability")
-    val miningProfitColor = panelColor("mining.profitColor", Category.MINING, "mining profit")
     val forgeColor = panelColor("mining.forgeColor", Category.MINING, "forge")
 
     /** The colour chosen for a HUD panel, or null for its own. */
@@ -641,7 +623,6 @@ object Config {
         cz.kloron.addons.ui.HudLayout.helmet -> helmetPanelColor
         cz.kloron.addons.ui.HudLayout.helmetDrops -> helmetDropsColor
         cz.kloron.addons.ui.HudLayout.pickaxe -> pickaxeColor
-        cz.kloron.addons.ui.HudLayout.miningProfit -> miningProfitColor
         cz.kloron.addons.ui.HudLayout.forge -> forgeColor
         else -> null
     }?.value?.takeIf { it != AUTO_COLOR }?.let { cz.kloron.addons.ui.Colors.live(it) }
@@ -731,7 +712,6 @@ object Config {
         group("Boss and miniboss highlight", null, slayerHighlightBoss, slayerBossColor, slayerHighlightMiniboss, slayerMinibossColor, slayerHighlightStyle, slayerBoxWidth, slayerBoxFill, slayerHideOthers)
         group("Line to your boss", slayerLine, slayerLineWidth)
         group("Pickaxe ability", miningAbility, miningAbilityAlert, pickaxeColor)
-        group("Mining profit", miningProfit, miningProfitView, miningProfitDrops, miningReset, miningProfitColor)
         group("Forge", miningForge, miningForgeNotify, forgeColor)
         group("Blaze", null, blazeAttunement, blazeAttunementLabel, blazePillars, blazeDemonTimer, blazeHideDaggerWarnings, blazeHideFire)
         group("Sven solver", svenSolver, slayerSolverColor)

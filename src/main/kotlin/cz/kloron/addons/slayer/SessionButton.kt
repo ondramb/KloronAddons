@@ -73,9 +73,6 @@ object SessionButton {
     }
 
     private fun profitArea(s: AbstractContainerScreen<*>) = under(s, HudLayout.slayerProfit, 1, Draw.width("Session") * 2 + 24)
-    private fun miningArea(s: AbstractContainerScreen<*>) =
-        if (s is InventoryScreen && miningShown()) under(s, HudLayout.miningProfit, 2, Draw.width("Continue") + Draw.width("Click again") + 28 + GAP) else null
-    private var miningArmedUntil = 0L
     private fun slayerArea(s: AbstractContainerScreen<*>) =
         if (activeFor(s)) under(s, HudLayout.slayerPanel, 1, Draw.width("Continue") + Draw.width("Click again") + 28 + GAP) else null
 
@@ -96,11 +93,7 @@ object SessionButton {
         Tracker(HudLayout.slayerProfit, { Slayer.profitShown }, { Slayer.profitRows() },
             { SlayerProfit.session.items }, { SlayerProfit.total.items }, { SlayerProfit.shown === SlayerProfit.total },
             SlayerProfit::removeDrop, SlayerProfit::setDrop),
-        Tracker(HudLayout.miningProfit, { miningShown() }, { Mining.profitRows() },
-            { Mining.session.items }, { Mining.total.items }, { Mining.shown === Mining.total },
-            Mining::removeDrop, Mining::setDrop),
     )
-    private fun miningShown() = Config.miningProfit.value && Mining.inMines
     private var dropTracker: Tracker? = null
 
     /** The drop being edited: its name, where its row is on screen, the step and the new amount. */
@@ -214,11 +207,6 @@ object SessionButton {
         popup(s)?.let { out += intArrayOf(it.x, it.y, it.w, it.h) }
         profitArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, H) }
         slayerArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, H) }
-        miningArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, 2 * H + GAP) }
-        for (p in SlayerHud.pieces(sample = false)) if (p.element === HudLayout.miningProfit && miningShown()) {
-            val (ox, oy) = p.element.origin(p.w, p.h, s.width, s.height)
-            out += intArrayOf(ox, oy, (p.w * p.element.scale).toInt(), (p.h * p.element.scale).toInt())
-        }
         return out
     }
 
@@ -233,14 +221,6 @@ object SessionButton {
             button(g, intArrayOf(x, y, w1, H), pauseLabel(), inRect(mouseX, mouseY, x, y, w1, H), false)
             val rx = x + w1 + GAP
             button(g, intArrayOf(rx, y, w - w1 - GAP, H), resetLabel(), inRect(mouseX, mouseY, rx, y, w - w1 - GAP, H), System.currentTimeMillis() < armedUntil)
-        }
-        miningArea(s)?.let { (x, y, w) ->
-            sessionTotal(g, x, y, w, Config.miningProfitView.value, mouseX, mouseY)
-            val by = y + H + GAP
-            val w1 = (w - GAP) / 2
-            button(g, intArrayOf(x, by, w1, H), if (Mining.paused) "Continue" else "Pause", inRect(mouseX, mouseY, x, by, w1, H), false)
-            val armed = System.currentTimeMillis() < miningArmedUntil
-            button(g, intArrayOf(x + w1 + GAP, by, w - w1 - GAP, H), if (armed) "Click again" else "Reset", inRect(mouseX, mouseY, x + w1 + GAP, by, w - w1 - GAP, H), armed)
         }
         drawDrops(g, s, mouseX, mouseY)
         // last: its source list opens over the other buttons (with REI: after REI, see [drawHelmetAboveRei])
@@ -296,16 +276,6 @@ object SessionButton {
             profitArea(s)?.let { (x, y, w) ->
                 if (inRect(mx, my, x, y, w, H)) { Config.profitView.set(if (mx < x + w / 2) 0 else 1); Config.save(); return true }
             }
-            miningArea(s)?.let { (x, y, w) ->
-                if (inRect(mx, my, x, y, w, H)) { Config.miningProfitView.set(if (mx < x + w / 2) 0 else 1); Config.save(); return true }
-                val by = y + H + GAP
-                val w1 = (w - GAP) / 2
-                if (inRect(mx, my, x, by, w1, H)) { miningArmedUntil = 0L; Mining.togglePause(); return true }
-                if (inRect(mx, my, x + w1 + GAP, by, w - w1 - GAP, H)) {
-                    if (now < miningArmedUntil) { miningArmedUntil = 0L; Mining.reset() } else miningArmedUntil = now + 3000L
-                    return true
-                }
-            }
             slayerArea(s)?.let { (x, y, w) ->
                 val w1 = (w - GAP) / 2
                 if (inRect(mx, my, x, y, w1, H)) { armedUntil = 0L; Slayer.togglePause(); return true }
@@ -314,7 +284,7 @@ object SessionButton {
                     return true
                 }
             }
-            armedUntil = 0L; miningArmedUntil = 0L
+            armedUntil = 0L
             return false
         }
         if (!click()) return false

@@ -15,8 +15,8 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 
 /**
- * Mining: the pickaxe ability's cooldown and what this session's mining earned. Both only read
- * Hypixel's chat and the tab list; nothing is clicked or used for you.
+ * Mining: the pickaxe ability's cooldown and the forge. Both only read
+ * Hypixel's chat, the tab list and The Forge menu; nothing is clicked or used for you.
  */
 object Mining {
     private val miningAreas = setOf("Dwarven Mines", "Crystal Hollows", "Mineshaft", "Gold Mine", "Deep Caverns")
@@ -152,6 +152,28 @@ object Mining {
         }
         if (any) { saveForges(); if (Config.miningForge.value && Config.miningForgeNotify.value) Slayer.playPing(1.2f) }
     }
+    /** Mobs hit with a Gemstone Gauntlet in hand, and when; each one that dies takes 1 s off every running forge slot. */
+    private val gauntletHits = HashMap<net.minecraft.world.entity.LivingEntity, Long>()
+
+    fun onAttack(entity: net.minecraft.world.entity.LivingEntity) {
+        val held = Minecraft.getInstance().player?.mainHandItem ?: return
+        if ("Gemstone Gauntlet" in held.hoverName.string.stripFormatting()) gauntletHits[entity] = System.currentTimeMillis()
+    }
+
+    private fun gauntletKills(now: Long) {
+        if (gauntletHits.isEmpty()) return
+        val it = gauntletHits.entries.iterator()
+        var kills = 0
+        while (it.hasNext()) {
+            val (e, at) = it.next()
+            if (e.isDeadOrDying) { kills++; it.remove() }
+            else if (e.isRemoved || now - at > 10_000L) it.remove()
+        }
+        if (kills == 0) return
+        for (f in forges) { val end = f.endsAt ?: continue; if (end > now) f.endsAt = (end - kills * 1000L).coerceAtLeast(now) }
+        saveForges()
+    }
+
     private val forgeHeader = Regex("^Forges?\\b.*:$")
     private fun slotNo(label: String) = label.substringBefore(")")
     /** The tab reading plus the slots it doesn't list, in slot order. */
@@ -213,6 +235,25 @@ object Mining {
         setForges(readForges(listOf("Forges:", " 1) Refined Umber: 29m 58s"), now)!!)
         check(forges[0].endsAt == now + 1_795_000L) { "forge ignores a stale tab" }
         // a tab widget that lists fewer slots than the menu read keeps the rest
+        // the pickaxe ability: entering a mineshaft makes it ready and teaches no cooldown
+        loadLearned(); val before = HashMap(learned)
+        onChat(Component.literal("You used your Mining Speed Boost Pickaxe Ability!"))
+        check(readyAt > System.currentTimeMillis()) { "pickaxe used" }
+        onChat(Component.literal("-----\n[MVP+] ${Minecraft.getInstance().user.name} entered Glacite Mineshafts!\n-----"))
+        onChat(Component.literal("Mining Speed Boost is now available!"))
+        check(readyAt == 0L && learned == before) { "mineshaft resets the pickaxe ability" }
+        // a late "now available" doesn't stretch the learned cooldown
+        onChat(Component.literal("You used your Mining Speed Boost Pickaxe Ability!")); readyAt = System.currentTimeMillis() - 1
+        tick(); onChat(Component.literal("Mining Speed Boost is now available!"))
+        check(learned == before) { "late available teaches nothing" }
+        ability = null; dirty = false
+        // a kill with a Gemstone Gauntlet takes a second off running forge slots
+        forges = listOf(ForgeSlot("1) Refined Umber", System.currentTimeMillis() + 60_000L), ForgeSlot("2) EMPTY", null))
+        val end0 = forges[0].endsAt!!
+        val zombie = net.minecraft.world.entity.monster.zombie.Zombie(net.minecraft.world.entity.EntityTypes.ZOMBIE, Minecraft.getInstance().level!!).apply { setId(-4242) }
+        gauntletHits[zombie] = System.currentTimeMillis(); zombie.setHealth(0f)
+        gauntletKills(System.currentTimeMillis())
+        check(forges[0].endsAt == end0 - 1000L && forges[1].endsAt == null) { "gauntlet kill" }
         forges = listOf(ForgeSlot("1) Refined Umber", now + 60_000L), ForgeSlot("2) Refined Tungsten", now + 90_000L))
         setForges(withHidden(readForges(listOf("Forges:", " 1) Refined Umber: 1m"), now)!!))
         check(forges.map { it.label } == listOf("1) Refined Umber", "2) Refined Tungsten")) { "forge keeps slots the tab cuts off" }
@@ -239,7 +280,7 @@ object Mining {
 
     /** The cooldown for [name]: learned, else from the held pickaxe or drill's description, else the base one. */
     private fun cooldownOf(name: String): Long {
-        total // loads what was learned before
+        loadLearned()
         learned[name]?.let { return it * 1000L }
         val lore = Minecraft.getInstance().player?.mainHandItem?.get(net.minecraft.core.component.DataComponents.LORE)?.lines()?.map { it.string.stripFormatting().trim() }
         lore?.firstNotNullOfOrNull { loreCooldown.matchEntire(it)?.groupValues?.get(1)?.toDoubleOrNull() }?.let { return (it * 1000).toLong() }
@@ -259,17 +300,17 @@ object Mining {
         if (readyAt > now) return
         val lore = stack.get(net.minecraft.core.component.DataComponents.LORE)?.lines()?.map { it.string.stripFormatting() } ?: emptyList()
         if (!toolName.containsMatchIn(stack.hoverName.string.stripFormatting()) && lore.none { it.contains("Pickaxe Ability", true) }) return
-        total // loads what was learned before
+        loadLearned()
         val name = ability ?: learned.keys.firstOrNull() ?: "Mining Speed Boost"
         ability = name
-        usedAt = now
+        // only a guess: no usedAt, so a wrong guess can't teach a wrong cooldown
         readyAt = now + cooldownOf(name)
     }
 
     private fun learn(ms: Long) {
         val name = ability ?: return
         val s = ((ms + 500) / 1000).toInt()
-        if (s in 5..600 && learned[name] != s) { learned[name] = s; total; dirty = true }
+        if (s in 5..600 && learned[name] != s) { learned[name] = s; dirty = true }
     }
 
     var ability: String? = null
@@ -284,100 +325,46 @@ object Mining {
             Slayer.showAlert("${ability ?: "Pickaxe ability"} ready!".uppercase(), 0xFF55FF55.toInt(), sound = false).also { Slayer.playPing(1.5f) }
     }
 
-    // ---- mining profit --------------------------------------------------------------------
-    /** This session, and the total of every game with the mod (saved). */
-    val session = SlayerProfit.Data()
-    val total: SlayerProfit.Data by lazy { loadTotal() }
-    val shown get() = if (Config.miningProfitView.value == 1) total else session
-    /** Paused: nothing is counted (Pause under the panel in your inventory). */
-    var paused = false
-    private var lastGain = 0L
-    private var lastTick = 0L
+    /** Learned cooldowns are kept in pickaxe.json (older versions saved them in mining_profit.json). */
+    private val learnedFile = net.fabricmc.loader.api.FabricLoader.getInstance().configDir.resolve("kloronaddons/pickaxe.json")
+    private var learnedLoaded = false
     private var dirty = false
     private var lastSave = 0L
-    private val profitFile = net.fabricmc.loader.api.FabricLoader.getInstance().configDir.resolve("kloronaddons/mining_profit.json")
 
-    fun reset() {
-        session.items.clear(); session.activeMs = 0L; lastGain = 0L
-        cz.kloron.addons.util.Msg.chat("Mining session reset.")
-    }
-
-    fun togglePause() {
-        paused = !paused
-        cz.kloron.addons.util.Msg.chat(if (paused) "Mining profit paused." else "Mining profit continues.")
-    }
-
-    private var resetAskedAt = 0L
-    /** Needs the command twice within 10 seconds: the total can't be brought back. */
-    fun resetTotal() {
-        val now = System.currentTimeMillis()
-        if (now - resetAskedAt > 10_000L) {
-            resetAskedAt = now
-            return cz.kloron.addons.util.Msg.chat("This deletes your total mining profit for good. Run /ka mining resettotal again within 10 seconds to confirm.", net.minecraft.ChatFormatting.YELLOW)
-        }
-        resetAskedAt = 0L
-        total.items.clear(); total.activeMs = 0L
-        saveTotal()
-        cz.kloron.addons.util.Msg.chat("Total mining profit reset.")
-    }
-
-    fun removeDrop(name: String) {
-        session.items.remove(name); total.items.remove(name)
-        saveTotal()
-        cz.kloron.addons.util.Msg.chat("Removed $name from the mining profit tracker.")
-    }
-
-    /** Like [SlayerProfit.setDrop]: editing the session moves the total by the same amount. */
-    fun setDrop(name: String, amount: Int) {
-        val d = shown
-        val delta = amount - (d.items[name] ?: 0)
-        for (t in if (d === session) listOf(session, total) else listOf(total)) {
-            val v = ((t.items[name] ?: 0) + delta).coerceAtLeast(0)
-            if (v == 0) t.items.remove(name) else t.items[name] = v
-        }
-        saveTotal()
-        cz.kloron.addons.util.Msg.chat("$name set to $amount in the mining profit tracker (${if (d === session) "session" else "total"}).")
-    }
-
-    fun saveNow() { if (dirty) saveTotal() }
-
-    private fun loadTotal(): SlayerProfit.Data {
-        val d = SlayerProfit.Data()
+    private fun loadLearned() {
+        if (learnedLoaded) return
+        learnedLoaded = true
+        val file = learnedFile.takeIf { java.nio.file.Files.exists(it) } ?: learnedFile.resolveSibling("mining_profit.json")
         try {
-            if (java.nio.file.Files.exists(profitFile)) {
-                val o = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(profitFile)).asJsonObject
-                o.getAsJsonObject("items")?.entrySet()?.forEach { (k, v) -> d.items[k] = v.asInt }
-                d.activeMs = o.get("activeMs")?.asLong ?: 0L
-                o.getAsJsonObject("abilityCooldowns")?.entrySet()?.forEach { (k, v) -> learned[k] = v.asInt }
-            }
+            if (!java.nio.file.Files.exists(file)) return
+            com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file)).asJsonObject
+                .getAsJsonObject("abilityCooldowns")?.entrySet()?.forEach { (k, v) -> learned[k] = v.asInt }
         } catch (e: Exception) {
-            cz.kloron.addons.KloronAddons.LOGGER.warn("Could not read mining profit: {}", e.toString())
+            cz.kloron.addons.KloronAddons.LOGGER.warn("Could not read pickaxe cooldowns: {}", e.toString())
         }
-        return d
     }
 
-    private fun saveTotal() {
+    private fun saveLearned() {
         lastSave = System.currentTimeMillis(); dirty = false
         try {
             val o = com.google.gson.JsonObject()
-            o.add("items", com.google.gson.JsonObject().apply { total.items.toSortedMap().forEach { (k, v) -> addProperty(k, v) } })
-            o.addProperty("activeMs", total.activeMs)
             o.add("abilityCooldowns", com.google.gson.JsonObject().apply { learned.toSortedMap().forEach { (k, v) -> addProperty(k, v) } })
-            java.nio.file.Files.createDirectories(profitFile.parent)
-            val tmp = profitFile.resolveSibling("mining_profit.json.tmp")
-            java.nio.file.Files.writeString(tmp, o.toString())
-            java.nio.file.Files.move(tmp, profitFile, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            java.nio.file.Files.createDirectories(learnedFile.parent)
+            java.nio.file.Files.writeString(learnedFile, o.toString())
         } catch (e: Exception) {
-            cz.kloron.addons.KloronAddons.LOGGER.warn("Could not save mining profit: {}", e.toString())
+            cz.kloron.addons.KloronAddons.LOGGER.warn("Could not save pickaxe cooldowns: {}", e.toString())
         }
     }
+
+    fun saveNow() { if (dirty) saveLearned() }
 
     fun onChat(message: Component) {
         val text = message.string.stripFormatting().trim()
         val now = System.currentTimeMillis()
         usedRegex.matchEntire(text)?.let { m ->
             ability = m.groupValues[1]
-            usedAt = now
+            // a mineshaft's Mayhem perk shortens the cooldown: don't learn from uses down there
+            usedAt = if (area() == "Mineshaft") 0L else now
             readyAt = now + cooldownOf(m.groupValues[1])
             return
         }
@@ -387,32 +374,22 @@ object Mining {
             if (usedAt > 0) learn(now - usedAt + left)
             return
         }
+        // entering a mineshaft resets the pickaxe ability
+        if (text.contains(Minecraft.getInstance().user.name + " entered Glacite Mineshafts!")) {
+            usedAt = 0L
+            ready()
+            return
+        }
         availableRegex.matchEntire(text)?.let { m ->
             val name = m.groupValues[1]
             if (name == ability || name in cooldowns || name in learned) {
                 ability = name
-                if (usedAt > 0) learn(now - usedAt)
+                // the message can come ~10 s late: only an early one (a shorter cooldown) teaches anything
+                if (usedAt > 0 && now < readyAt) learn(now - usedAt)
                 usedAt = 0L
                 ready()
             }
             return
-        }
-        if (text.startsWith("[Sacks] +") && inMines && !paused && !SlayerProfit.recentlyTrading()) {
-            for (c in message.toFlatList()) {
-                val hover = c.style.hoverEvent as? HoverEvent.ShowText ?: continue
-                for (line in hover.value().string.stripFormatting().lines()) {
-                    val m = SlayerProfit.sackRegex.matchEntire(line) ?: continue
-                    val name = Prices.clean(m.groupValues[2])
-                    val n = m.groupValues[1].replace(",", "").toInt()
-                    session.items[name] = (session.items[name] ?: 0) + n
-                    total.items[name] = (total.items[name] ?: 0) + n
-                    dirty = true
-                    SlayerProfit.learnColor(hover.value(), name)
-                    lastGain = System.currentTimeMillis()
-                    Prices.ensure()
-                }
-                break
-            }
         }
     }
 
@@ -420,16 +397,10 @@ object Mining {
     fun tick() {
         val now = System.currentTimeMillis()
         // development runs: test the forge widget reading once
-        if (!checked && System.getProperty("kloron.dev") == "true") { checked = true; checkForgeParser(); cz.kloron.addons.ui.Texts.checkShort(); cz.kloron.addons.KloronAddons.LOGGER.info("Forge parser and short numbers self-check passed") }
-        if (Hypixel.inSkyblock) { area(); readForgeMenu(now); announceForges(now) }
+        if (!checked && System.getProperty("kloron.dev") == "true" && Minecraft.getInstance().level != null) { checked = true; checkForgeParser(); cz.kloron.addons.ui.Texts.checkShort(); cz.kloron.addons.KloronAddons.LOGGER.info("Forge parser and short numbers self-check passed") }
+        if (Hypixel.inSkyblock) { area(); readForgeMenu(now); gauntletKills(now); announceForges(now) }
         if (readyAt != 0L && now >= readyAt) ready()
-        // mining time: in the mines and something came in during the last minute
-        if (lastTick > 0 && !paused && inMines && lastGain > 0 && now - lastGain < 60_000L) {
-            val dt = (now - lastTick).coerceAtMost(1000L)
-            session.activeMs += dt; total.activeMs += dt; dirty = true
-        }
-        lastTick = now
-        if (dirty && now - lastSave > 30_000L) saveTotal()
+        if (dirty && now - lastSave > 30_000L) saveLearned()
     }
 
     // ---- panels ---------------------------------------------------------------------------
@@ -447,38 +418,11 @@ object Mining {
         return out
     }
 
-    fun profitRows(sample: Boolean = false, d: SlayerProfit.Data = shown): List<Slayer.Row> {
-        val tally = if (sample) mapOf("Mithril" to 2304, "Titanium" to 41, "Fine Ruby Gemstone" to 12) else d.items
-        val ms = if (sample) 1_800_000L else d.activeMs
-        val out = ArrayList<Slayer.Row>()
-        out += Slayer.Row.Title("Mining profit - " + (if (!sample && d === total) "Total" else "Session") + (if (!sample && paused) " (paused)" else ""), 0xFF55FFFF.toInt())
-        if (tally.isEmpty()) { out += Slayer.Row.Note("Nothing mined yet", 0xFF9CA3AF.toInt()); return out }
-        fun signed(v: Double) = (if (v >= 0) "+" else "-") + DoubleOrNothing.coins(kotlin.math.abs(v))
-        val lines = tally.map { (n, c) -> Triple(n, c, (Prices.of(n) ?: 0.0) * c) }.sortedByDescending { it.third }
-        val max = Config.miningProfitDrops.value
-        for ((n, c, v) in lines.take(max)) out += Slayer.Row.Item("${"%,d".format(c)}x", n, SlayerProfit.colorOf(n), signed(v), Access.goodColor())
-        if (lines.size > max && max > 0) out += Slayer.Row.Item("", "${lines.size - max} more", 0xFF9CA3AF.toInt(), signed(lines.drop(max).sumOf { it.third }), Access.goodColor())
-        val profit = lines.sumOf { it.third }
-        out += Slayer.Row.Stat("Mining time", mmss(ms), 0xFF9CA3AF.toInt())
-        if (ms > 36_000L) out += Slayer.Row.Stat("Profit per hour", signed(profit / (ms / 3_600_000.0)), Access.goodColor())
-        out += Slayer.Row.Stat("Profit", signed(profit), Access.goodColor())
-        return out
-    }
-
     /** The mining panels to draw now (or examples for the HUD editor). */
     fun pieces(sample: Boolean): List<SlayerHud.Piece> {
         val out = ArrayList<SlayerHud.Piece>()
         val mines = sample || inMines
         if (mines && (sample || Config.miningAbility.value)) out += SlayerHud.panel(abilityRows(sample), HudLayout.pickaxe)
-        if (mines && (sample || Config.miningProfit.value)) {
-            var rows = profitRows(sample)
-            // in your inventory as tall as the longer of session and total: the buttons under it stay put
-            if (!sample && Minecraft.getInstance().gui.screen() is net.minecraft.client.gui.screens.inventory.InventoryScreen) {
-                val other = profitRows(d = if (shown === total) session else total)
-                if (other.size > rows.size) rows = rows + List(other.size - rows.size) { Slayer.Row.Note("", 0) }
-            }
-            out += SlayerHud.panel(rows, HudLayout.miningProfit)
-        }
         if (sample || (Config.miningForge.value && Hypixel.inSkyblock && forges.isNotEmpty())) out += SlayerHud.panel(forgeRows(sample), HudLayout.forge)
         return out
     }

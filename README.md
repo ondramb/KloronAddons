@@ -134,13 +134,12 @@ scoreboard and Hypixel's chat lines, and bosses from their name tags.
   total kills, bosses this session, bosses per hour and your slayer level.
 - **Mining** (in the Dwarven Mines, Crystal Hollows, Mineshafts, Gold Mine and Deep Caverns):
   a pickaxe ability panel with its cooldown (learns your real one, with Heart of the Mountain,
-  Sky Mall and other reductions, from Hypixel's messages) and an alert when it is ready again, and a mining
-  profit panel with what went into your sacks, its value, mining time and profit per hour, for
-  this session or in total (saved); under it in your inventory: Session | Total, Pause and Reset,
-  and click an item to edit or remove it (reset the total with `/ka mining resettotal`). Both read Hypixel's chat only.
+  Sky Mall and other reductions, from Hypixel's messages) and an alert when it is ready again.
+  Entering a Glacite Mineshaft resets it to READY, like Hypixel does. Reads Hypixel's chat only.
 - **Forge overlay**: your forge slots and the time each has left, read when you open The Forge
   or from the Forge widget in the tab list; remembered between games, counts down to the second
   anywhere and shows READY when done, with an optional chat message ("Forge: Refined Umber is done!").
+  Each kill with a Gemstone Gauntlet in hand takes 1 second off the running slots, as it does on Hypixel.
 - **Slayer profit**, a panel of its own next to the slayer one (move it with "Edit HUD"): coins
   made this session and per hour, or in total (every game with the mod, saved; switch with
   "Session | Total" under the panel in your inventory, Slayers >
