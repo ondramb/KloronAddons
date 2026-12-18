@@ -15,7 +15,7 @@ import java.util.WeakHashMap
  */
 object ItemExtras {
     /** [rarity] is an index into [Access]' rarity lists, so the colours follow the colour vision setting. */
-    private class Info(val rarity: Int?, val label: String?, val labelColor: Int)
+    private class Info(val rarity: Int?, val label: String?, val labelColor: Int, val book: String? = null)
 
     private val cache = WeakHashMap<ItemStack, Info>()
 
@@ -64,7 +64,7 @@ object ItemExtras {
                 val letter = Access.rarityLetter(info.rarity)
                 val font = Minecraft.getInstance().font
                 val w = (font.width(letter) * 0.75f).toInt() + 2
-                val top = stack.count >= 10
+                val top = stack.count >= 10 || info.book != null
                 val lx = if (top) x + 16 - w else x
                 val ly = if (top) y else y + 10
                 g.fill(lx, ly, lx + w, ly + 6, 0xD0000000.toInt())
@@ -75,6 +75,19 @@ object ItemExtras {
                 g.text(font, letter, 0, 0, 0xFFFFFFFF.toInt(), false)
                 pose.popMatrix()
             }
+        }
+        info.book?.let { b ->
+            // a dark tag along the bottom (the rarity letter moves to the top-right corner then)
+            val font = Minecraft.getInstance().font
+            val w = (font.width(b) * 0.75f).toInt() + 2
+            val lx = x
+            g.fill(lx, y + 10, lx + w, y + 16, 0xD0000000.toInt())
+            val pose = g.pose()
+            pose.pushMatrix()
+            pose.translate(lx + 1f, y + 10.5f)
+            pose.scale(0.75f, 0.75f)
+            g.text(font, b, 0, 0, 0xFFFFFF55.toInt(), false)
+            pose.popMatrix()
         }
         val label = info.label ?: return
         val pose = g.pose()
@@ -95,6 +108,7 @@ object ItemExtras {
 
         var label: String? = null
         var labelColor = 0xFFFFFFFF.toInt()
+        var book: String? = null
         if (Config.itemPetLevel.value) petRegex.find(name)?.let { label = it.groupValues[1]; labelColor = 0xFFFFFFFF.toInt() }
         if (label == null && Config.itemDungeonStars.value) {
             val master = name.indexOfFirst { it in MASTER_STARS }
@@ -105,9 +119,10 @@ object ItemExtras {
         if (label == null && Config.itemBookTier.value && stack.`is`(Items.ENCHANTED_BOOK)) {
             val enchants = lore.take(8).mapNotNull { enchantRegex.matchEntire(it) }
             if (enchants.size == 1) roman(enchants[0].groupValues[1])?.let { label = it.toString(); labelColor = 0xFF55FFFF.toInt() }
+            if (enchants.size == 1 && Config.itemBookName.value) book = abbreviate(enchants[0].value.substringBeforeLast(' '))
         }
         if (label == null && Config.itemTiers.value) tierOf(name)?.let { label = it.toString(); labelColor = 0xFF55FF55.toInt() }
-        return Info(rarityOf(lore), label, labelColor)
+        return Info(rarityOf(lore), label, labelColor, book)
     }
 
     private val minionRegex = Regex("^.+ Minion ([IVX]{1,5})$")
@@ -134,6 +149,12 @@ object ItemExtras {
             }
         }
         return null
+    }
+
+    /** "Sharpness" -> "Sha", "Ultimate Wise" -> "UW", "Turbo-Cane" -> "TC". */
+    fun abbreviate(enchant: String): String {
+        val words = enchant.split(' ', '-').filter { it.isNotBlank() }
+        return if (words.size > 1) words.take(3).joinToString("") { it.take(1).uppercase() } else enchant.take(3)
     }
 
     private fun roman(s: String): Int? {

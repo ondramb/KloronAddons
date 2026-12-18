@@ -224,6 +224,10 @@ object Config {
         "items.bookTier", Category.ITEMS, false,
         "Enchanted book tier", "Shows the enchantment level of single-enchantment books as a number (Sharpness VI = 6)."
     )
+    val itemBookName = toggle(
+        "items.bookName", Category.ITEMS, true,
+        "Enchantment name on books", "With \"Enchanted book tier\": a short name of the enchantment along the bottom of the book (Sharpness = Sha, Ultimate Wise = UW), so you see which book it is without hovering."
+    ).apply { enabledWhen = { itemBookTier.value } }
     val itemTiers = toggle(
         "items.tiers", Category.ITEMS, false,
         "Tier numbers", "Shows the tier of minions, runes, potions and Kuudra keys in the corner of the slot (Cobblestone Minion XI = 11)."
@@ -296,6 +300,10 @@ object Config {
         "hud.shortNumbers", Category.MENUS, 0, listOf("Off", "Scoreboard", "Scoreboard + items"),
         "Short numbers", "Writes big numbers short: 1,250,000 = 1.25M, 12,500 = 12.5k. Scoreboard = purse, bank and other lines on the right. Scoreboard + items = also in item descriptions."
     )
+    val musicControls = toggle(
+        "hud.music", Category.MENUS, false,
+        "Music panel", "What plays on your PC (Spotify, a browser, ...): cover, title, artist and time, with previous, play / pause and next. Click the buttons while your inventory is open, or set keys in Options > Controls > KloronAddons; move the panel with \"Edit HUD\". Read from Windows' media session by a small PowerShell script while this is on; the buttons press Windows' media keys. Nothing is sent anywhere. Windows only."
+    )
 
     // ---- Tab & chat ------------------------------------------------------------------------
     val levelColors = toggle(
@@ -341,7 +349,7 @@ object Config {
         "Colour set", "Which colours the new levels use. The preview above shows every level with its colour name. The highest level is animated in every set."
     ).apply { enabledWhen = { levelColors.value }; disabledHint = "Turn on \"New SkyBlock level colours\" first." }
     val levelColorsChat = toggle(
-        "tab.levelColorsChat", Category.CHAT, false,
+        "tab.levelColorsChat", Category.TAB, false,
         "New level colours in chat", "Uses the new SkyBlock level colours (set in Tab List) for the [level] in front of names in chat too."
     ).apply { enabledWhen = { levelColors.value }; disabledHint = "Turn on \"New SkyBlock level colours\" in Tab List first." }
     val chatTranslate = toggle(
@@ -501,31 +509,31 @@ object Config {
     )
     val helmetSource = choice(
         "helmet.source", Category.SLAYERS, 0, cz.kloron.addons.slayer.DoubleOrNothing.views,
-        "Double or Nothing tracker shows", "Which drops the helmet panel counts: all, slayer drops, all mob drops, dungeon or Kuudra chests, experiments, frozen corpses or dyes. The source is told from where you are (the area, the menu you have open) and the item. Also switchable with the button under the panel in your inventory."
+        "Tracker shows", "Which drops the helmet panel counts: all, slayer drops, all mob drops, dungeon or Kuudra chests, experiments, frozen corpses or dyes. The source is told from where you are (the area, the menu you have open) and the item. Also switchable with the button under the panel in your inventory."
     ).apply { enabledWhen = { helmetPanel.value }; disabledHint = "Turn on \"Double or Nothing tracker\" first." }
     val helmetView = choice(
         "helmet.view", Category.SLAYERS, 0, listOf("Session", "Total"),
-        "Double or Nothing: session or total", "Session: since you started the game or your last reset. Total: everything since you have used the tracker, saved between games."
+        "Session or total", "Session: since you started the game or your last reset. Total: everything since you have used the tracker, saved between games."
     ).apply { enabledWhen = { helmetPanel.value }; disabledHint = "Turn on \"Double or Nothing tracker\" first." }
     val helmetDrops = slider(
         "helmet.drops", Category.SLAYERS, 3, 0, 20,
-        "Double or Nothing: items listed", "The items the helmet doubled and deleted for the tracker you picked, with their value, most valuable first: this many per list, the rest in one line. Shown in a second panel (\"Double or Nothing drops\", move it with \"Edit HUD\"), or in the helmet panel with \"Compact\". 0 hides them. In your inventory the helmet panel shows this many rows per list (at least 3) and scrolls through all of them."
+        "Items listed", "The items the helmet doubled and deleted for the tracker you picked, with their value, most valuable first: this many per list, the rest in one line. Shown in a second panel (\"Double or Nothing drops\", move it with \"Edit HUD\"), or in the helmet panel with \"Compact\". 0 hides them. In your inventory the helmet panel shows this many rows per list (at least 3) and scrolls through all of them."
     ).apply { enabledWhen = { helmetPanel.value }; disabledHint = "Turn on \"Double or Nothing tracker\" first." }
     val helmetListShow = choice(
         "helmet.listShow", Category.SLAYERS, 0, listOf("Both", "Doubled", "Deleted"),
-        "Double or Nothing: list shows", "Which items the list shows: the doubled and the deleted ones, only the doubled or only the deleted."
+        "List shows", "Which items the list shows: the doubled and the deleted ones, only the doubled or only the deleted."
     ).apply { enabledWhen = { helmetPanel.value }; disabledHint = "Turn on \"Double or Nothing tracker\" first." }
     val helmetCompact = toggle(
         "helmet.compact", Category.SLAYERS, false,
-        "Double or Nothing: compact", "One panel instead of two: the doubled and deleted items are listed at the bottom of the helmet panel."
+        "Compact", "One panel instead of two: the doubled and deleted items are listed at the bottom of the helmet panel."
     ).apply { enabledWhen = { helmetPanel.value }; disabledHint = "Turn on \"Double or Nothing tracker\" first." }
     val helmetReset = action(
-        "helmet.reset", Category.SLAYERS, "Double or Nothing session", "Reset",
+        "helmet.reset", Category.SLAYERS, "Reset session", "Reset",
         "Starts a new helmet session (all-time totals stay). Command: /ka helmet reset."
     ) { cz.kloron.addons.slayer.DoubleOrNothing.resetSession() }
     val slayerMoveHud = action(
-        "slayer.moveHud", Category.SLAYERS, "Move and resize", "Edit HUD",
-        "Opens the HUD editor: drag the slayer panel, the Blaze attunement and dagger helper, the pillar timer and the alerts where you want them, and scroll over one to make it bigger or smaller. Also with /ka hud."
+        "slayer.moveHud", Category.MENUS, "Edit HUD", "Edit HUD",
+        "Opens the HUD editor: drag any KloronAddons panel, timer or alert where you want it, scroll over one to make it bigger or smaller, Shift + scroll to make it see-through, right-click to put it back. Also with /ka hud."
     )
     val slayerBests = action(
         "slayer.bests", Category.SLAYERS, "Personal bests", "Show in chat",
@@ -589,7 +597,7 @@ object Config {
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val blazeAttunement = toggle(
         "slayer.blazeAttunement", Category.SLAYERS, true,
-        "Blaze: attunement helper", "Inferno Demonlord: shows the attunement the demon you aim at needs (ASHEN, SPIRIT, AURIC, CRYSTAL) under the crosshair, and which dagger to use. Your boss's outline, box and line take the colour of that attunement. You switch daggers yourself."
+        "Attunement helper", "Inferno Demonlord: shows the attunement the demon you aim at needs (ASHEN, SPIRIT, AURIC, CRYSTAL) under the crosshair, and which dagger to use. Your boss's outline, box and line take the colour of that attunement. You switch daggers yourself."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val miningAbility = toggle(
         "mining.ability", Category.MINING, true,
@@ -629,19 +637,19 @@ object Config {
 
     val blazeAttunementLabel = toggle(
         "slayer.blazeAttunementLabel", Category.SLAYERS, true,
-        "Blaze: attunement on the boss", "Inferno Demonlord: writes the attunement your boss and each of its demons needs (ASHEN, SPIRIT, AURIC, CRYSTAL) and the hits its shield still takes in big letters of its colour right on them, only while you can see them."
+        "Attunement on the boss", "Inferno Demonlord: writes the attunement your boss and each of its demons needs (ASHEN, SPIRIT, AURIC, CRYSTAL) and the hits its shield still takes in big letters of its colour right on them, only while you can see them."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val blazePillars = toggle(
         "slayer.blazePillars", Category.SLAYERS, true,
-        "Blaze: fire pillar timer", "Big countdown until the nearest fire pillar explodes, with a sound for the last 3 seconds."
+        "Fire pillar timer", "Big countdown until the nearest fire pillar explodes, with a sound for the last 3 seconds."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val blazeDemonTimer = toggle(
         "slayer.blazeDemonTimer", Category.SLAYERS, true,
-        "Blaze: demon timer", "When the Demonlord splits, a big countdown until its two demons land and can be hit. It learns the time from your own fights. Move it in the HUD editor, e.g. to the middle of the screen."
+        "Demon timer", "When the Demonlord splits, a big countdown until its two demons land and can be hit. It learns the time from your own fights. Move it in the HUD editor, e.g. to the middle of the screen."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val blazeHideDaggerWarnings = toggle(
         "slayer.blazeHideWarnings", Category.SLAYERS, false,
-        "Blaze: hide dagger warnings", "Hides \"Strike using the ... attunement on your dagger!\" and \"Your hit was reduced by Hellion Shield!\" in chat."
+        "Hide dagger warnings", "Hides \"Strike using the ... attunement on your dagger!\" and \"Your hit was reduced by Hellion Shield!\" in chat."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val blazeHideFire = choice(
         "slayer.blazeHideFire", Category.SLAYERS, 0, listOf("Off", "During Blaze quests", "Always"),
@@ -656,17 +664,16 @@ object Config {
         "Sven T5 colour", "Colour of the soul chief's outline, box, line and the hint in the panel (the last one is Rainbow).", highlightPresets
     ).apply { enabledWhen = { slayers.value && svenSolver.value }; disabledHint = "Turn on \"Sven T5: soul chief\" first." }
 
-    // ---- Shortcuts -------------------------------------------------------------------------
     val commandKeys = toggle(
-        "keys.commands", Category.SHORTCUTS, false,
+        "keys.commands", Category.INVENTORY, false,
         "Command keys", "Keys for /storage, /pets, /wardrobe, /sacks and /equipment. They have no key until you pick one in Options > Controls > KloronAddons. One key press sends the command once, only on Hypixel."
     )
     val infoFind = info(
-        Category.SHORTCUTS, "Find an item",
+        Category.INVENTORY, "Find an item",
         "Type /ka find <name> (for example /ka find hyperion) to list the Ender Chest pages, backpacks and sacks that hold the item, from what you have seen in them. Click a result to open that page. /ka items opens the item overview."
     )
     val infoTheme = info(
-        Category.SHORTCUTS, "Share your theme",
+        Category.CUSTOM_THEME, "Share your theme",
         "/ka theme export copies your look (General, Custom Theme and Storage Style settings) as a short code. Friends paste it with /ka theme import <code>, or just /ka theme import to use the code from the clipboard."
     )
 
@@ -702,11 +709,15 @@ object Config {
         group("Chat translator", chatTranslate, chatTranslateTo, chatTranslateKey)
         group("Copy chat messages", chatCopy, chatCopyKey)
         group("Chat alerts", chatAlerts, chatAlertsEdit, chatAlertStyle, chatAlertSound, chatAlertColor, chatAlertsTry)
-        group("HUD panels", null, hudOpacity, hudEdge, hudAlignItems)
-        group("Level colours", levelColors, levelColorSet)
+        group("HUD panels", null, slayerMoveHud, hudOpacity, hudEdge, hudAlignItems, hideHudOnTab)
+        group("Level colours", levelColors, levelColorSet, levelColorsChat)
+        group("KloronAddons users", modUsers, showMe, showIcon)
+        group("Name style", null, nameStyle, nameFont, nameColor1, nameColor2, styleRank)
+        group("Enchanted books", itemBookTier, itemBookName)
         group("Fullbright", fullbright, fullbrightStrength)
         group("Held item", null, heldItemEdit, heldItemSize, heldItemX, heldItemY, heldItemEmptyVanilla)
-        group("Slayer HUD", slayerHud, slayerPanelInfo, panelQuestTime, panelPb, panelAvgKill, panelAvgSpawn, panelAvgQuest, panelLastKill, panelTotal, panelSession, panelPerHour, panelLevel, slayerPanelColor, panelProfit, profitView, panelDrops, slayerProfitColor, priceSource, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerMoveHud, slayerBests)
+        group("Slayer HUD", slayerHud, slayerPanelInfo, panelQuestTime, panelPb, panelAvgKill, panelAvgSpawn, panelAvgQuest, panelLastKill, panelTotal, panelSession, panelPerHour, panelLevel, slayerPanelColor, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerBests)
+        group("Slayer profit", panelProfit, profitView, panelDrops, priceSource, slayerProfitColor)
         group("Double or Nothing tracker", helmetPanel, helmetSource, helmetView, helmetDrops, helmetListShow, helmetCompact, helmetReset, helmetPanelColor, helmetDropsColor)
         group("Alerts and sounds", null, slayerSpawnAlert, slayerMinibossAlert, slayerSounds, slayerTimes)
         group("Boss and miniboss highlight", null, slayerHighlightBoss, slayerBossColor, slayerHighlightMiniboss, slayerMinibossColor, slayerHighlightStyle, slayerBoxWidth, slayerBoxFill, slayerHideOthers)
@@ -746,7 +757,6 @@ object Config {
         WORLD("World", "☀"),
         SLAYERS("Slayers", "⚔"),
         MINING("Mining", "⛏"),
-        SHORTCUTS("Shortcuts", "»"),
         ACCESS("Accessibility", "☻"),
     }
 

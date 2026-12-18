@@ -36,6 +36,11 @@ object Keys {
         KeyMapping("key.kloronaddons.bossLine", InputConstants.UNKNOWN.value, category)
     )
 
+    /** Music: the PC's media keys (previous, play / pause, next). No keys until the player picks them. */
+    private val music = cz.kloron.addons.ui.Music.Key.entries.map { k ->
+        k to KeyMappingHelper.registerKeyMapping(KeyMapping("key.kloronaddons.music.${k.name.lowercase()}", InputConstants.UNKNOWN.value, category))
+    }
+
     private val commands = listOf("storage", "pets", "wardrobe", "sacks", "equipment").map { cmd ->
         cmd to KeyMappingHelper.registerKeyMapping(
             KeyMapping("key.kloronaddons.$cmd", InputConstants.UNKNOWN.value, category)
@@ -60,6 +65,7 @@ object Keys {
             Config.save()
             Msg.actionBar(if (Config.slayerLine.value) "Line to your boss on" else "Line to your boss off", net.minecraft.ChatFormatting.YELLOW)
         }
+        for ((k, key) in music) while (key.consumeClick()) if (Config.musicControls.value) cz.kloron.addons.ui.Music.press(k)
         for ((cmd, key) in commands) {
             while (key.consumeClick()) {
                 if (!Config.commandKeys.value || mc.gui.screen() != null || !Hypixel.onHypixel) continue

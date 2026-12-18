@@ -7,5 +7,8 @@
   "key.kloronaddons.sacks": "Open /sacks",
   "key.kloronaddons.equipment": "Open /equipment",
   "key.kloronaddons.fullbright": "Toggle fullbright",
-  "key.kloronaddons.bossLine": "Toggle line to your slayer boss"
+  "key.kloronaddons.bossLine": "Toggle line to your slayer boss",
+  "key.kloronaddons.music.prev": "Music: previous track",
+  "key.kloronaddons.music.play": "Music: play / pause",
+  "key.kloronaddons.music.next": "Music: next track"
 }

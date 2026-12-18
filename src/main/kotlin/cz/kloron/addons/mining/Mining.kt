@@ -59,15 +59,16 @@ object Mining {
     /**
      * New forge state (from the menu or the tab widget). A slot already done when read was seen,
      * so it gets no message; one that still runs keeps whether it was announced.
+     * [fromMenu]: The Forge menu's own lore, live to the second, so a seconds-precise time from it wins.
      */
-    private fun setForges(new: List<ForgeSlot>) {
+    private fun setForges(new: List<ForgeSlot>, fromMenu: Boolean = false) {
         val now = System.currentTimeMillis()
         val old = forges
         for (f in new) {
             val end = f.endsAt ?: continue
             // the widget says "30m" for a whole minute, and Hypixel refreshes the tab list only every
             // few seconds: keep counting our own seconds while it roughly agrees
-            old.firstOrNull { it.label == f.label && it.endsAt != null && kotlin.math.abs(it.endsAt!! - end) <= f.precision + 5_000L }?.let { f.endsAt = it.endsAt }
+            if (!(fromMenu && f.precision <= 1000L)) old.firstOrNull { it.label == f.label && it.endsAt != null && kotlin.math.abs(it.endsAt!! - end) <= f.precision + 5_000L }?.let { f.endsAt = it.endsAt }
             val same = old.firstOrNull { it.label == f.label && it.endsAt != null && kotlin.math.abs(it.endsAt!! - end) < 120_000L }
             f.told = same?.told ?: (end <= now)
         }
@@ -121,7 +122,7 @@ object Mining {
                 out += ForgeSlot(label, if (ms != null) now + ms else now, precision = precisionOf(time))
             } else if (lore.any { it.contains("Click to claim", true) || it.equals("Ready!", true) || it.startsWith("Ready to claim", true) }) out += ForgeSlot(label, now)
         }
-        setForges(out)
+        setForges(out, fromMenu = true)
     }
 
     private fun precisionOf(text: String) = when {
@@ -236,6 +237,9 @@ object Mining {
         // a seconds-precise widget a few seconds behind keeps the countdown too
         setForges(readForges(listOf("Forges:", " 1) Refined Umber: 29m 58s"), now)!!)
         check(forges[0].endsAt == now + 1_795_000L) { "forge ignores a stale tab" }
+        // the menu's seconds-precise time corrects a countdown a few seconds off
+        setForges(listOf(ForgeSlot("1) Refined Umber", now + 1_798_000L)), fromMenu = true)
+        check(forges[0].endsAt == now + 1_798_000L) { "forge menu wins" }
         // a tab widget that lists fewer slots than the menu read keeps the rest
         // the pickaxe ability: entering a mineshaft makes it ready and teaches no cooldown
         loadLearned(); val before = HashMap(learned)
@@ -399,7 +403,7 @@ object Mining {
     fun tick() {
         val now = System.currentTimeMillis()
         // development runs: test the forge widget reading once
-        if (!checked && System.getProperty("kloron.dev") == "true" && Minecraft.getInstance().level != null) { checked = true; checkForgeParser(); cz.kloron.addons.ui.Texts.checkShort(); cz.kloron.addons.KloronAddons.LOGGER.info("Forge parser and short numbers self-check passed") }
+        if (!checked && System.getProperty("kloron.dev") == "true" && Minecraft.getInstance().level != null) { checked = true; checkForgeParser(); cz.kloron.addons.ui.Texts.checkShort(); check(cz.kloron.addons.ui.ItemExtras.abbreviate("Sharpness") == "Sha" && cz.kloron.addons.ui.ItemExtras.abbreviate("Ultimate Wise") == "UW" && cz.kloron.addons.ui.ItemExtras.abbreviate("Turbo-Cane") == "TC") { "book names" }; cz.kloron.addons.KloronAddons.LOGGER.info("Forge parser and short numbers self-check passed") }
         if (Hypixel.inSkyblock) { area(); readForgeMenu(now); gauntletKills(now); announceForges(now) }
         if (readyAt != 0L && now >= readyAt) ready()
         if (dirty && now - lastSave > 30_000L) saveLearned()

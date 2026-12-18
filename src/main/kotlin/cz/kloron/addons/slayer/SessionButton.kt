@@ -205,6 +205,7 @@ object SessionButton {
         }
         HelmetPanel.zone(s)?.let { out += it }
         popup(s)?.let { out += intArrayOf(it.x, it.y, it.w, it.h) }
+        cz.kloron.addons.ui.Music.zone()?.let { out += it }
         profitArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, H) }
         slayerArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, H) }
         return out
@@ -272,6 +273,7 @@ object SessionButton {
         }
         val now = System.currentTimeMillis()
         fun click(): Boolean {
+            if (cz.kloron.addons.ui.Music.click(mx, my)) return true
             if (HelmetPanel.mouseClicked(s, mx, my)) return true
             profitArea(s)?.let { (x, y, w) ->
                 if (inRect(mx, my, x, y, w, H)) { Config.profitView.set(if (mx < x + w / 2) 0 else 1); Config.save(); return true }
