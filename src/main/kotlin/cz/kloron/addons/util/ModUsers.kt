@@ -111,7 +111,11 @@ object ModUsers {
         Msg.chat("Name style: custom colours #${hex[0].uppercase()} and #${hex.last().uppercase()}.", ChatFormatting.GREEN)
     }
 
+    /** "/ka users reload" is only for the mod's author. */
+    fun isOwner() = Minecraft.getInstance().user.name.equals("Kloron", ignoreCase = true)
+
     fun reload() {
+        if (!isOwner()) return
         if (!Config.modUsers.value) { Msg.chat("Turn on \"KloronAddons users\" in Tab List first.", ChatFormatting.YELLOW); return }
         if (loading) { Msg.chat("The KloronAddons user list is already loading.", ChatFormatting.GRAY); return }
         ensureLoaded(force = true)

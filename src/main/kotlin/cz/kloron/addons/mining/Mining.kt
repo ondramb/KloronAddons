@@ -420,7 +420,7 @@ object Mining {
     fun tick() {
         val now = System.currentTimeMillis()
         // development runs: test the forge widget reading once
-        if (!checked && System.getProperty("kloron.dev") == "true") { checked = true; checkForgeParser(); cz.kloron.addons.KloronAddons.LOGGER.info("Forge parser self-check passed") }
+        if (!checked && System.getProperty("kloron.dev") == "true") { checked = true; checkForgeParser(); cz.kloron.addons.ui.Texts.checkShort(); cz.kloron.addons.KloronAddons.LOGGER.info("Forge parser and short numbers self-check passed") }
         if (Hypixel.inSkyblock) { area(); readForgeMenu(now); announceForges(now) }
         if (readyAt != 0L && now >= readyAt) ready()
         // mining time: in the mines and something came in during the last minute

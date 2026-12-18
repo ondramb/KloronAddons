@@ -86,6 +86,8 @@ object KloronAddons : ClientModInitializer {
                             .then(ClientCommands.literal("reset").executes { cz.kloron.addons.mining.Mining.reset(); 1 })
                             .then(ClientCommands.literal("resettotal").executes { cz.kloron.addons.mining.Mining.resetTotal(); 1 }))
                         .then(ClientCommands.literal("users")
+                            // shortcut: only a name check on this client (the mod is open source), enough to keep it out of everyone's command list
+                            .requires { cz.kloron.addons.util.ModUsers.isOwner() }
                             .then(ClientCommands.literal("reload").executes { cz.kloron.addons.util.ModUsers.reload(); 1 }))
                         .then(ClientCommands.literal("namecolor")
                             .then(ClientCommands.argument("hex", StringArgumentType.greedyString())

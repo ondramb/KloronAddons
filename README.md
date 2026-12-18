@@ -253,7 +253,7 @@ The list service is a small Cloudflare Worker; its code is in [`worker/`](worker
 **Name style**: make your name in the tab list shine, flow or blink (Rainbow, Gold and Ice shimmer,
 Fire, Toxic, Galaxy, Ocean, Red pulse, Blink), optionally bold or italic. You see it right away; with
 "Show me to other users" on, only the short style code is added to your list entry, so other users
-see it too (within about 15 minutes) and you see theirs. Frozen with "Reduce motion". `/ka users reload` loads the
+see it too (within about 15 minutes) and you see theirs. Frozen with "Reduce motion". `/ka users reload` (mod author only) loads the
 list right away. Works in Skyblocker's tab list too, on the name tag above the player's head and
 for their name in chat (animated, wherever it appears in a line). **Show my icon** off hides the icon behind your name, for others too. **Style my rank too** gives your rank (like [MVP+]) your name style as well. **Custom colours** lets your name flow between two colours of your choice (pick them in a colour picker or type a hex code; also
 `/ka namecolor 7A00FF FF55FF`).
@@ -307,6 +307,7 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.8.19**: Fixed short numbers dropping a zero: 520,393,485 showed as "52M" (also 100M as "1M", 200k as "2k"). `/ka users reload` is now only for the mod author.
 - **1.8.18**: Custom name colours get a colour picker with a hex field. New "Hide HUD while Tab is held" option (Menus & HUD) hides every KloronAddons panel, timer and alert while you hold Tab. The update check is now on for everyone (once; you can still turn it off). Fixed: after a cocoon (e.g. Sven T5) the late "QUEST COMPLETE" ended the timer of the next boss, which then restarted about 5 seconds late.
 - **1.8.17**: Fixed: some tab list mods showed styled names as "<#7A00FF>D<#8104FF>e..." (name styles now go only to the vanilla and Skyblocker tab lists). New name styles: Sunset, Cherry shimmer, Mint, Royal, Aurora, Lava, Emerald shimmer, and Custom colours (`/ka namecolor <hex> [hex]` for any colour). "kloron addons" in chat is no longer styled as a player name.
 - **1.8.16**: New SkyBlock level colours now also on the name tag above players' heads. New "Style my rank too" option: your rank (like [MVP+]) gets your name style in chat, the tab list and above your head (other users see it too).

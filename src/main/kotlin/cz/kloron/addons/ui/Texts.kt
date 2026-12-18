@@ -91,6 +91,15 @@ object Texts {
             else -> v / 1e3 to "k"
         }
         val digits = if (n >= 100) 0 else if (n >= 10) 1 else 2
-        return "%.${digits}f".format(java.util.Locale.ROOT, n).trimEnd('0').trimEnd('.') + unit
+        val s = "%.${digits}f".format(java.util.Locale.ROOT, n)
+        // only zeros after the decimal point go ("520" must stay "520", not "52")
+        return (if ('.' in s) s.trimEnd('0').trimEnd('.') else s) + unit
+    }
+
+    /** Self-check of [short] (dev runs). */
+    fun checkShort() {
+        val cases = mapOf(520_393_485.0 to "520M", 100_000_000.0 to "100M", 200_000.0 to "200k", 1_250_000.0 to "1.25M",
+            12_500.0 to "12.5k", 45_480.0 to "45.5k", 10_000.0 to "10k", 2_000_000_000.0 to "2B")
+        for ((v, want) in cases) check(short(v) == want) { "short($v) = ${short(v)}, want $want" }
     }
 }
