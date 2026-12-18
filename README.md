@@ -1,314 +1,146 @@
+<div align="center">
+
 # KloronAddons
 
+**A clean, client-side quality-of-life mod for Hypixel SkyBlock**
+
+Fabric · Minecraft 26.3 · open source (CC0)
+
+[![Download](https://img.shields.io/github/v/release/ondramb/KloronAddons?label=Download&color=2ea44f)](../../releases/latest)
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/MWUa3jFdb7)
 
-A client-side **Fabric** mod for **Hypixel SkyBlock** on **Minecraft 26.3**.
-It gives your Ender Chest and backpacks one clean, searchable window and adds a set of
-quality-of-life extras: an item overview of everything you own, search in every menu, item
-lock, item overlays and ability cooldowns, themes for menus, tooltips and the scoreboard,
-chat tweaks, new level colours, classic item textures, slayer helpers and accessibility options.
-
-Everything is **off** when you first install the mod. Turn on what you like in the
-settings: `/ka` (or `/kloronaddons`).
-
 ![Storage window](docs/images/storage.jpg)
+
+</div>
+
+Open the settings with **`/ka`**. Almost everything starts **off**, so you turn on only what you want.
+
+## ✨ Highlights
+
+| Feature | What it does |
+|---|---|
+| 📦 **Storage window** | Every Ender Chest page and backpack in one searchable window |
+| 🔎 **Item overview** | Everything you own in one grid, `Ctrl+O` |
+| 🔒 **Item lock** | Press `L` on an item and it can't be dropped or sold |
+| ⚔️ **Slayer helper** | Boss timer, PBs, profit per hour, boss highlight, Blaze and Sven helpers |
+| ⛏️ **Mining** | Pickaxe ability timer and a forge overlay that counts to the second |
+| 🎨 **Themes** | 14 themes + your own, for menus, tooltips and the scoreboard |
+| 💬 **Chat** | Translator, custom alerts, copy, compact chat, timestamps |
+| 🌈 **Name styles** | Animated names and new level colours, seen by other users |
 
 ---
 
 ## Features
 
-### Storage window (Ender Chest + backpacks)
-- All Ender Chest pages and backpacks in **one window**. Pages you don't have open are shown
-  from what you saw last time.
-- **Click a page** to open it (the mod sends `/enderchest N` or `/backpack N`, once per click).
-- **Search** items across every page with `Ctrl+F`.
-- **Rename** a page: right-click its name.
-- **Page icons**: hold an item on your cursor and left-click a page name to use it as the
-  page's icon; `Shift` + right-click the name removes it.
-- **Page fill bar**: a thin bar under each name shows how full the page is (amber when almost
-  full, red when full).
-- **Window size** from 60 % to 140 %, independent of your GUI scale.
-- `/ec` without a page number opens `/storage`, so you see every page at once
-  (can be turned off). `/ec 3` still opens page 3.
-
-### Themes
-- 14 built-in themes: Midnight, Graphite, Abyss, Ocean, Frost, Forest, Amethyst, Sakura,
-  Crimson, Ember, Mocha, Light, Paper, Mint.
-- A **Custom** theme: pick your own background, slot and text colour and the contrast.
-- The settings menu and the storage window can use different themes.
-- **Accent effect**: Static, Pulse (fades between two colours) or Rainbow.
-- Slot styles (Classic, Tiles, Outline), window opacity, corner style, animations.
-- In the settings menu a feature with several settings is one row: click it to unfold its
-  settings, its on/off switch sits on that row. Descriptions are cut to two lines (hover for the
-  rest). Search shows every matching setting.
-
-![Settings menu](docs/images/settings.jpg)
-
-### Item overlays
-Shown in the storage window only, or in every menu.
-- **Rarity colours** behind items (background, outline or corner style, adjustable strength).
-- **Pet level** in the corner of pet items.
-- **Dungeon stars**: gold for normal stars, red for master stars.
-- **Enchanted book tier**: Sharpness VI shows as `6`.
-- **Tier numbers**: minions, runes, potions and Kuudra keys (Cobblestone Minion XI = `11`,
-  Burning Kuudra Key = `3`).
-- **Ability cooldowns**: an item is greyed out while its ability is on cooldown, like a vanilla
-  ender pearl, in the hotbar and every menu. The length comes from the item's description.
-
-### Inventory
-- **Item overview** (`Ctrl+O` or `/ka items`): everything in your Ender Chest, backpacks,
-  sacks and inventory in one grid, added up per item. Sort by amount or name, search, and
-  filter by where the items are. Hover an item to see where it is; click it to open that page.
-  It uses what you have already seen (open your sacks once so they are counted).
-- **Search in every menu**: `Ctrl+F` in any chest menu or your inventory opens a small search
-  bar above it. Matching items are outlined, everything else is darkened.
-- **Item lock**: hover an item and press `L` (change it in Options > Controls > KloronAddons).
-  Items with a SkyBlock ID are locked themselves (gold padlock, it follows the item); other items
-  lock the inventory slot they are in (blue padlock, shown also on the empty slot, so moving the
-  item out of it unlocks it). Locked items can't be dropped (`Q` or clicking outside the menu),
-  sold to NPC shops or salvaged. By default you can still move them into chests, backpacks
-  and the trade menu, and they stay locked there; this can be turned off. A blocked click is
-  simply not sent; the mod never moves items for you.
-- `/ka find <item>` lists the pages, backpacks and sacks that hold an item; click a result to
-  open it.
+### 📦 Storage & inventory
+- **One storage window**: all Ender Chest pages and backpacks together. Click a page to open it, `Ctrl+F` to search.
+- **Page names and icons**: right-click a name to rename it, drop an item on it to set an icon. A fill bar shows how full each page is.
+- **Item overview** (`Ctrl+O`): all your items from storage, sacks and inventory, added up. Click one to open its page.
+- **Search in every menu**: `Ctrl+F` in any chest menu outlines the matching items.
+- **Item lock** (`L`): locked items can't be dropped, sold or salvaged. The mod only blocks the click and never moves items itself.
+- **`/ka find <item>`** tells you where an item is.
 
 | Item overview | Search in every menu |
 |---|---|
 | ![Item overview](docs/images/item-overview.jpg) | ![Search in a menu](docs/images/menu-search.jpg) |
 
-### Vanilla item textures
-SkyBlock items look the way they did before Hypixel's SkyBlock resource pack:
-- weapons and tools are normal Minecraft items again (a Hyperion is an iron sword),
-- equipment, Forge items and other heads get their old head texture,
-- 8,400+ items are built into the mod, no other mod is needed,
-- brand-new items that are not in the list yet keep their pack texture (or show as paper).
+### 🎨 Looks
+- **14 themes** (Midnight, Ocean, Sakura, Light, ...) or a **Custom** one, with Static, Pulse or Rainbow accents.
+- **Themed** chest menus, tooltips and scoreboard.
+- **Item overlays**: rarity colours, pet levels, dungeon stars, book and minion tiers, and ability cooldowns that grey out the item.
+- **Vanilla item textures**: SkyBlock items look like they did before the resource pack (8,400+ items built in).
+- **Short numbers**: `1,250,000` → `1.25M`.
+- **Share your theme** with `/ka theme export` and `import`.
 
-Works in menus, the hotbar and your hand. It only changes what you see: the resource pack
-stays loaded and nothing is sent to the server.
+![Settings menu](docs/images/settings.jpg)
 
-### Menus & HUD
-- **Themed chest menus**: every chest menu (SkyBlock menu, bazaar, auction house, ...) is
-  drawn in your theme instead of the grey chest texture. Clicking works exactly as before.
-- **Themed tooltips** and a **themed scoreboard**.
-- **Short numbers**: `1,250,000` becomes `1.25M` on the scoreboard and, if you want, in item
-  descriptions.
+### ⚔️ Slayers
+Turn on **Slayer helper** in the Slayers category.
+- **Slayer panel**: progress bar, boss timer against your PB, averages, bosses per hour. You pick the lines.
+- **Slayer profit**: drops, sack items and Double or Nothing results minus spawn costs, per session or in total. Click a drop to edit it.
+- **Alerts**: BOSS SPAWNED, MINIBOSS, QUEST FAILED, plus your kill time in chat and **`/ka pb`** for every PB.
+- **Boss highlight**: outline or box, never through walls, optionally Rainbow. A line from your crosshair leads to your boss.
+- **Inferno Demonlord**: which attunement and dagger to use, written right on the boss, a fire pillar countdown and a demon landing timer.
+- **Sven T5**: marks the chief wolf that holds the soul.
+- **Double or Nothing tracker**: what your helmet doubled and deleted, and its worth.
+- **Pause, Reset and idle pause**, so AFK time doesn't spoil your averages.
 
-### Chat
-- **Copy chat messages**: right-click a message in chat to copy its text (no colours, no timestamp).
-- **Chat translator** (off by default): Shift-click a message in chat to translate it into the
-  language you pick; the translation shows under it, with who wrote it kept as it is (hover it for
-  the original). Only the one message you click is sent, to Google Translate. Shift-clicking a
-  player name still puts it into the chat box. Both keys can be changed in Chat to any key or
-  mouse button, with Shift, Ctrl or Alt.
-- **Chat alerts**: your own reminders. When a chat line contains your text (case ignored), a big
-  title shows on your screen with a sound. Add them with the "Add" button in Chat or with
-  `/ka alert add <text> | <title>` (the title is optional; without it your text shows), see and
-  remove them with `/ka alert list`. Styles: big title, title with the screen edges blinking,
-  a banner that drops in at the top, or a small line above the hotbar; ping, triple ping or bell;
-  any colour or Rainbow. "Try" shows an example.
-- **Compact chat**: a message that repeats within a minute replaces the old line with a
-  counter, `(x3)`.
-- **Timestamps** in front of messages.
-- **Hide server switch messages** ("Sending to server ...", "Warping...", ...).
-
-### World
-- **Fullbright**: caves and the night are fully lit, with adjustable strength. Your own
-  Brightness setting is not changed. A key to toggle it can be set in Options > Controls.
-- **Infinite chat** (Chat): keeps the whole chat of this game (up to 50,000 messages) instead of
-  the last 100, so you can scroll back to the start.
-- **Hide fire on screen**: the flames over your view while you burn are not drawn.
-- **Held item size** (10-200%) and position (towards the middle, up or down): set it in the
-  **held item editor** (`/ka helditem`, World or the HUD editor's "Held item..." button) by dragging
-  the item with the mouse and scrolling for its size, with the game visible. With an empty hand your
-  arm stays where Minecraft puts it (optional).
-- **Hit animation length** (100-400%): your arm swing when you hit or use an item takes longer.
-- **Your size** in third person (25-300%).
-- These change only how it looks to you: your hitbox, reach, camera and attack speed stay the same.
-
-### Slayers
-Off by default; turn on "Slayer helper" in the Slayers category. It reads your quest from the
-scoreboard and Hypixel's chat lines, and bosses from their name tags.
-- **Slayer panel**: the boss and tier in the slayer's colour, a progress bar to the boss and,
-  during the fight, the boss timer as a bar against your personal best (PB). Pick the other lines
-  yourself in Slayers: quest time, PB, average kill, average spawn, average quest, last kill,
-  total kills, bosses this session, bosses per hour and your slayer level.
-- **Mining** (in the Dwarven Mines, Crystal Hollows, Mineshafts, Gold Mine and Deep Caverns):
-  a pickaxe ability panel with its cooldown (learns your real one, with Heart of the Mountain,
-  Sky Mall and other reductions, from Hypixel's messages) and an alert when it is ready again.
-  Entering a Glacite Mineshaft resets it to READY, like Hypixel does. Reads Hypixel's chat only.
-- **Forge overlay**: your forge slots and the time each has left, read when you open The Forge
-  or from the Forge widget in the tab list; remembered between games, counts down to the second
-  anywhere and shows READY when done, with an optional chat message ("Forge: Refined Umber is done!").
-  Each kill with a Gemstone Gauntlet in hand takes 1 second off the running slots, as it does on Hypixel.
-- **Slayer profit**, a panel of its own next to the slayer one (move it with "Edit HUD"): coins
-  made this session and per hour, or in total (every game with the mod, saved; switch with
-  "Session | Total" under the panel in your inventory, Slayers >
-  "Profit shows" or `/ka profit session|total`, reset the total with `/ka profit resettotal`). Items bought on the bazaar or auction house
-  don't count. Click a drop in the panel in your inventory to edit its amount or remove it
-  (both ask to confirm).
-  Drops from chat (RARE DROP, VERY RARE DROP, ...) and items put in your sacks while on a quest,
-  with what Double or Nothing doubled or deleted, minus the coins each boss cost to spawn (half
-  while Aatrox's Slashed Pricing is on). Valued at bazaar prices, else lowest BIN; enchanted books
-  by their real bazaar id (Duplex = Reiterate), runes by their auction id. Each drop is listed
-  in its rarity colour with its value (how many lines: Slayers > "Profit: drops listed"), with
-  mob coins and spawn costs, the session (or total slaying) time and the overall profit as the
-  bottom line. It also shows while you are where a slayer's mobs live without a quest (only
-  shown: the times start when you slay). Bazaar prices: instant buy (like SkyHanni) or instant
-  sell, your choice in Slayers.
-- **Alerts**: big "BOSS SPAWNED", "MINIBOSS" and "QUEST FAILED" texts with an optional sound.
-- **Kill time in chat** after each boss, with your PB and the spawn time. Statistics are
-  kept per boss and tier in `config/kloronaddons/slayer_stats.json`.
-- **Personal bests** of every slayer boss and tier (PB, average, kills) in chat with `/ka pb`
-  or "Personal bests" in Slayers.
-- **Session controls** right under the slayer panel when you open your inventory while the panel
-  is shown (a hidden panel and its buttons stay hidden there too; use `/ka` > Slayers instead): **Pause**
-  stops the quest, spawn and session times until you hit a mob of your slayer, your quest progresses or you
-  click **Continue**; **Reset** (click twice) starts the running quest, the session count and
-  bosses per hour from zero. A boss fight always counts as slaying, so Pause does nothing during one. Also `/ka session pause`, `continue` and `reset`.
-- **Pause when idle**: when nothing happens for 10 seconds (no progress, no hit on a mob of your
-  slayer, no boss; adjustable, 0 = off) the times stop on their own, so going AFK doesn't spoil your averages, and the slayer
-  panel hides until you slay again. It also hides after you switch islands.
-- **Highlight your boss and minibosses** with an outline, a thick box with a see-through fill,
-  or both (box width and fill adjustable). Never through walls: the outline shows only while you
-  can see the mob and walls hide the box. Every highlight colour (boss, miniboss, Sven chief) can
-  also be **Rainbow**: it cycles through all colours. **Hide other players' bosses** and their name tags (optional).
-- **Line to your boss**: a line from your crosshair to your boss (or to the Sven T5 chief to
-  hit), so you see at once where it went when it teleports behind you. Only while nothing blocks
-  your view to it; width adjustable, and a key to turn it on and off (Options > Controls).
-- **Inferno Demonlord**: the attunement your demon needs (ASHEN, SPIRIT, AURIC, CRYSTAL) under
-  the crosshair, which dagger to use and whether you have to switch it. Only your own boss and its
-  demons count, not other players' Demonlords next to you. Your boss's outline, box and line take
-  the colour of that attunement. The attunement and the hits its shield still takes are also written in big
-  letters right on your boss and each of its demons (only while you can see them). A countdown for the nearest fire pillar with a
-  sound for the last 3 seconds, and one for when the demons of a split land and can be hit (it learns the time from your fights;
-  move it anywhere, e.g. the middle of the screen, in the HUD editor). Optionally hide the dagger warnings in chat, fire particles (flames, lava, ash), blaze
-  smoke, fireballs and the coloured attunement dust and sparkles (during Blaze quests or always) and the fire on your screen (World).
-- **Double or Nothing tracker**: while you wear the Double or Nothing helmet (hidden with any
-  other helmet), a panel like the slayer one shows the drops it doubled and deleted with their
-  value, your profit or loss and the most valuable drop doubled and deleted. Trackers: all
-  drops, slayer, mob drops, dungeon chests, Kuudra chests, experiments, frozen corpses or dyes
-  (told from the area you are in, the menu you have open and the item), each for this session or
-  in total. A second panel lists the items doubled and deleted for that tracker with their value,
-  most valuable first (3 per list by default, the rest in one line; both lists, only the doubled
-  or only the deleted items); with **Compact** the items are listed in the helmet panel instead.
-  In your inventory the tracker is one panel you use with the mouse: pick the tracker from a
-  list, switch Session / Total and Both / Doubled / Deleted, and scroll through every item with
-  the mouse wheel, each list with its total.
-  `/ka helmet reset` starts a new session.
-- **Sven Packmaster T5**: while the boss is visible it is marked as usual; when it turns
-  invisible and hides its soul in a chief wolf, that chief gets the box and outline and the
-  line leads to it, and the panel says which one to hit. The chief is found from where the invisible boss
-  is and from its soul particles; stunned chiefs are skipped. Every wolf is matched to its own
-  name tag, so minibosses (Follower Soul, Primal Soul, ...) and other mobs crowding the fight
-  don't throw it off.
+Move every panel with the **HUD editor** (`/ka hud`): drag it, scroll to resize, Shift+scroll to make it see-through.
 
 ![Slayer panel](docs/images/slayer-panel.png)
 
-**HUD editor** (`/ka hud` or "Edit HUD" in Slayers): drag the slayer and profit panels, the
-Double or Nothing panels, the attunement and dagger helper, the pillar timer and the alerts wherever you want them, scroll over one to make
-it bigger or smaller, Shift + scroll to make a panel's background see-through (so you see what is
-behind it), right-click to put it back. Positions are saved. In Menus & HUD > "HUD panels": how
-solid every panel's background is, the coloured edge on their left side, and item lists with
-the amounts in one column and the names lined up next to it.
+### ⛏️ Mining
+- **Pickaxe ability timer**: learns your real cooldown and tells you when it's ready. Resets when you enter a Glacite Mineshaft.
+- **Forge overlay**: every forge slot counts down to the second, anywhere, and a chat message tells you when it's done. Gemstone Gauntlet kills take 1 second off each.
 
-You still do all the fighting: nothing is switched, aimed or clicked for you.
+### 💬 Chat
+- **Translator**: Shift-click a message to translate it (only that message goes to Google Translate).
+- **Chat alerts**: show a big title with a sound when a line contains your text (`/ka alert add`).
+- **Right-click to copy**, **compact chat** `(x3)`, **timestamps**, **infinite chat history**, and hiding server switch messages.
 
-### Accessibility
-- **Colour vision** modes for red-weak, green-weak, blue-weak and no colour vision: item rarity
-  colours, the page fill bar and the slayer texts switch to colours you can tell apart.
-- **Rarity letters** (C, U, R, E, L, M, D, S, VS) on items, so rarity is not shown by colour only.
-- **Thicker outlines** for search matches, **Reduce motion** (stops all KloronAddons animations),
-  a **High Contrast** menu theme and an **Accessible** level colour set.
+### 🌍 World
+- **Fullbright** with a toggle key.
+- **Held item size and position** (`/ka helditem`), slower hit animation, your size in third person.
+- **Hide the fire** on your screen.
 
-### Shortcuts
-- **Command keys** for `/storage`, `/pets`, `/wardrobe`, `/sacks` and `/equipment`. They have
-  no key until you set one in Options > Controls > KloronAddons. One press = one command.
-- **Share your theme**: `/ka theme export` copies a short code (only the look settings);
-  `/ka theme import <code>` (or without a code, from the clipboard) applies it.
-
-### Update check
-When a newer KloronAddons version is released on GitHub, a chat message tells you once per game
-start, with a link to the download. Can be turned off in General.
-
-### Level colours (tab list and chat)
-Hypixel's SkyBlock level colours stop at dark red (level 480). KloronAddons continues every
-40 levels (520, 560, ... 760+) with one of **8 colour sets**: Classic, Neon, Pastel, Inferno,
-Ocean, Royal, Metals and Galaxy. The highest tier is animated in every set. Shown in the tab
-list and, if you want, in chat. Only you see these colours.
-
-**KloronAddons users** (off by default): a small KloronAddons icon behind the names of players who also use
-the mod. The list is downloaded when the game starts and again every 10 minutes, and only while
-the option is on. The icon is drawn as a picture, so server resource packs can't change it.
-Nothing about you is sent.
-
-**Show me to other users** (off by default): adds your Minecraft name to the public list so
-other users see the mark behind your name. To prove the account is yours, the request is
-signed with your account's chat-signing key - the key Mojang gives every account and certifies
-together with its UUID, the same one used to sign chat messages. The list service checks
-Mojang's certificate and the signature, and looks up the current name of that UUID. Your login
-token and private key never leave the game. Turn the option off and you are removed again.
-The list service is a small Cloudflare Worker; its code is in [`worker/`](worker).
-
-**Name style**: make your name in the tab list shine, flow or blink (Rainbow, Gold and Ice shimmer,
-Fire, Toxic, Galaxy, Ocean, Red pulse, Blink), optionally bold or italic. You see it right away; with
-"Show me to other users" on, only the short style code is added to your list entry, so other users
-see it too (within about 15 minutes) and you see theirs. Frozen with "Reduce motion". `/ka users reload` (mod author only) loads the
-list right away. Works in Skyblocker's tab list too, on the name tag above the player's head and
-for their name in chat (animated, wherever it appears in a line). **Show my icon** off hides the icon behind your name, for others too. **Style my rank too** gives your rank (like [MVP+]) your name style as well. **Custom colours** lets your name flow between two colours of your choice (pick them in a colour picker or type a hex code; also
-`/ka namecolor 7A00FF FF55FF`).
+### 🌈 Level colours & name styles
+- **New level colours** above level 480 in 8 colour sets, in the tab list, chat and above heads.
+- **KloronAddons users**: a small icon next to other users' names.
+- **Name styles**: Rainbow, Shimmer, Fire, Galaxy, or your own two colours (`/ka namecolor`). Other users see them in tab, chat and above your head.
 
 ![Tab list with a level colour and the KloronAddons icon](docs/images/tab-list.png)
 
+<details>
+<summary>How "Show me to other users" works</summary>
+
+It adds your Minecraft name (and your short style code) to a public list, so other users see your icon and style.
+To prove the account is yours, the request is signed with your account's Mojang-certified chat-signing key.
+Your login token and private key never leave the game. Turn the option off and you are removed.
+The list service is a small Cloudflare Worker; its code is in [`worker/`](worker).
+</details>
+
 ![Level colours](docs/images/level-colors.jpg)
+
+### ♿ Accessibility & shortcuts
+- **Colour vision** modes, **rarity letters**, thicker outlines, **Reduce motion**, and a High Contrast theme.
+- **Command keys** for `/storage`, `/pets`, `/wardrobe`, `/sacks` and `/equipment` (set them in Controls).
+- **Hide HUD while Tab is held**.
+- **Update check**: tells you in chat when a new version is out.
 
 ---
 
-## Discord
-Join the [KloronAddons Discord](https://discord.gg/MWUa3jFdb7) for release announcements
-(pick the Update Ping role to get notified), help, bug reports and suggestions.
+## 📥 Install
+1. Set up a **Minecraft 26.3 Fabric** instance with [Fabric API](https://modrinth.com/mod/fabric-api) and [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin).
+2. Download the jar from [Releases](../../releases/latest) and put it into your `mods` folder, replacing any older KloronAddons jar.
+3. Type **`/ka`** in game.
 
-## Install
-1. Set up a **Minecraft 26.3 Fabric** instance with
-   [Fabric API](https://modrinth.com/mod/fabric-api) and
-   [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin).
-2. Download `KloronAddons-<version>.jar` from the
-   [Releases](../../releases) page and put it into the instance's `mods` folder
-   (remove any older KloronAddons jar).
-3. In game, type `/ka` to open the settings.
+Join the **[Discord](https://discord.gg/MWUa3jFdb7)** for updates (pick the Update Ping role), help and suggestions.
 
-## Fair play
-- The mod only changes **how** things are drawn. Every item move is a normal vanilla click on
-  the real slot.
-- It never acts on its own: no macros, auto-sorting or auto-clicking.
-- Switching pages sends the same command you could type in chat, once per click,
-  rate-limited to one every 350 ms.
-- It downloads nothing from any API and only shows what you have already seen yourself.
-  Exceptions: the optional "KloronAddons users" list (downloaded when the game starts and every
-  10 minutes, only while that option is on; your name is sent only if you turn on "Show me to
-  other users"), and the update check
-  (on by default, can be turned off in General): once per game start it reads the public
-  release list on GitHub, nothing about you is sent. And item prices for the Double or Nothing
-  tracker and the slayer profit (Hypixel's public bazaar, lowest BIN from lb.tricked.pro, item
-  names from Coflnet, the current mayor for Aatrox's discount), only once you wear that helmet, get a drop or
-  the profit panel shows, then every 10 minutes; nothing about you is sent. And the optional chat
-  translator (off by default): only the one chat message you Shift-click is sent to Google Translate.
-- Item lock only ever *stops* a click or drop from being sent; it never clicks for you.
-- The slayer helper only reads what the game already shows: outlines appear only on mobs you
-  can see, boxes are hidden by walls, the line to your boss shows only while nothing blocks your
-  view to it, and it never switches items, aims or attacks for you.
-- Hypixel does not officially approve any mod. Using mods is always at your own risk.
+## 🛡️ Fair play
+- **Visual only**: no macros, no auto-clicking, no ESP through walls. Every click is yours.
+- Commands it sends (like opening a storage page) are the same ones you could type, once per click.
+- **Nothing about you is sent.** The only network use is:
+  - the update check (GitHub)
+  - item prices (Hypixel bazaar, lb.tricked.pro, Coflnet), only while a profit panel needs them
+  - the opt-in user list
+  - the opt-in translator, which sends only the message you click
+- Hypixel doesn't officially approve any mod, so use mods at your own risk.
 
-## Building from source
+## 🔧 Building from source
 Requires **JDK 25**.
 ```
 ./gradlew build      # jar in build/libs
 ./gradlew runClient  # offline test client (-Dkloron.dev=true treats any world as SkyBlock)
 ```
 
-## Changelog
+## 📝 Changelog
 - **1.8.20**: Pickaxe ability timer fixes: entering a Glacite Mineshaft resets it to READY, and it no longer learns a wrong cooldown from Hypixel's late "is now available!" message, from right-clicks or from uses inside a mineshaft. Forge overlay: each kill with a Gemstone Gauntlet takes 1 second off the running slots. The mining profit tracker is removed.
 - **1.8.19**: Fixed short numbers dropping a zero: 520,393,485 showed as "52M" (also 100M as "1M", 200k as "2k"). `/ka users reload` is now only for the mod author.
 - **1.8.18**: Custom name colours get a colour picker with a hex field. New "Hide HUD while Tab is held" option (Menus & HUD) hides every KloronAddons panel, timer and alert while you hold Tab. The update check is now on for everyone (once; you can still turn it off). Fixed: after a cocoon (e.g. Sven T5) the late "QUEST COMPLETE" ended the timer of the next boss, which then restarted about 5 seconds late.
+
+<details>
+<summary>Older versions</summary>
+
 - **1.8.17**: Fixed: some tab list mods showed styled names as "<#7A00FF>D<#8104FF>e..." (name styles now go only to the vanilla and Skyblocker tab lists). New name styles: Sunset, Cherry shimmer, Mint, Royal, Aurora, Lava, Emerald shimmer, and Custom colours (`/ka namecolor <hex> [hex]` for any colour). "kloron addons" in chat is no longer styled as a player name.
 - **1.8.16**: New SkyBlock level colours now also on the name tag above players' heads. New "Style my rank too" option: your rank (like [MVP+]) gets your name style in chat, the tab list and above your head (other users see it too).
 - **1.8.15**: Name styles in chat are now animated like in the tab list and apply to every mention of a KloronAddons user in a line (e.g. "has joined"), not only to whoever writes.
@@ -360,7 +192,9 @@ Requires **JDK 25**.
 - **1.1.0**: 10 new colour themes.
 - **1.0.0**: first version (storage window, settings menu).
 
-## Credits
+</details>
+
+## 🙏 Credits
 - The storage window is modelled on the storage overlay of
   [NoammAddons](https://github.com/Noamm9/NoammAddons) by Noamm (CC0).
 - SkyBlock item list (old item looks) from [PackDisabler](https://github.com/Noamm9/PackDisabler)
@@ -369,6 +203,6 @@ Requires **JDK 25**.
   (MIT, Copyright (c) 2020 Moulberry). See
   [THIRD_PARTY_NOTICES.txt](src/main/resources/kloronaddons/THIRD_PARTY_NOTICES.txt).
 
-## License
+## 📄 License
 KloronAddons is released into the public domain under [CC0 1.0](LICENSE).
 The bundled item list keeps its own license (see Credits).
