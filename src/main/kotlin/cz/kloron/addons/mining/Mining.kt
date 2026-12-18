@@ -32,7 +32,9 @@ object Mining {
             val lines = tabLines()
             area = lines.firstNotNullOfOrNull { areaRegex.matchEntire(it.trim())?.groupValues?.get(1) }
             // the widget can be cut short (a full tab column): slots it doesn't list keep their menu reading
-            readForges(lines)?.let { setForges(withHidden(it)) }
+            // Hypixel updates the tab list seconds late: right after The Forge menu it would still show a
+            // slot you just filled as EMPTY, and then restart it from the widget's rounded time
+            if (now - forgeMenuAt > 15_000L) readForges(lines)?.let { setForges(withHidden(it)) }
         }
         return area
     }
