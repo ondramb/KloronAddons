@@ -103,6 +103,17 @@ object DoubleOrNothing {
         return Triple(m.groupValues[1].isNotEmpty(), Prices.clean(m.groupValues[2]), m.groupValues[3].toIntOrNull() ?: 1)
     }
 
+    /** Takes [name]'s doubled (or deleted) count out of every source, in the session and the total (counted by mistake). */
+    fun removeDrop(name: String, doubled: Boolean) {
+        for (maps in listOf(session, total)) for (m in maps.values) {
+            val t = m[name] ?: continue
+            if (doubled) t.doubled = 0 else t.deleted = 0
+            if (t.doubled == 0 && t.deleted == 0) m.remove(name)
+        }
+        save()
+        Msg.chat("Removed $name from the ${if (doubled) "doubled" else "deleted"} drops.")
+    }
+
     fun resetSession() {
         session.values.forEach { it.clear() }
         Msg.chat("Double or Nothing session reset.")

@@ -96,7 +96,7 @@ object Slayer {
 
     /** Where each slayer's mobs live, by the area on the sidebar ("⏣ Graveyard"). */
     private val slayerAreas = listOf(
-        Type.ZOMBIE to setOf("Graveyard", "Coal Mine"),
+        Type.ZOMBIE to setOf("Graveyard", "Coal Mine", "Crypts"),
         Type.SPIDER to setOf("Spider's Den", "Arachne's Burrow", "Arachne's Sanctuary", "Spider Mound", "Grandma's House", "Archaeologist's Camp", "Gravel Mines", "Burning Desert"),
         Type.WOLF to setOf("Ruins", "Howling Cave", "Soul Cave", "Spirit Cave", "Restless Cave"),
         Type.ENDERMAN to setOf("The End", "Dragon's Nest", "Void Sepulture", "Zealot Bruiser Hideout", "Void Slate"),

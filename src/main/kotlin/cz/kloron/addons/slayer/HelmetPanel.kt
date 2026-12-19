@@ -28,6 +28,9 @@ object HelmetPanel {
     private const val SOURCE_W = 100
 
     private var sourcesOpen = false
+    /** A drop clicked once: a second click within 3 s removes it ("doubled" list or not, name). */
+    private var armed: Pair<Boolean, String>? = null
+    private var armedUntil = 0L
     /** First shown row of the doubled [0] and deleted [1] list. */
     private val offsets = IntArray(2)
 
@@ -137,12 +140,16 @@ object HelmetPanel {
                 val d = gr.drops.getOrNull(off + i) ?: break
                 val ry = gr.body + i * ROW
                 if (i % 2 == 1) g.fill(6, ry, W - 9, ry + ROW, Colors.alpha(Theme.SURFACE, o * 0.6f))
+                // click a drop to remove it: it lights up, and asks again before it goes
+                val isArmed = armed == ((gr.index == 0) to d.name) && System.currentTimeMillis() < armedUntil
+                if (isArmed) g.fill(6, ry, W - 9, ry + ROW, 0x50F87171)
+                else if (!sourcesOpen && inRect(mx, my, 6, ry, W - 15, ROW)) g.fill(6, ry, W - 9, ry + ROW, Colors.withAlpha(Theme.accent, 60))
                 val amount = count(d.count) + "x"
                 Draw.text(g, amount, 8, ry + 2, dim, false)
-                val value = sign + DoubleOrNothing.coins(d.coins)
+                val value = if (isArmed) "click to remove" else sign + DoubleOrNothing.coins(d.coins)
                 val nameX = 8 + Draw.width("9,999x") + 3
                 Draw.text(g, Draw.ellipsize(d.name, W - 14 - nameX - Draw.width(value) - 4), nameX, ry + 2, SlayerProfit.colorOf(d.name), true)
-                right(g, value, ry + 2, color, W - 11)
+                right(g, value, ry + 2, if (isArmed) 0xFFF87171.toInt() else color, W - 11)
             }
             // scrollbar: where you are in a long list
             if (gr.maxScroll > 0) {
@@ -194,7 +201,18 @@ object HelmetPanel {
             inRect(mx, my, 6, CONTROLS + H + 3, W - 12, H) -> {
                 Config.helmetListShow.set(segment(mx, 6, W - 12, 3)); Config.save(); offsets.fill(0)
             }
-            else -> return true // a click on the panel itself never reaches the inventory under it
+            else -> {
+                // a drop row: first click asks, the second removes it
+                for (gr in l.groups) {
+                    if (my < gr.body || my >= gr.bottom || mx < 6 || mx >= W - 9) continue
+                    val d = gr.drops.getOrNull(offsets[gr.index] + (my - gr.body) / ROW) ?: break
+                    val key = (gr.index == 0) to d.name
+                    if (armed == key && System.currentTimeMillis() < armedUntil) { DoubleOrNothing.removeDrop(d.name, gr.index == 0); armed = null }
+                    else { armed = key; armedUntil = System.currentTimeMillis() + 3000L }
+                    break
+                }
+                return true // a click on the panel itself never reaches the inventory under it
+            }
         }
         return true
     }

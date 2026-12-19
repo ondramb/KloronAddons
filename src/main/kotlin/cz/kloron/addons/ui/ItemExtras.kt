@@ -77,16 +77,13 @@ object ItemExtras {
             }
         }
         info.book?.let { b ->
-            // a dark tag along the bottom (the rarity letter moves to the top-right corner then)
+            // dark purple in the bottom-left corner (the rarity letter moves to the top-right corner then)
             val font = Minecraft.getInstance().font
-            val w = (font.width(b) * 0.75f).toInt() + 2
-            val lx = x
-            g.fill(lx, y + 10, lx + w, y + 16, 0xD0000000.toInt())
             val pose = g.pose()
             pose.pushMatrix()
-            pose.translate(lx + 1f, y + 10.5f)
+            pose.translate(x + 0.5f, y + 10.5f)
             pose.scale(0.75f, 0.75f)
-            g.text(font, b, 0, 0, 0xFFFFFF55.toInt(), false)
+            g.text(font, b, 0, 0, 0xFFAA00AA.toInt(), true)
             pose.popMatrix()
         }
         val label = info.label ?: return
@@ -151,10 +148,10 @@ object ItemExtras {
         return null
     }
 
-    /** "Sharpness" -> "Sha", "Ultimate Wise" -> "UW", "Turbo-Cane" -> "TC". */
+    /** Two letters: "Sharpness" -> "Sh", "Ultimate Wise" -> "UW", "Turbo-Cane" -> "TC". */
     fun abbreviate(enchant: String): String {
         val words = enchant.split(' ', '-').filter { it.isNotBlank() }
-        return if (words.size > 1) words.take(3).joinToString("") { it.take(1).uppercase() } else enchant.take(3)
+        return if (words.size > 1) words.take(2).joinToString("") { it.take(1).uppercase() } else enchant.take(2)
     }
 
     private fun roman(s: String): Int? {

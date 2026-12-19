@@ -366,9 +366,14 @@ object SlayerWorld {
         demonsUp = up
         if (!up) { demonsLanded = true; return }
         // they spawn high up and are immune until they land: the first hit that lands or the ground, whichever we see first
-        if (!demonsLanded && (demonHurt || now - demonsAt > 300L && (skeleton?.onGround() == true || pigman?.onGround() == true) || now - demonsAt > 10_000L)) {
+        val grounded = now - demonsAt > 300L && (skeleton?.onGround() == true || pigman?.onGround() == true)
+        if (!demonsLanded && (demonHurt || grounded || now - demonsAt > 10_000L)) {
             demonsLanded = true
-            (now - demonsAt).takeIf { it in 1_000L..8_000L }?.let { demonFallMs = it }
+            // a hit that landed proves they could be hit by then (keep the shortest); the ground is reported
+            // late: they can be hit about 0.35 s before it (players saw the timer that much late)
+            // shortcut: fixed 350 ms correction, measure it again if the timer is reported off
+            val fall = if (demonHurt) minOf(now - demonsAt, demonFallMs) else if (grounded) now - demonsAt - 350L else null
+            fall?.takeIf { it in 1_000L..8_000L }?.let { demonFallMs = it }
         }
         ownBoss = if (skeleton != null && pigman != null) (if (splits % 2 == 1) skeleton else pigman) else skeleton ?: pigman
     }

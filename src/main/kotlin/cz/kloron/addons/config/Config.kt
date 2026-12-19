@@ -226,7 +226,7 @@ object Config {
     )
     val itemBookName = toggle(
         "items.bookName", Category.ITEMS, true,
-        "Enchantment name on books", "With \"Enchanted book tier\": a short name of the enchantment along the bottom of the book (Sharpness = Sha, Ultimate Wise = UW), so you see which book it is without hovering."
+        "Enchantment name on books", "With \"Enchanted book tier\": a short name of the enchantment along the bottom of the book (Sharpness = Sh, Ultimate Wise = UW), so you see which book it is without hovering."
     ).apply { enabledWhen = { itemBookTier.value } }
     val itemTiers = toggle(
         "items.tiers", Category.ITEMS, false,

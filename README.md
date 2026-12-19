@@ -47,7 +47,7 @@ Open the settings with **`/ka`**. Almost everything starts **off**, so you turn 
 ### Looks
 - **14 themes** (Midnight, Ocean, Sakura, Light, ...) or a **Custom** one, with Static, Pulse or Rainbow accents.
 - **Themed** chest menus, tooltips and scoreboard.
-- **Item overlays**: rarity colours, pet levels, dungeon stars, book tiers with the enchant's short name (Sha, UW), minion tiers, and ability cooldowns that grey out the item.
+- **Item overlays**: rarity colours, pet levels, dungeon stars, book tiers with the enchant's short name (Sh, UW), minion tiers, and ability cooldowns that grey out the item.
 - **Vanilla item textures**: SkyBlock items look like they did before the resource pack (8,400+ items built in).
 - **Short numbers**: `1,250,000` → `1.25M`.
 - **Music panel** (Windows): cover, title, artist and time of whatever plays on your PC (Spotify, a browser, ...), with previous, play / pause, next and that app's volume. Click it in your inventory or set keys in Controls.
@@ -136,13 +136,14 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.8.22**: Blaze demon timer no longer runs about 0.3 s late. Double or Nothing tracker: click a drop in your inventory (twice) to remove it. The slayer profit tracker also shows in the Crypts. Enchanted book names are now two dark purple letters without a background (Sh, UW). The longer chat history works together with Chat Patches.
 - **1.8.21**: New Music panel (Windows, off by default; Menus & HUD): cover, title, artist, time, previous / play-pause / next and the playing app's volume. Enchanted books show a short enchant name (Sha, UW, TC). Forge overlay: the forge menu's exact time now corrects a countdown that was a few seconds off, and a slot you just filled no longer disappears for a moment. Settings menu tidied: no more Shortcuts category (its options moved to Inventory and Custom Theme), new groups in Tab List, Slayers and Menus & HUD, shorter option names.
 - **1.8.20**: Pickaxe ability timer fixes: entering a Glacite Mineshaft resets it to READY, and it no longer learns a wrong cooldown from Hypixel's late "is now available!" message, from right-clicks or from uses inside a mineshaft. Forge overlay: each kill with a Gemstone Gauntlet takes 1 second off the running slots. The mining profit tracker is removed.
-- **1.8.19**: Fixed short numbers dropping a zero: 520,393,485 showed as "52M" (also 100M as "1M", 200k as "2k"). `/ka users reload` is now only for the mod author.
 
 <details>
 <summary>Older versions</summary>
 
+- **1.8.19**: Fixed short numbers dropping a zero: 520,393,485 showed as "52M" (also 100M as "1M", 200k as "2k"). `/ka users reload` is now only for the mod author.
 - **1.8.18**: Custom name colours get a colour picker with a hex field. New "Hide HUD while Tab is held" option (Menus & HUD) hides every KloronAddons panel, timer and alert while you hold Tab. The update check is now on for everyone (once; you can still turn it off). Fixed: after a cocoon (e.g. Sven T5) the late "QUEST COMPLETE" ended the timer of the next boss, which then restarted about 5 seconds late.
 - **1.8.17**: Fixed: some tab list mods showed styled names as "<#7A00FF>D<#8104FF>e..." (name styles now go only to the vanilla and Skyblocker tab lists). New name styles: Sunset, Cherry shimmer, Mint, Royal, Aurora, Lava, Emerald shimmer, and Custom colours (`/ka namecolor <hex> [hex]` for any colour). "kloron addons" in chat is no longer styled as a player name.
 - **1.8.16**: New SkyBlock level colours now also on the name tag above players' heads. New "Style my rank too" option: your rank (like [MVP+]) gets your name style in chat, the tab list and above your head (other users see it too).
