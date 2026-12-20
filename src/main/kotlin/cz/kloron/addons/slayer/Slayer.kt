@@ -72,6 +72,9 @@ object Slayer {
 
     // session (since the game started)
     private var sessionKills = 0
+    // cocooned this session: your bosses, and mobs / minibosses ("CAUGHT! You cocooned a Smoldering Blaze!")
+    private var cocoonBosses = 0
+    private var cocoonMobs = 0
     private var sessionStart = 0L
     private var sessionKillMs = 0L
 
@@ -264,9 +267,19 @@ object Slayer {
     private fun onBossSpawn() {
         activity()
         phase = Phase.BOSS
-        bossSpawn = System.currentTimeMillis()
+        val now = System.currentTimeMillis()
+        // the boss already seen in the world (the sidebar can lag): its kill timer started then
+        bossSpawn = SlayerWorld.bossSeenAt.takeIf { now - it in 0L..3000L } ?: now
         SlayerProfit.onSpawn(type, tier)
         if (Config.slayerSpawnAlert.value) showAlert("BOSS SPAWNED", Access.badColor(), pitch = 1.5f)
+    }
+
+    /**
+     * Your boss's body showed up in the world. The sidebar says "Slay the boss!" during the spawn
+     * animation, about a second before: the kill time starts now, like other mods count it.
+     */
+    fun onBossSeen(at: Long) {
+        if (phase == Phase.BOSS && at > bossSpawn && at - bossSpawn < 5000L) bossSpawn = at
     }
 
     private fun clear() {
@@ -297,8 +310,9 @@ object Slayer {
                 phase == Phase.BOSS -> onBossSlain()
                 else -> phase = Phase.SLAIN
             }
+            text.startsWith("CAUGHT! You cocooned ") -> cocoonMobs++
             text == "NICE! SLAYER BOSS SLAIN!" || text == "YOU COCOONED YOUR SLAYER BOSS" || text.startsWith("Your Slayer Kill gave you") ->
-                { if (phase == Phase.BOSS) onBossSlain(); completeOwed = true }
+                { if (text == "YOU COCOONED YOUR SLAYER BOSS") cocoonBosses++; if (phase == Phase.BOSS) onBossSlain(); completeOwed = true }
             text == "SLAYER QUEST FAILED!" || text == "Your Slayer Quest has been cancelled!" -> {
                 if (text == "SLAYER QUEST FAILED!" && Config.slayerSpawnAlert.value) showAlert("QUEST FAILED", Access.badColor(), sound = false)
                 clear()
@@ -445,6 +459,8 @@ object Slayer {
             if (Config.panelSession.value) out += Row.Stat("Session", "$sessionKills ${if (sessionKills == 1) "boss" else "bosses"}")
             if (Config.panelPerHour.value) out += Row.Stat("Per hour", "$perHour")
         }
+        if (Config.panelCocoons.value && (cocoonBosses > 0 || cocoonMobs > 0))
+            out += Row.Stat("Cocooned", "$cocoonBosses ${if (cocoonBosses == 1) "boss" else "bosses"}, $cocoonMobs ${if (cocoonMobs == 1) "mob" else "mobs"}")
         if (Config.panelLevel.value) levelLine?.takeIf { it.trimStart().startsWith(t.slayer) }?.let { line ->
             val m = levelRegex.matchEntire(line)
             if (m != null) out += Row.Stat("${t.slayer} level", m.groupValues[2] + (m.groupValues[3].takeIf { it.isNotEmpty() }?.let { " - $it XP to next" } ?: " (max)"))
@@ -539,7 +555,7 @@ object Slayer {
     /** Starts a new session: the running quest, bosses this session and bosses per hour count from now. */
     fun resetSession() {
         val now = System.currentTimeMillis()
-        sessionKills = 0; sessionKillMs = 0L; sessionStart = now; sessionPaused = 0L; lastActivity = now; manualPauseAt = 0L; away = false
+        sessionKills = 0; sessionKillMs = 0L; cocoonBosses = 0; cocoonMobs = 0; sessionStart = now; sessionPaused = 0L; lastActivity = now; manualPauseAt = 0L; away = false
         // the running quest counts from now too
         // (not during a boss fight: the kill would get a spawn time of zero)
         if (questStart > 0L && phase != Phase.BOSS) { questStart = now; questPaused = 0L }

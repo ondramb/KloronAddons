@@ -77,13 +77,13 @@ object ItemExtras {
             }
         }
         info.book?.let { b ->
-            // dark purple in the bottom-left corner (the rarity letter moves to the top-right corner then)
+            // light purple (like ultimate enchants) in the bottom-left corner (the rarity letter moves to the top-right corner then)
             val font = Minecraft.getInstance().font
             val pose = g.pose()
             pose.pushMatrix()
             pose.translate(x + 0.5f, y + 10.5f)
             pose.scale(0.75f, 0.75f)
-            g.text(font, b, 0, 0, 0xFFAA00AA.toInt(), true)
+            g.text(font, b, 0, 0, 0xFFFF55FF.toInt(), true)
             pose.popMatrix()
         }
         val label = info.label ?: return

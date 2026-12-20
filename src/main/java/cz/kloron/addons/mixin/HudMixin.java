@@ -41,6 +41,7 @@ public abstract class HudMixin {
     @Inject(method = "setOverlayMessage", at = @At("HEAD"))
     private void kloron$actionBar(net.minecraft.network.chat.Component message, boolean animate, CallbackInfo ci) {
         cz.kloron.addons.ui.Cooldowns.onActionBar(message.getString());
+        cz.kloron.addons.ui.Ragnarock.onActionBar(message.getString());
     }
 
     @Inject(method = "extractSlot", at = @At("TAIL"))

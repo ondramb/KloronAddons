@@ -236,6 +236,10 @@ object Config {
         "items.cooldowns", Category.ITEMS, false,
         "Ability cooldowns", "Greys out an item while its ability is on cooldown, like vanilla ender pearls - in the hotbar and in every menu. The cooldown is read from the item's description and starts when you use the ability."
     )
+    val ragnarock = toggle(
+        "items.ragnarock", Category.ITEMS, true,
+        "Ragnarock timer", "How long the Ragnarock Axe's strength has left: 10 seconds from the \"CASTED\" above the hotbar. Move it with \"Edit HUD\"."
+    )
     val vanillaItemModels = toggle(
         "items.vanillaModels", Category.ITEMS, false,
         "Vanilla item textures", "Shows SkyBlock items the way they looked before Hypixel's resource pack: weapons and tools as normal Minecraft items, equipment and other heads with their old head texture (8,400+ items). Works everywhere (menus, hand, hotbar) and only changes what you see. Only on Hypixel."
@@ -477,6 +481,7 @@ object Config {
     val panelTotal = panelLine("total", false, "Total kills", "How many of this boss and tier you have killed with KloronAddons.")
     val panelSession = panelLine("session", true, "Session", "Bosses killed since you started the game.")
     val panelPerHour = panelLine("perHour", true, "Bosses per hour", "How many bosses an hour you are killing this session.")
+    val panelCocoons = panelLine("cocoons", true, "Cocooned", "How many of your bosses and how many mobs or minibosses you cocooned this session.")
     val panelProfit = panelLine("profit", true, "Profit", "Coins made this session and per hour: drops from chat and items put in your sacks while on a quest (with what Double or Nothing doubled or deleted), minus the coins each boss cost to spawn. Valued at public prices (bazaar instant sell, else lowest BIN), downloaded once you get a drop.")
     val profitView = choice(
         "slayer.profitView", Category.SLAYERS, 0, listOf("Session", "Total"),
@@ -623,6 +628,10 @@ object Config {
     val helmetDropsColor = panelColor("helmet.dropsColor", Category.SLAYERS, "Double or Nothing drops", "Drops panel colour")
     val pickaxeColor = panelColor("mining.abilityColor", Category.MINING, "pickaxe ability")
     val forgeColor = panelColor("mining.forgeColor", Category.MINING, "forge")
+    val miningFiesta = toggle(
+        "mining.fiesta", Category.MINING, true,
+        "Fiesta Flask timer", "How long your Fiesta Flask has left, read from the \"Active Effects\" at the bottom of the tab list. Hypixel counts it down only during a Mining Fiesta, so it shows \"paused\" otherwise. Move it with \"Edit HUD\"."
+    )
 
     /** The colour chosen for a HUD panel, or null for its own. */
     fun panelColorOf(e: cz.kloron.addons.ui.HudLayout.Element): Int? = when (e) {
@@ -716,7 +725,7 @@ object Config {
         group("Enchanted books", itemBookTier, itemBookName)
         group("Fullbright", fullbright, fullbrightStrength)
         group("Held item", null, heldItemEdit, heldItemSize, heldItemX, heldItemY, heldItemEmptyVanilla)
-        group("Slayer HUD", slayerHud, slayerPanelInfo, panelQuestTime, panelPb, panelAvgKill, panelAvgSpawn, panelAvgQuest, panelLastKill, panelTotal, panelSession, panelPerHour, panelLevel, slayerPanelColor, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerBests)
+        group("Slayer HUD", slayerHud, slayerPanelInfo, panelQuestTime, panelPb, panelAvgKill, panelAvgSpawn, panelAvgQuest, panelLastKill, panelTotal, panelSession, panelPerHour, panelCocoons, panelLevel, slayerPanelColor, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerBests)
         group("Slayer profit", panelProfit, profitView, panelDrops, priceSource, slayerProfitColor)
         group("Double or Nothing tracker", helmetPanel, helmetSource, helmetView, helmetDrops, helmetListShow, helmetCompact, helmetReset, helmetPanelColor, helmetDropsColor)
         group("Alerts and sounds", null, slayerSpawnAlert, slayerMinibossAlert, slayerSounds, slayerTimes)

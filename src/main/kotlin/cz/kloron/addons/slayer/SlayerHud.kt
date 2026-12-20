@@ -55,7 +55,7 @@ object SlayerHud {
         // in your inventory the helmet has its own panel you can click and scroll ([HelmetPanel])
         val screen = Minecraft.getInstance().gui.screen() as? net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<*>
         val helmetOwn = screen != null && HelmetPanel.shown(screen)
-        for (p in pieces(sample = false)) if (helmetOwn && (p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops)) continue else if (Slayer.active || p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops || (p.element === HudLayout.slayerProfit && Slayer.profitShown) || p.element === HudLayout.pickaxe || p.element === HudLayout.forge || p.element === HudLayout.music) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
+        for (p in pieces(sample = false)) if (helmetOwn && (p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops)) continue else if (Slayer.active || p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops || (p.element === HudLayout.slayerProfit && Slayer.profitShown) || p.element === HudLayout.pickaxe || p.element === HudLayout.forge || p.element === HudLayout.fiesta || p.element === HudLayout.ragnarock || p.element === HudLayout.music) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
     }
 
     private var cached: List<Piece> = emptyList()
@@ -114,6 +114,7 @@ object SlayerHud {
 
         out += cz.kloron.addons.mining.Mining.pieces(sample)
         out += cz.kloron.addons.ui.Music.pieces(sample)
+        out += cz.kloron.addons.ui.Ragnarock.pieces(sample)
         if (sample) out += attunement("ASHEN", SlayerWorld.Attunement.ASHEN.color, "Firedust Dagger - ready")
         else SlayerWorld.attunement?.let { out += attunement(it.name, it.color, SlayerWorld.daggerHint()) }
         return out

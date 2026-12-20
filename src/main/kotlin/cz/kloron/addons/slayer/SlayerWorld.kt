@@ -72,6 +72,10 @@ object SlayerWorld {
     var ownBoss: Entity? = null
         private set
     private var lastBossId = -1
+    /** When your boss's body (a new one) first showed up in the world. */
+    var bossSeenAt = 0L
+        private set
+    private var seenBossId = -1
 
     /** Attunement the targeted demon needs right now. */
     var attunement: Attunement? = null
@@ -177,6 +181,7 @@ object SlayerWorld {
                 if (mine) {
                     lastBossId = body?.id ?: lastBossId
                     if (body == null) continue
+                    if (body.id != seenBossId) { seenBossId = body.id; bossSeenAt = System.currentTimeMillis(); Slayer.onBossSeen(bossSeenAt) }
                     ownBoss = body
                     owned += body
                     if (Config.slayerHighlightBoss.value && !body.isInvisible) mark(body, bossColor(), player)

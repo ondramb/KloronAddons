@@ -240,6 +240,8 @@ object Mining {
         // the menu's seconds-precise time corrects a countdown a few seconds off
         setForges(listOf(ForgeSlot("1) Refined Umber", now + 1_798_000L)), fromMenu = true)
         check(forges[0].endsAt == now + 1_798_000L) { "forge menu wins" }
+        check(flaskTime("Fiesta Flask 42:17") == 2_537_000L && flaskTime("Fiesta Flask: 59m 43s") == 3_583_000L && flaskTime("Fiesta Flask 1:00:00") == 3_600_000L && flaskTime("Haste III 0:46") == null &&
+            flaskTime("Fiesta Flask I 59m") == 3_540_000L && flaskStep("Fiesta Flask I 59m") == 60_000L && flaskStep("Fiesta Flask 42:17") == 1000L && flaskStep("Gabagoey Mixin I 28h") == 3_600_000L) { "fiesta flask" }
         // a tab widget that lists fewer slots than the menu read keeps the rest
         // the pickaxe ability: entering a mineshaft makes it ready and teaches no cooldown
         loadLearned(); val before = HashMap(learned)
@@ -424,12 +426,64 @@ object Mining {
         return out
     }
 
+    // ---- Fiesta Flask ----------------------------------------------------------------------
+    // what the tab list's footer says is left, when that was read, and since when it hasn't moved
+    private var flaskLeft = -1L
+    private var flaskReadAt = 0L
+    private var flaskSameSince = 0L
+    private var flaskCheckAt = 0L
+    private var flaskStep = 1000L
+
+    /** The smallest unit the footer shows ("28h" -> an hour, "59m" -> a minute, "42:17" -> a second): how long one value can stay. */
+    fun flaskStep(line: String): Long = when {
+        Regex("\\d:\\d|\\d+\\s*s\\b").containsMatchIn(line) -> 1000L
+        Regex("\\d+\\s*m\\b").containsMatchIn(line) -> 60_000L
+        Regex("\\d+\\s*h\\b").containsMatchIn(line) -> 3_600_000L
+        else -> 86_400_000L
+    }
+
+    /** "Fiesta Flask 42:17", "Fiesta Flask: 59m 43s": the time left in ms, or null when the line has none. */
+    fun flaskTime(line: String): Long? {
+        val i = line.indexOf("Fiesta Flask", ignoreCase = true)
+        if (i < 0) return null
+        val rest = line.substring(i + 12)
+        Regex("(?:(\\d+):)?(\\d+):(\\d{2})").find(rest)?.let { m ->
+            val (h, mm, ss) = m.destructured
+            return ((h.toLongOrNull() ?: 0L) * 3600 + mm.toLong() * 60 + ss.toLong()) * 1000L
+        }
+        return durationMs(rest)
+    }
+
+    /** Reads the tab list's footer once a second. */
+    private fun readFlask(now: Long) {
+        if (now - flaskCheckAt < 1000L) return
+        flaskCheckAt = now
+        val tab = Minecraft.getInstance().gui.hud.tabList as cz.kloron.addons.mixin.PlayerTabOverlayAccessor
+        val line = tab.`kloron$footer`()?.string?.stripFormatting()?.lines()?.firstOrNull { flaskTime(it) != null }
+        val left = line?.let { flaskTime(it) }
+        if (left == null) { flaskLeft = -1L; return }
+        flaskStep = flaskStep(line)
+        if (left != flaskLeft) { flaskLeft = left; flaskSameSince = now }
+        flaskReadAt = now
+    }
+
+    private fun fiestaRows(sample: Boolean): List<Slayer.Row> {
+        val now = System.currentTimeMillis()
+        // Hypixel pauses it outside a Mining Fiesta: the footer then keeps one value longer than its unit lasts
+        val paused = !sample && now - flaskSameSince > flaskStep + 5_000L
+        val left = if (sample) 2_537_000L else if (paused) flaskLeft else (flaskLeft - (now - flaskSameSince)).coerceAtLeast(maxOf(0L, flaskLeft - flaskStep))
+        return listOf(Slayer.Row.Title("Fiesta Flask", 0xFFFFAA00.toInt()),
+            Slayer.Row.Stat(if (paused) "Left (paused)" else "Left", countdown(left), if (paused) 0xFF9CA3AF.toInt() else 0xFFFFAA00.toInt()))
+    }
+
     /** The mining panels to draw now (or examples for the HUD editor). */
     fun pieces(sample: Boolean): List<SlayerHud.Piece> {
         val out = ArrayList<SlayerHud.Piece>()
         val mines = sample || inMines
         if (mines && (sample || Config.miningAbility.value)) out += SlayerHud.panel(abilityRows(sample), HudLayout.pickaxe)
         if (sample || (Config.miningForge.value && Hypixel.inSkyblock && forges.isNotEmpty())) out += SlayerHud.panel(forgeRows(sample), HudLayout.forge)
+        if (!sample && Config.miningFiesta.value && Hypixel.inSkyblock) readFlask(System.currentTimeMillis())
+        if (sample || (Config.miningFiesta.value && Hypixel.inSkyblock && flaskLeft >= 0)) out += SlayerHud.panel(fiestaRows(sample), HudLayout.fiesta)
         return out
     }
 }
