@@ -287,6 +287,13 @@ object Slayer {
     }
 
     // ---- chat -----------------------------------------------------------------------------------
+    /** Your boss is in the world while the quest still counts as grinding (after a cocoon the quest line comes late). */
+    fun onBossVisible() {
+        if (phase != Phase.GRINDING) return
+        onBossSpawn()
+        bossSpawn = SlayerWorld.bossSeenAt
+    }
+
     private val spawnRegex = Regex("^SLAYER BOSS! The .+ spawned!$")
     private val levelRegex = Regex("^\\s*(Wolf|Zombie|Spider|Enderman|Blaze|Vampire) Slayer LVL ([0-9]) - (?:Next LVL in ([\\d,]+) XP!|LVL MAXED OUT!)\\s*$")
 
@@ -295,7 +302,8 @@ object Slayer {
         val text = raw.stripFormatting().trim()
         when {
             // the quest line right after a late "QUEST COMPLETE" while the next boss is already up
-            text == "SLAYER QUEST STARTED!" && phase == Phase.BOSS && System.currentTimeMillis() - lateCompleteAt < 2000L -> {}
+            text == "SLAYER QUEST STARTED!" && phase == Phase.BOSS && (System.currentTimeMillis() - lateCompleteAt < 2000L || SlayerWorld.ownBoss?.isAlive == true) ->
+                { SlayerProfit.onQuestStart(); SlayerProfit.onSpawn(type, tier) } // this quest's boss is already up: charge it
             text == "SLAYER QUEST STARTED!" -> {
                 SlayerProfit.onQuestStart()
                 activity()

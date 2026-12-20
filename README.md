@@ -141,13 +141,14 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.9.1**: After a cocoon, the next boss is picked up as soon as it spawns: the Blaze attunement and dagger helper and the boss timer no longer start about 5 s late, and the profit tracker still counts that spawn's cost.
 - **1.9.0**: New buff ending warning (Items): a title and a chat message when a God Potion, Cookie Buff or mixin from the tab list is about to end, with how many minutes before (1 by default). New in the Attribute Menu: Shift + left-click an attribute to open its shard on the bazaar. Ragnarock timer fixed: it starts at Hypixel's "CASTING" and shows big, like the demon timer. Options added in an update now start off, like everything for a new player. You can click a slider's number in the settings and type it.
 - **1.8.24**: New Fiesta Flask timer (Mining): time left from the tab list, "paused" outside a Mining Fiesta. New Ragnarock timer (Items): the 10 s of strength after casting. The slayer panel counts cocooned bosses and mobs. The boss timer now starts when your boss appears, so times match other mods. Typing a comma on Hypixel's sign inputs (like the auction price) gives a dot. Enchanted book names are light purple.
-- **1.8.23**: Double or Nothing tracker with REI: REI's item list no longer moves down for it, its buttons, list and scrollbars stay on top and work, and removing a drop works over REI's area too. Dungeon chest drops count as Dungeon chests also during a slayer quest.
 
 <details>
 <summary>Older versions</summary>
 
+- **1.8.23**: Double or Nothing tracker with REI: REI's item list no longer moves down for it, its buttons, list and scrollbars stay on top and work, and removing a drop works over REI's area too. Dungeon chest drops count as Dungeon chests also during a slayer quest.
 - **1.8.22**: Blaze demon timer no longer runs about 0.3 s late. Double or Nothing tracker: click a drop in your inventory (twice) to remove it. The slayer profit tracker also shows in the Crypts. Enchanted book names are now two dark purple letters without a background (Sh, UW). The longer chat history works together with Chat Patches.
 - **1.8.21**: New Music panel (Windows, off by default; Menus & HUD): cover, title, artist, time, previous / play-pause / next and the playing app's volume. Enchanted books show a short enchant name (Sha, UW, TC). Forge overlay: the forge menu's exact time now corrects a countdown that was a few seconds off, and a slot you just filled no longer disappears for a moment. Settings menu tidied: no more Shortcuts category (its options moved to Inventory and Custom Theme), new groups in Tab List, Slayers and Menus & HUD, shorter option names.
 - **1.8.20**: Pickaxe ability timer fixes: entering a Glacite Mineshaft resets it to READY, and it no longer learns a wrong cooldown from Hypixel's late "is now available!" message, from right-clicks or from uses inside a mineshaft. Forge overlay: each kill with a Gemstone Gauntlet takes 1 second off the running slots. The mining profit tracker is removed.

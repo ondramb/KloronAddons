@@ -184,6 +184,7 @@ object SlayerWorld {
                     if (body.id != seenBossId) { seenBossId = body.id; bossSeenAt = System.currentTimeMillis(); Slayer.onBossSeen(bossSeenAt) }
                     ownBoss = body
                     owned += body
+                    if (body.isAlive) Slayer.onBossVisible()
                     if (Config.slayerHighlightBoss.value && !body.isInvisible) mark(body, bossColor(), player)
                 } else if (Config.slayerHideOthers.value) {
                     if (body != null) hidden += body.id
