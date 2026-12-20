@@ -5,6 +5,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import cz.kloron.addons.KloronAddons
+import cz.kloron.addons.compat.DungeonDropContext
 import cz.kloron.addons.config.Config
 import cz.kloron.addons.ui.Access
 import cz.kloron.addons.util.Hypixel.stripFormatting
@@ -51,7 +52,7 @@ object DoubleOrNothing {
         name.endsWith(" Dye") -> Source.DYES
         listOf("Superpairs", "Chronomatron", "Ultrasequencer", "Experiment").any { it in screen } -> Source.EXPERIMENTS
         "Kuudra" in area || screen == "Paid Chest" || screen == "Free Chest" -> Source.KUUDRA
-        "Catacombs" in area || screen in dungeonChests -> Source.DUNGEON
+        DungeonDropContext.matches(name, area, screen) || screen in dungeonChests -> Source.DUNGEON
         "Mineshaft" in area -> Source.CORPSES
         slaying -> Source.SLAYER
         else -> Source.MOBS
@@ -62,6 +63,7 @@ object DoubleOrNothing {
     private var screenClosed = 0L
 
     fun tick(mc: Minecraft) {
+        DungeonDropContext.observe(mc)
         val title = mc.gui.screen()?.title?.string?.stripFormatting()?.trim()
         if (title != null) { lastScreen = title; screenClosed = 0L }
         else if (screenClosed == 0L) screenClosed = System.currentTimeMillis()

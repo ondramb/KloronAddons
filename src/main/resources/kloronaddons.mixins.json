@@ -29,6 +29,7 @@
     "LivingEntitySwingMixin",
     "PlayerTabOverlayMixin",
     "PlayerTabOverlayAccessor",
+    "ReiTrackerLayerMixin",
     "ScreenEffectRendererMixin",
     "SkyblockerPlayerElementMixin",
     "TooltipRenderUtilMixin"

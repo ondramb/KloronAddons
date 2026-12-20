@@ -203,7 +203,7 @@ object SessionButton {
             val (ox, oy) = e.origin(p.w, p.h, s.width, s.height)
             out += intArrayOf(ox, oy, (p.w * e.scale).toInt(), (p.h * e.scale).toInt())
         }
-        HelmetPanel.zone(s)?.let { out += it }
+        // The helmet tracker is composited above REI and takes its own input. Do not reserve space.
         popup(s)?.let { out += intArrayOf(it.x, it.y, it.w, it.h) }
         cz.kloron.addons.ui.Music.zone()?.let { out += it }
         profitArea(s)?.let { (x, y, w) -> out += intArrayOf(x, y, w, H) }
@@ -228,13 +228,15 @@ object SessionButton {
         if (!HelmetPanel.reiLoaded) HelmetPanel.draw(g, s, mouseX, mouseY)
     }
 
-    /** With REI: the helmet panel is drawn after REI's overlay, so REI's items and tooltips never cover it. */
+    /** Late controls stay clickable; if REI did not draw the panel underneath, render it here in full. */
     @JvmStatic
     fun drawHelmetAboveRei(g: GuiGraphicsExtractor, s: InventoryScreen, mouseX: Int, mouseY: Int) {
+        val full = cz.kloron.addons.compat.TrackerReiPriority.allowLateTracker()
         if (!HelmetPanel.reiLoaded || !HelmetPanel.shown(s)) return
         g.nextStratum()
         Theme.useMenu()
-        HelmetPanel.draw(g, s, mouseX, mouseY)
+        if (full) HelmetPanel.draw(g, s, mouseX, mouseY)
+        else HelmetPanel.drawControlsAboveRei(g, s, mouseX, mouseY)
     }
 
     /** The mouse wheel over the profit panel in your inventory scrolls its drops. */

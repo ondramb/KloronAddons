@@ -1,5 +1,6 @@
 package cz.kloron.addons.slayer
 
+import cz.kloron.addons.compat.TrackerReiPriority
 import cz.kloron.addons.config.Config
 import cz.kloron.addons.ui.Access
 import cz.kloron.addons.ui.Colors
@@ -71,33 +72,16 @@ object HelmetPanel {
         if (showDeleted()) groups += Group(1, "Deleted", drops(false), summary.lost, y, slots).also { y = it.bottom + 5 }
         val h = y + ROW + 4
         val (ox, oy) = e.origin(W, h, s.width, s.height)
-        return reiPlace(s, h, e.scale, ox, oy)?.let { (x, y, k) -> Layout(x, y, k, h, groups, summary) }
-            ?: Layout(ox, oy, e.scale, h, groups, summary)
+        return Layout(ox, oy, e.scale, h, groups, summary)
     }
 
     val reiLoaded by lazy { net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("roughlyenoughitems") }
 
-    /**
-     * With REI's item grid where the panel would be: the panel moves to the other side of your
-     * inventory, smaller if it has to, so neither covers the other. Null when it can stay.
-     */
-    private fun reiPlace(s: AbstractContainerScreen<*>, h: Int, scale: Float, ox: Int, oy: Int): Triple<Int, Int, Float>? {
-        if (!reiLoaded) return null
-        val (gx, gy, gw, gh) = cz.kloron.addons.compat.ReiPlugin.visibleEntryGrid() ?: return null
-        val pw = (W * scale).toInt(); val ph = (h * scale).toInt()
-        if (ox >= gx + gw || ox + pw <= gx || oy >= gy + gh || oy + ph <= gy) return null
-        val reiRight = gx + gw / 2 >= s.width / 2
-        val space = if (reiRight) s.leftPos - 8 else s.width - (s.leftPos + s.imageWidth) - 8
-        if (space < 50) return null
-        val k = minOf(scale, space.toFloat() / W)
-        val x = if (reiRight) s.leftPos - 4 - (W * k).toInt() else s.leftPos + s.imageWidth + 4
-        return Triple(x, oy.coerceIn(4, (s.height - h * k - 4).toInt().coerceAtLeast(4)), k)
-    }
+    fun draw(g: GuiGraphicsExtractor, s: AbstractContainerScreen<*>, mouseX: Int, mouseY: Int) = drawPanel(g, s, mouseX, mouseY, false)
+    fun drawBehindRei(g: GuiGraphicsExtractor, s: AbstractContainerScreen<*>, mouseX: Int, mouseY: Int) =
+        drawPanel(g, s, mouseX, mouseY, true)
 
-    /** Where the panel is (x, y, w, h), kept free of other mods' overlays (REI). */
-    fun zone(s: AbstractContainerScreen<*>): IntArray? = layout(s)?.zone
-
-    fun draw(g: GuiGraphicsExtractor, s: AbstractContainerScreen<*>, mouseX: Int, mouseY: Int) {
+    private fun drawPanel(g: GuiGraphicsExtractor, s: AbstractContainerScreen<*>, mouseX: Int, mouseY: Int, behindRei: Boolean) {
         val l = layout(s) ?: return
         val (lx, ly) = l.local(mouseX.toDouble(), mouseY.toDouble())
         val mx = lx.toInt(); val my = ly.toInt()
@@ -115,10 +99,7 @@ object HelmetPanel {
         Draw.text(g, Draw.ellipsize(name, W - 32), 25, 6, 0xFFFFAA00.toInt(), true)
         g.fill(6, 20, W - 6, 21, Theme.SURFACE_BORDER)
 
-        // controls: source list, Session / Total, Both / Doubled / Deleted
-        chip(g, 6, CONTROLS, SOURCE_W, DoubleOrNothing.views[Config.helmetSource.value] + "  ▼", sourcesOpen || inRect(mx, my, 6, CONTROLS, SOURCE_W, H))
-        segmented(g, 6 + SOURCE_W + 4, CONTROLS, W - 12 - SOURCE_W - 4, listOf("Session", "Total"), Config.helmetView.value, mx, my)
-        segmented(g, 6, CONTROLS + H + 3, W - 12, Config.helmetListShow.labels, Config.helmetListShow.value, mx, my)
+        if (!behindRei) controls(g, mx, my)
 
         var y = CONTROLS + 2 * (H + 3)
         val sum = l.summary
@@ -152,19 +133,40 @@ object HelmetPanel {
                 right(g, value, ry + 2, if (isArmed) 0xFFF87171.toInt() else color, W - 11)
             }
             // scrollbar: where you are in a long list
-            if (gr.maxScroll > 0) {
-                val trackH = gr.slots * ROW
-                val thumbH = (trackH * gr.slots / gr.drops.size).coerceAtLeast(6)
-                val thumbY = gr.body + (trackH - thumbH) * off / gr.maxScroll
-                g.fill(W - 8, gr.body, W - 6, gr.bottom, Colors.alpha(Theme.SURFACE_BORDER, 0.6f))
-                g.fill(W - 8, thumbY, W - 6, thumbY + thumbH, color)
-            }
+            if (!behindRei && gr.maxScroll > 0) drawScrollbar(g, gr, color)
         }
 
         g.fill(6, l.h - ROW - 6, W - 6, l.h - ROW - 5, Theme.SURFACE_BORDER)
         Draw.text(g, "Profit", 6, l.h - ROW - 2, Theme.TEXT, true)
         right(g, if (Prices.loaded) signedCoins(sum.profit) else "loading prices...", l.h - ROW - 2, if (sum.profit >= 0) good else bad)
 
+        if (!behindRei) dropdown(g, mx, my)
+        pose.popMatrix()
+    }
+
+    fun drawControlsAboveRei(g: GuiGraphicsExtractor, s: AbstractContainerScreen<*>, x: Int, y: Int) {
+        val l = layout(s) ?: return
+        val (lx, ly) = l.local(x.toDouble(), y.toDouble())
+        val pose = g.pose()
+        pose.pushMatrix()
+        try {
+            pose.translate(l.x.toFloat(), l.y.toFloat())
+            pose.scale(l.scale, l.scale)
+            controls(g, lx.toInt(), ly.toInt())
+            for (gr in l.groups) if (gr.maxScroll > 0) drawScrollbar(g, gr, if (gr.index == 0) Access.goodColor() else Access.badColor())
+            dropdown(g, lx.toInt(), ly.toInt())
+        } finally { pose.popMatrix() }
+    }
+
+    private fun controls(g: GuiGraphicsExtractor, mx: Int, my: Int) {
+        // controls: source list, Session / Total, Both / Doubled / Deleted
+        chip(g, 6, CONTROLS, SOURCE_W, DoubleOrNothing.views[Config.helmetSource.value] + "  ▼", sourcesOpen || inRect(mx, my, 6, CONTROLS, SOURCE_W, H))
+        segmented(g, 6 + SOURCE_W + 4, CONTROLS, W - 12 - SOURCE_W - 4, listOf("Session", "Total"), Config.helmetView.value, mx, my)
+        segmented(g, 6, CONTROLS + H + 3, W - 12, Config.helmetListShow.labels, Config.helmetListShow.value, mx, my)
+    }
+
+    private fun dropdown(g: GuiGraphicsExtractor, mx: Int, my: Int) {
+        val dim = Theme.TEXT_DIM
         // the source list opens over everything under it
         if (sourcesOpen) {
             val top = CONTROLS + H + 1
@@ -177,7 +179,15 @@ object HelmetPanel {
                 Draw.text(g, v, 11, iy + 2, if (i == Config.helmetSource.value) Theme.accent else if (hover) Theme.TEXT else dim, false)
             }
         }
-        pose.popMatrix()
+    }
+
+    private fun drawScrollbar(g: GuiGraphicsExtractor, gr: Group, color: Int) {
+        val trackH = gr.slots * ROW
+        val thumbH = (trackH * gr.slots / gr.drops.size).coerceAtLeast(6)
+        val off = offsets[gr.index].coerceIn(0, gr.maxScroll)
+        val thumbY = gr.body + (trackH - thumbH) * off / gr.maxScroll
+        g.fill(W - 8, gr.body, W - 6, gr.bottom, Colors.alpha(Theme.SURFACE_BORDER, 0.6f))
+        g.fill(W - 8, thumbY, W - 6, thumbY + thumbH, color)
     }
 
     fun mouseClicked(s: AbstractContainerScreen<*>, x: Double, y: Double): Boolean {
@@ -190,9 +200,9 @@ object HelmetPanel {
             if (inRect(mx, my, 6, top + 2, SOURCE_W, DoubleOrNothing.views.size * 12)) {
                 Config.helmetSource.set((my - top - 2) / 12); Config.save(); offsets.fill(0)
             }
-            return true
+            return inRect(mx, my, 6, top, SOURCE_W, DoubleOrNothing.views.size * 12 + 4)
         }
-        if (!inRect(mx, my, 0, 0, W, l.h)) return false
+        if (lx < 0 || ly < 0 || lx >= W || ly >= l.h) return false
         when {
             inRect(mx, my, 6, CONTROLS, SOURCE_W, H) -> sourcesOpen = true
             inRect(mx, my, 6 + SOURCE_W + 4, CONTROLS, W - 16 - SOURCE_W, H) -> {
@@ -202,6 +212,8 @@ object HelmetPanel {
                 Config.helmetListShow.set(segment(mx, 6, W - 12, 3)); Config.save(); offsets.fill(0)
             }
             else -> {
+                // REI's grid spans its whole area, empty space too: give the click to REI only over one of its items
+                if (TrackerReiPriority.reiHasItem()) return false
                 // a drop row: first click asks, the second removes it
                 for (gr in l.groups) {
                     if (my < gr.body || my >= gr.bottom || mx < 6 || mx >= W - 9) continue
@@ -222,8 +234,9 @@ object HelmetPanel {
     fun mouseScrolled(s: AbstractContainerScreen<*>, x: Double, y: Double, dy: Double): Boolean {
         val l = layout(s) ?: return false
         val (lx, ly) = l.local(x, y)
-        if (!inRect(lx.toInt(), ly.toInt(), 0, 0, W, l.h)) return false
-        val gr = l.groups.firstOrNull { ly >= it.top && ly < it.bottom } ?: return true
+        if (lx < 0 || ly < 0 || lx >= W || ly >= l.h || dy == 0.0) return false
+        val gr = l.groups.firstOrNull { ly >= it.top && ly < it.bottom && it.maxScroll > 0 } ?: return false
+        if ((lx < W - 10 || lx >= W - 5) && TrackerReiPriority.reiHasItem()) return false
         offsets[gr.index] = (offsets[gr.index] - kotlin.math.sign(dy).toInt()).coerceIn(0, gr.maxScroll)
         return true
     }
