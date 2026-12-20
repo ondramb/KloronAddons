@@ -206,7 +206,7 @@ object SlayerHud {
     }
 
     /** Text scaled by [k] inside its element. */
-    private fun big(e: HudLayout.Element, text: String, color: Int, k: Float): Piece {
+    fun big(e: HudLayout.Element, text: String, color: Int, k: Float): Piece {
         val w = ceil(Draw.width(text) * k).toInt()
         val h = ceil(9 * k).toInt()
         return Piece(e, w, h) { g -> scaledText(g, text, 0f, 0f, k, color) }

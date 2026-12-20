@@ -133,7 +133,7 @@ object Mining {
     }
 
     /** "1h 2m", "3d 4h", "20s"; "Ready!" or "Completed" = 0; null when it isn't a time. */
-    private fun durationMs(text: String): Long? {
+    fun durationMs(text: String): Long? {
         val t = text.trim()
         if (t.startsWith("Ready", true) || t.startsWith("Complete", true)) return 0L
         val parts = Regex("(\\d+)\\s*([dhms])").findAll(t).toList()
@@ -242,6 +242,13 @@ object Mining {
         check(forges[0].endsAt == now + 1_798_000L) { "forge menu wins" }
         check(flaskTime("Fiesta Flask 42:17") == 2_537_000L && flaskTime("Fiesta Flask: 59m 43s") == 3_583_000L && flaskTime("Fiesta Flask 1:00:00") == 3_600_000L && flaskTime("Haste III 0:46") == null &&
             flaskTime("Fiesta Flask I 59m") == 3_540_000L && flaskStep("Fiesta Flask I 59m") == 60_000L && flaskStep("Fiesta Flask 42:17") == 1000L && flaskStep("Gabagoey Mixin I 28h") == 3_600_000L) { "fiesta flask" }
+        check(cz.kloron.addons.ui.Ragnarock.castingRegex.containsMatchIn("5,821/5,446  861  CASTING") && !cz.kloron.addons.ui.Ragnarock.castingRegex.containsMatchIn("861  CASTING IN 1s")) { "ragnarock" }
+        val buffs = cz.kloron.addons.util.BuffWarnings.effects(listOf("Active Effects", "You have a God Potion active! 23 hours", "You have 4 non-god effects.", "Use \"/effects\" to see them!", "Gabagoey Mixin I 28h", "Fiesta Flask 42:17", "", "Cookie Buff", "4 days, 1 hour"))
+        check(buffs == listOf("God Potion" to 82_800_000L, "Gabagoey Mixin I" to 100_800_000L, "Fiesta Flask" to 2_537_000L, "Cookie Buff" to 349_200_000L)) { "buffs $buffs" }
+        val shardItem = net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER).apply {
+            set(net.minecraft.core.component.DataComponents.LORE, net.minecraft.world.item.component.ItemLore(listOf(net.minecraft.network.chat.Component.literal("Enabled: Yes"), net.minecraft.network.chat.Component.literal("Source: Drowned Shard (R18)"))))
+        }
+        check(cz.kloron.addons.inventory.AttributeBazaar.shardOf(shardItem) == "Drowned Shard") { "attribute shard" }
         // a tab widget that lists fewer slots than the menu read keeps the rest
         // the pickaxe ability: entering a mineshaft makes it ready and teaches no cooldown
         loadLearned(); val before = HashMap(learned)

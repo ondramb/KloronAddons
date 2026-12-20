@@ -238,8 +238,20 @@ object Config {
     )
     val ragnarock = toggle(
         "items.ragnarock", Category.ITEMS, true,
-        "Ragnarock timer", "How long the Ragnarock Axe's strength has left: 10 seconds from the \"CASTED\" above the hotbar. Move it with \"Edit HUD\"."
+        "Ragnarock timer", "How long the Ragnarock Axe's strength has left: 10 seconds from the \"CASTING\" above the hotbar once the channel ends. Move it with \"Edit HUD\"."
     )
+    val attributeBazaar = toggle(
+        "items.attributeBazaar", Category.ITEMS, false,
+        "Attribute shard on bazaar", "Shift + left-click an attribute in the Attribute Menu to open its shard on the bazaar (sends /bz with the shard's name, once per click)."
+    )
+    val buffWarn = toggle(
+        "items.buffWarn", Category.ITEMS, false,
+        "Buff ending warning", "A title and a chat message when a buff from \"Active Effects\" at the bottom of the tab list (God Potion, Cookie Buff, mixins) is about to end."
+    )
+    val buffWarnMinutes = slider(
+        "items.buffWarnMinutes", Category.ITEMS, 1, 1, 1440,
+        "Warn before the end", "How many minutes before a buff ends to warn you. Drag, or click the number and type it.", " min"
+    ).apply { enabledWhen = { buffWarn.value }; disabledHint = "Turn on \"Buff ending warning\" first." }
     val vanillaItemModels = toggle(
         "items.vanillaModels", Category.ITEMS, false,
         "Vanilla item textures", "Shows SkyBlock items the way they looked before Hypixel's resource pack: weapons and tools as normal Minecraft items, equipment and other heads with their old head texture (8,400+ items). Works everywhere (menus, hand, hotbar) and only changes what you see. Only on Hypixel."
@@ -723,6 +735,7 @@ object Config {
         group("KloronAddons users", modUsers, showMe, showIcon)
         group("Name style", null, nameStyle, nameFont, nameColor1, nameColor2, styleRank)
         group("Enchanted books", itemBookTier, itemBookName)
+        group("Buff ending warning", buffWarn, buffWarnMinutes)
         group("Fullbright", fullbright, fullbrightStrength)
         group("Held item", null, heldItemEdit, heldItemSize, heldItemX, heldItemY, heldItemEmptyVanilla)
         group("Slayer HUD", slayerHud, slayerPanelInfo, panelQuestTime, panelPb, panelAvgKill, panelAvgSpawn, panelAvgQuest, panelLastKill, panelTotal, panelSession, panelPerHour, panelCocoons, panelLevel, slayerPanelColor, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerBests)
@@ -849,7 +862,8 @@ object Config {
         try {
             val root = JsonParser.parseString(Files.readString(file)).asJsonObject
             for (option in options) {
-                val el = root.get(option.key) ?: continue
+                // an option added in a later version starts off too, like everything for a new player
+                val el = root.get(option.key) ?: run { if (option is Toggle && option !== updateCheck) option.set(false); null } ?: continue
                 when (option) {
                     is Toggle -> option.set(el.asBoolean)
                     is Slider -> option.set(el.asInt)

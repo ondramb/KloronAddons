@@ -16,6 +16,7 @@ public abstract class MultiPlayerGameModeMixin {
     @Inject(method = "handleContainerInput", at = @At("HEAD"), cancellable = true)
     private void kloron$lockClick(int containerId, int slotNum, int button, ContainerInput input, Player player, CallbackInfo ci) {
         if (!ItemLock.allowClick(containerId, slotNum, button, input, player)) ci.cancel();
+        else if (cz.kloron.addons.inventory.AttributeBazaar.onContainerInput(slotNum, button, input)) ci.cancel();
     }
 
     @Inject(method = "dropItem", at = @At("HEAD"), cancellable = true)

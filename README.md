@@ -39,6 +39,8 @@ Open the settings with **`/ka`**. Almost everything starts **off**, so you turn 
 - **Search in every menu**: `Ctrl+F` in any chest menu outlines the matching items.
 - **Item lock** (`L`): locked items can't be dropped, sold or salvaged. The mod only blocks the click and never moves items itself.
 - **`/ka find <item>`** tells you where an item is.
+- **Attribute Menu**: Shift + left-click an attribute to open its shard on the bazaar.
+- **Sign inputs**: a comma you type in Hypixel's price signs becomes a dot (`1,5m` → `1.5m`).
 
 | Item overview | Search in every menu |
 |---|---|
@@ -108,6 +110,8 @@ The list service is a small Cloudflare Worker; its code is in [`worker/`](worker
 - **Command keys** for `/storage`, `/pets`, `/wardrobe`, `/sacks` and `/equipment` (set them in Controls).
 - **Hide HUD while Tab is held**.
 - **Update check**: tells you in chat when a new version is out.
+- **Buff ending warning**: a title before your God Potion, Cookie Buff or a mixin runs out.
+- **Ragnarock timer**: how long the Ragnarock Axe's strength lasts.
 
 ---
 
@@ -137,13 +141,14 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
-- **1.8.24**: New Fiesta Flask timer (Mining): time left from the tab list, "paused" outside a Mining Fiesta. New Ragnarock timer (Items): the 10 s of strength after "CASTED". The slayer panel counts cocooned bosses and mobs. The boss timer now starts when your boss appears, so times match other mods. Typing a comma on Hypixel's sign inputs (like the auction price) gives a dot. Enchanted book names are light purple.
+- **1.9.0**: New buff ending warning (Items): a title and a chat message when a God Potion, Cookie Buff or mixin from the tab list is about to end, with how many minutes before (1 by default). New in the Attribute Menu: Shift + left-click an attribute to open its shard on the bazaar. Ragnarock timer fixed: it starts at Hypixel's "CASTING" and shows big, like the demon timer. Options added in an update now start off, like everything for a new player. You can click a slider's number in the settings and type it.
+- **1.8.24**: New Fiesta Flask timer (Mining): time left from the tab list, "paused" outside a Mining Fiesta. New Ragnarock timer (Items): the 10 s of strength after casting. The slayer panel counts cocooned bosses and mobs. The boss timer now starts when your boss appears, so times match other mods. Typing a comma on Hypixel's sign inputs (like the auction price) gives a dot. Enchanted book names are light purple.
 - **1.8.23**: Double or Nothing tracker with REI: REI's item list no longer moves down for it, its buttons, list and scrollbars stay on top and work, and removing a drop works over REI's area too. Dungeon chest drops count as Dungeon chests also during a slayer quest.
-- **1.8.22**: Blaze demon timer no longer runs about 0.3 s late. Double or Nothing tracker: click a drop in your inventory (twice) to remove it. The slayer profit tracker also shows in the Crypts. Enchanted book names are now two dark purple letters without a background (Sh, UW). The longer chat history works together with Chat Patches.
 
 <details>
 <summary>Older versions</summary>
 
+- **1.8.22**: Blaze demon timer no longer runs about 0.3 s late. Double or Nothing tracker: click a drop in your inventory (twice) to remove it. The slayer profit tracker also shows in the Crypts. Enchanted book names are now two dark purple letters without a background (Sh, UW). The longer chat history works together with Chat Patches.
 - **1.8.21**: New Music panel (Windows, off by default; Menus & HUD): cover, title, artist, time, previous / play-pause / next and the playing app's volume. Enchanted books show a short enchant name (Sha, UW, TC). Forge overlay: the forge menu's exact time now corrects a countdown that was a few seconds off, and a slot you just filled no longer disappears for a moment. Settings menu tidied: no more Shortcuts category (its options moved to Inventory and Custom Theme), new groups in Tab List, Slayers and Menus & HUD, shorter option names.
 - **1.8.20**: Pickaxe ability timer fixes: entering a Glacite Mineshaft resets it to READY, and it no longer learns a wrong cooldown from Hypixel's late "is now available!" message, from right-clicks or from uses inside a mineshaft. Forge overlay: each kill with a Gemstone Gauntlet takes 1 second off the running slots. The mining profit tracker is removed.
 - **1.8.19**: Fixed short numbers dropping a zero: 520,393,485 showed as "52M" (also 100M as "1M", 200k as "2k"). `/ka users reload` is now only for the mod author.

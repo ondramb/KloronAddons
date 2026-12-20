@@ -150,6 +150,7 @@ object KloronAddons : ClientModInitializer {
             cz.kloron.addons.slayer.Slayer.tick(mc)
             cz.kloron.addons.slayer.SlayerProfit.watchMenus()
             cz.kloron.addons.mining.Mining.tick()
+            cz.kloron.addons.util.BuffWarnings.tick()
         }
 
         // "/ec" -> "/storage" (only the bare command typed by the player, see StorageOverlay.rewriteCommand)

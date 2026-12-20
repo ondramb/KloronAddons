@@ -40,6 +40,9 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
     private val scroll = Anim(0f, 18f)
     private var contentHeight = 0
     private var draggingSlider: Config.Slider? = null
+    // a slider whose number is being typed (click its number), and what was typed so far
+    private var typingSlider: Config.Slider? = null
+    private var typed = ""
     private var draggingScrollbar = false
     private var resetAllArmedUntil = 0L
     private val hoverAnims = HashMap<Any, Anim>()
@@ -85,6 +88,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
     override fun isPauseScreen() = false
 
     override fun onClose() {
+        commitTyped()
         Config.save()
         lastCategory = category
         minecraft.gui.setScreen(parent)
@@ -381,8 +385,9 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
         // value badge
         val bw = badgeWidth(option)
         val bx = x + CONTROL_W - bw
-        Draw.roundBordered(g, bx, cy - 7, bw, 14, Theme.FIELD, Theme.SURFACE_BORDER)
-        Draw.centered(g, option.format(), bx + bw / 2, cy - 3, Theme.TEXT)
+        val typing = typingSlider === option
+        Draw.roundBordered(g, bx, cy - 7, bw, 14, Theme.FIELD, if (typing) Theme.accent else Theme.SURFACE_BORDER)
+        Draw.centered(g, if (typing) typed + (if (System.currentTimeMillis() / 500 % 2 == 0L) "_" else " ") else option.format(), bx + bw / 2, cy - 3, Theme.TEXT)
     }
 
     private fun swatchPositions(option: Config.ColorOption, x: Int, cy: Int) = option.presets.mapIndexed { i, c ->
@@ -583,6 +588,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
             it.set(Config.Bind.encode(InputConstants.Type.MOUSE.getOrCreate(event.button()), event.modifiers()))
             listening = null; Config.save(); return true
         }
+        commitTyped()
         val mx = event.x(); val my = event.y()
         val button = event.button()
         if (button != InputConstants.MOUSE_BUTTON_LEFT && button != InputConstants.MOUSE_BUTTON_RIGHT) {
@@ -674,7 +680,9 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
                     is Config.Toggle -> { option.set(!option.value); Config.save() }
                     is Config.Slider -> {
                         val (tx, tw) = sliderGeometry(option, ctrlX)
-                        if (inRect(mx, my, tx - 6, cy - 8, tw + 12, 16)) {
+                        val bw = badgeWidth(option)
+                        if (inRect(mx, my, ctrlX + CONTROL_W - bw, cy - 7, bw, 14)) { typingSlider = option; typed = "" }
+                        else if (inRect(mx, my, tx - 6, cy - 8, tw + 12, 16)) {
                             draggingSlider = option
                             setSliderFromMouse(option, mx)
                         }
@@ -730,7 +738,28 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
         return true
     }
 
+    /** Sets the typed number (kept within the slider's range); nothing typed keeps the old value. */
+    private fun commitTyped() {
+        val option = typingSlider ?: return
+        typed.toIntOrNull()?.let { option.set(it); Config.save() }
+        typingSlider = null
+    }
+
+    override fun charTyped(event: net.minecraft.client.input.CharacterEvent): Boolean {
+        if (typingSlider == null) return super.charTyped(event)
+        if (event.codepoint() in '0'.code..'9'.code && typed.length < 6) typed += event.codepointAsString()
+        return true
+    }
+
     override fun keyPressed(event: KeyEvent): Boolean {
+        if (typingSlider != null) {
+            when (event.key()) {
+                InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> commitTyped()
+                InputConstants.KEY_ESCAPE -> typingSlider = null
+                InputConstants.KEY_BACKSPACE -> typed = typed.dropLast(1)
+            }
+            return true
+        }
         listening?.let {
             if (event.isEscape()) { listening = null; return true }
             // Shift, Ctrl and Alt alone wait for the key that goes with them
