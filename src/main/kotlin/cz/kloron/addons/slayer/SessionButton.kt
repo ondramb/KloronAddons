@@ -87,7 +87,7 @@ object SessionButton {
     private class Tracker(
         val element: HudLayout.Element, val shown: () -> Boolean, val rows: () -> List<Slayer.Row>,
         val session: () -> Map<String, Int>, val total: () -> Map<String, Int>, val onTotal: () -> Boolean,
-        val remove: (String) -> Unit, val set: (String, Int) -> Unit,
+        val remove: (String) -> Unit, val set: (String, Int) -> Unit, val tag: String = "",
     )
     private val trackers = listOf(
         Tracker(HudLayout.slayerProfit, { Slayer.profitShown }, { Slayer.profitRows() },
@@ -105,6 +105,15 @@ object SessionButton {
     private const val POP_W = 156
 
     private fun closeDrop() { dropName = null; dropRow = null; dropScreen = null; dropTracker = null }
+
+    /** A drop of the Double or Nothing panel in your inventory was clicked: the same Edit / Remove menu, for its doubled or deleted count. */
+    fun openHelmetDrop(s: AbstractContainerScreen<*>, name: String, doubled: Boolean, row: IntArray) {
+        dropTracker = Tracker(HudLayout.helmet, { true }, { emptyList() },
+            { mapOf(name to DoubleOrNothing.countOf(name, doubled, false)) }, { mapOf(name to DoubleOrNothing.countOf(name, doubled, true)) },
+            { Config.helmetView.value == 1 }, { DoubleOrNothing.removeDrop(it, doubled) }, { n, a -> DoubleOrNothing.setDrop(n, doubled, a) },
+            if (doubled) " (doubled)" else " (deleted)")
+        dropName = name; dropRow = row; step = 0; dropScreen = s
+    }
 
     /** The drop row of the profit panel under the mouse: its name and its rectangle on screen. */
     private fun dropAt(s: AbstractContainerScreen<*>, mx: Double, my: Double): Triple<Tracker, String, IntArray>? {
@@ -140,7 +149,7 @@ object SessionButton {
         val tally = if (t.onTotal()) "total" else "session"
         val grey = 0xFF9CA3AF.toInt()
         val lines = ArrayList<Pair<String, Int>>()
-        lines += Draw.ellipsize(name, POP_W - 12) to SlayerProfit.colorOf(name).let { if (it == 0) Theme.TEXT else it }
+        lines += (Draw.ellipsize(name, POP_W - 12 - Draw.width(t.tag)) + t.tag) to SlayerProfit.colorOf(name).let { if (it == 0) Theme.TEXT else it }
         when (step) {
             0 -> lines += "Session ${t.session()[name] ?: 0}  ·  Total ${t.total()[name] ?: 0}" to grey
             1 -> lines += "Amount in the $tally:" to grey
@@ -223,9 +232,10 @@ object SessionButton {
             val rx = x + w1 + GAP
             button(g, intArrayOf(rx, y, w - w1 - GAP, H), resetLabel(), inRect(mouseX, mouseY, rx, y, w - w1 - GAP, H), System.currentTimeMillis() < armedUntil)
         }
-        drawDrops(g, s, mouseX, mouseY)
-        // last: its source list opens over the other buttons (with REI: after REI, see [drawHelmetAboveRei])
+        // its source list opens over the other buttons (with REI: after REI, see [drawHelmetAboveRei])
         if (!HelmetPanel.reiLoaded) HelmetPanel.draw(g, s, mouseX, mouseY)
+        // last: the Edit / Remove menu of a clicked drop stays on top of the panels
+        drawDrops(g, s, mouseX, mouseY)
     }
 
     /** Late controls stay clickable; if REI did not draw the panel underneath, render it here in full. */

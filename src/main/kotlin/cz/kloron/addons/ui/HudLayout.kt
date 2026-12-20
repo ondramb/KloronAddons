@@ -9,14 +9,17 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
  * top edge, 1 = right or bottom edge), so it stays on screen at any window size or GUI scale.
  */
 object HudLayout {
-    class Element(val id: String, val name: String, val defX: Float, val defY: Float, val defScale: Float = 1f) {
+    /** [panel]: a box with a background and a coloured edge (big texts have neither). */
+    class Element(val id: String, val name: String, val defX: Float, val defY: Float, val defScale: Float = 1f, val panel: Boolean = false) {
         var x = defX
         var y = defY
         var scale = defScale
         /** Background opacity of a panel in percent (Shift + scroll in the HUD editor). */
         var opacity = 100
-        fun reset() { x = defX; y = defY; scale = defScale; opacity = 100 }
-        val isDefault get() = x == defX && y == defY && scale == defScale && opacity == 100
+        /** The coloured line on the panel's left side (Shift + right-click in the HUD editor). */
+        var edge = true
+        fun reset() { x = defX; y = defY; scale = defScale; opacity = 100; edge = true }
+        val isDefault get() = x == defX && y == defY && scale == defScale && opacity == 100 && edge
 
         /** Top-left corner for this element when it is [w] x [h] pixels before scaling. */
         fun origin(w: Int, h: Int, screenW: Int, screenH: Int): Pair<Int, Int> {
@@ -26,21 +29,21 @@ object HudLayout {
         }
     }
 
-    val slayerPanel = Element("slayer.panel", "Slayer panel", 0.01f, 0.35f)
+    val slayerPanel = Element("slayer.panel", "Slayer panel", 0.01f, 0.35f, panel = true)
     val alerts = Element("slayer.alerts", "Slayer alerts", 0.5f, 0.24f)
     val pillar = Element("slayer.pillar", "Blaze: fire pillar timer", 0.5f, 0.40f)
     val demons = Element("slayer.demons", "Blaze: demons hittable in", 0.5f, 0.45f)
     val attunement = Element("slayer.attunement", "Blaze: attunement and dagger", 0.5f, 0.61f)
 
-    val slayerProfit = Element("slayer.profit", "Slayer profit", 0.99f, 0.99f)
-    val helmetDrops = Element("helmet.drops", "Double or Nothing drops", 0.01f, 0.80f)
-    val helmet = Element("helmet.panel", "Double or Nothing panel", 0.99f, 0.08f)
+    val slayerProfit = Element("slayer.profit", "Slayer profit", 0.99f, 0.99f, panel = true)
+    val helmetDrops = Element("helmet.drops", "Double or Nothing drops", 0.01f, 0.80f, panel = true)
+    val helmet = Element("helmet.panel", "Double or Nothing panel", 0.99f, 0.08f, panel = true)
 
-    val pickaxe = Element("mining.ability", "Pickaxe ability", 0.01f, 0.45f)
-    val forge = Element("mining.forge", "Forge", 0.01f, 0.05f)
-    val fiesta = Element("mining.fiesta", "Fiesta Flask", 0.01f, 0.55f)
-    val ragnarock = Element("items.ragnarock", "Ragnarock", 0.5f, 0.66f)
-    val music = Element("music", "Music", 0.99f, 0.75f)
+    val pickaxe = Element("mining.ability", "Pickaxe ability", 0.01f, 0.45f, panel = true)
+    val forge = Element("mining.forge", "Forge", 0.01f, 0.05f, panel = true)
+    val fiesta = Element("mining.fiesta", "Fiesta Flask", 0.01f, 0.65f, panel = true)
+    val ragnarock = Element("items.ragnarock", "Ragnarock", 0.5f, 0.76f)
+    val music = Element("music", "Music", 0.99f, 0.75f, panel = true)
 
     val all = listOf(slayerPanel, slayerProfit, alerts, pillar, demons, attunement, helmet, helmetDrops, pickaxe, forge, fiesta, ragnarock, music)
 
@@ -66,12 +69,13 @@ object HudLayout {
             e.y = o.get("y")?.asFloat?.coerceIn(0f, 1f) ?: e.defY
             e.scale = o.get("scale")?.asFloat?.coerceIn(MIN_SCALE, MAX_SCALE) ?: e.defScale
             e.opacity = o.get("opacity")?.asInt?.coerceIn(0, 100) ?: 100
+            e.edge = o.get("edge")?.asBoolean ?: true
         }
     }
 
     fun save(): JsonObject = JsonObject().apply {
         for (e in all) if (!e.isDefault) add(e.id, JsonObject().apply {
-            addProperty("x", e.x); addProperty("y", e.y); addProperty("scale", e.scale); addProperty("opacity", e.opacity)
+            addProperty("x", e.x); addProperty("y", e.y); addProperty("scale", e.scale); addProperty("opacity", e.opacity); addProperty("edge", e.edge)
         })
     }
 }

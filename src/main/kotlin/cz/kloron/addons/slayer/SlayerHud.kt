@@ -102,10 +102,10 @@ object SlayerHud {
         else if (alert != null && now < Slayer.alertUntil) out += big(HudLayout.alerts, alert, Slayer.alertColor, 2.5f)
 
         val pillar = if (sample) 4 else SlayerWorld.pillarSeconds
-        if (pillar != null) out += big(HudLayout.pillar, "PILLAR ${pillar}s", if (pillar <= 2) 0xFFFF5555.toInt() else 0xFFFFAA00.toInt(), 2.5f)
+        if (pillar != null) out += big(HudLayout.pillar, "PILLAR ${pillar}s", if (pillar <= 2) cz.kloron.addons.ui.Access.badColor() else cz.kloron.addons.ui.Access.warnColor(), 2.5f)
 
         val demons = if (sample) 2.4 else SlayerWorld.demonSeconds
-        if (demons != null) out += big(HudLayout.demons, "DEMONS %.1fs".format(java.util.Locale.ROOT, demons), if (demons <= 0.5) 0xFF55FF55.toInt() else 0xFFFFAA00.toInt(), 2.5f)
+        if (demons != null) out += big(HudLayout.demons, "DEMONS %.1fs".format(java.util.Locale.ROOT, demons), if (demons <= 0.5) cz.kloron.addons.ui.Access.goodColor() else cz.kloron.addons.ui.Access.warnColor(), 2.5f)
 
         val helmet = if (sample) DoubleOrNothing.panelRows().ifEmpty { DoubleOrNothing.samplePanel() } else DoubleOrNothing.panelRows()
         if (helmet.isNotEmpty()) out += panel(helmet, HudLayout.helmet)
@@ -171,7 +171,7 @@ object SlayerHud {
                 when (r) {
                     is Slayer.Row.Title -> {
                         val c = ink(Config.panelColorOf(element) ?: r.color)
-                        if (Config.hudEdge.value) g.fill(1, 1, 3, bh - 1, c)
+                        if (Config.hudEdge.value && element.edge) g.fill(1, 1, 3, bh - 1, c)
                         val icon = r.icon
                         if (icon != null) g.item(icon, x, y - 1)
                         val ty = if (icon != null) y + 3 else y

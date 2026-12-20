@@ -29,9 +29,6 @@ object HelmetPanel {
     private const val SOURCE_W = 100
 
     private var sourcesOpen = false
-    /** A drop clicked once: a second click within 3 s removes it ("doubled" list or not, name). */
-    private var armed: Pair<Boolean, String>? = null
-    private var armedUntil = 0L
     /** First shown row of the doubled [0] and deleted [1] list. */
     private val offsets = IntArray(2)
 
@@ -86,17 +83,22 @@ object HelmetPanel {
         val (lx, ly) = l.local(mouseX.toDouble(), mouseY.toDouble())
         val mx = lx.toInt(); val my = ly.toInt()
         val o = HudLayout.helmet.opacity / 100f * Config.hudOpacity.value / 100f
-        val good = Access.goodColor(); val bad = Access.badColor(); val dim = Theme.TEXT_DIM
+        // light themes like the other panels: dark text without shadow, pale colours darkened
+        val light = Theme.isLight && o >= 0.7f
+        val shadow = !light
+        fun ink(c: Int) = if (light && Colors.luminance(c) > 0.35f) Colors.lerp(c, 0xFF000000.toInt(), 0.5f) else c
+        val good = ink(Access.goodColor()); val bad = ink(Access.badColor()); val dim = Theme.TEXT_DIM
+        val titleColor = ink(Config.panelColorOf(HudLayout.helmet) ?: 0xFFFFAA00.toInt())
         val pose = g.pose()
         pose.pushMatrix()
         pose.translate(l.x.toFloat(), l.y.toFloat())
         pose.scale(l.scale, l.scale)
 
         Draw.roundBordered(g, 0, 0, W, l.h, Colors.alpha(Theme.PANEL, o), Colors.alpha(Theme.PANEL_BORDER, o))
-        if (Config.hudEdge.value) g.fill(0, 2, 2, l.h - 2, 0xFFFFAA00.toInt())
+        if (Config.hudEdge.value && HudLayout.helmet.edge) g.fill(0, 2, 2, l.h - 2, titleColor)
         DoubleOrNothing.helmetStack?.let { g.item(it, 5, 2) }
         val name = DoubleOrNothing.helmetStack?.hoverName?.string?.stripFormatting() ?: "Double or Nothing"
-        Draw.text(g, Draw.ellipsize(name, W - 32), 25, 6, 0xFFFFAA00.toInt(), true)
+        Draw.text(g, Draw.ellipsize(name, W - 32), 25, 6, titleColor, shadow)
         g.fill(6, 20, W - 6, 21, Theme.SURFACE_BORDER)
 
         if (!behindRei) controls(g, mx, my)
@@ -112,7 +114,7 @@ object HelmetPanel {
             val off = offsets[gr.index].coerceIn(0, gr.maxScroll).also { offsets[gr.index] = it }
             // "12 items", or where you are when the list scrolls: "5-9 of 12"
             val range = if (gr.maxScroll > 0) "${off + 1}-${off + gr.slots} of ${gr.drops.size}" else "${gr.drops.size} item${if (gr.drops.size == 1) "" else "s"}"
-            Draw.text(g, gr.label, 6, gr.top, color, true)
+            Draw.text(g, gr.label, 6, gr.top, color, shadow)
             Draw.text(g, range, 10 + Draw.width(gr.label), gr.top, dim, false)
             right(g, if (Prices.loaded) sign + DoubleOrNothing.coins(gr.total) else "...", gr.top, color)
             g.fill(6, gr.body - 1, W - 6, gr.body, Theme.SURFACE_BORDER)
@@ -121,23 +123,21 @@ object HelmetPanel {
                 val d = gr.drops.getOrNull(off + i) ?: break
                 val ry = gr.body + i * ROW
                 if (i % 2 == 1) g.fill(6, ry, W - 9, ry + ROW, Colors.alpha(Theme.SURFACE, o * 0.6f))
-                // click a drop to remove it: it lights up, and asks again before it goes
-                val isArmed = armed == ((gr.index == 0) to d.name) && System.currentTimeMillis() < armedUntil
-                if (isArmed) g.fill(6, ry, W - 9, ry + ROW, 0x50F87171)
-                else if (!sourcesOpen && inRect(mx, my, 6, ry, W - 15, ROW)) g.fill(6, ry, W - 9, ry + ROW, Colors.withAlpha(Theme.accent, 60))
+                // click a drop to edit or remove it (the same menu as the slayer profit)
+                if (!sourcesOpen && inRect(mx, my, 6, ry, W - 15, ROW)) g.fill(6, ry, W - 9, ry + ROW, Colors.withAlpha(Theme.accent, 60))
                 val amount = count(d.count) + "x"
                 Draw.text(g, amount, 8, ry + 2, dim, false)
-                val value = if (isArmed) "click to remove" else sign + DoubleOrNothing.coins(d.coins)
+                val value = sign + DoubleOrNothing.coins(d.coins)
                 val nameX = 8 + Draw.width("9,999x") + 3
-                Draw.text(g, Draw.ellipsize(d.name, W - 14 - nameX - Draw.width(value) - 4), nameX, ry + 2, SlayerProfit.colorOf(d.name), true)
-                right(g, value, ry + 2, if (isArmed) 0xFFF87171.toInt() else color, W - 11)
+                Draw.text(g, Draw.ellipsize(d.name, W - 14 - nameX - Draw.width(value) - 4), nameX, ry + 2, ink(SlayerProfit.colorOf(d.name)), shadow)
+                right(g, value, ry + 2, color, W - 11)
             }
             // scrollbar: where you are in a long list
             if (!behindRei && gr.maxScroll > 0) drawScrollbar(g, gr, color)
         }
 
         g.fill(6, l.h - ROW - 6, W - 6, l.h - ROW - 5, Theme.SURFACE_BORDER)
-        Draw.text(g, "Profit", 6, l.h - ROW - 2, Theme.TEXT, true)
+        Draw.text(g, "Profit", 6, l.h - ROW - 2, Theme.TEXT, shadow)
         right(g, if (Prices.loaded) signedCoins(sum.profit) else "loading prices...", l.h - ROW - 2, if (sum.profit >= 0) good else bad)
 
         if (!behindRei) dropdown(g, mx, my)
@@ -214,13 +214,14 @@ object HelmetPanel {
             else -> {
                 // REI's grid spans its whole area, empty space too: give the click to REI only over one of its items
                 if (TrackerReiPriority.reiHasItem()) return false
-                // a drop row: first click asks, the second removes it
+                // a drop row: the Edit / Remove menu next to it
                 for (gr in l.groups) {
                     if (my < gr.body || my >= gr.bottom || mx < 6 || mx >= W - 9) continue
-                    val d = gr.drops.getOrNull(offsets[gr.index] + (my - gr.body) / ROW) ?: break
-                    val key = (gr.index == 0) to d.name
-                    if (armed == key && System.currentTimeMillis() < armedUntil) { DoubleOrNothing.removeDrop(d.name, gr.index == 0); armed = null }
-                    else { armed = key; armedUntil = System.currentTimeMillis() + 3000L }
+                    val i = (my - gr.body) / ROW
+                    val d = gr.drops.getOrNull(offsets[gr.index] + i) ?: break
+                    val ry = gr.body + i * ROW
+                    SessionButton.openHelmetDrop(s, d.name, gr.index == 0,
+                        intArrayOf(l.x, (l.y + ry * l.scale).toInt(), (W * l.scale).toInt(), (ROW * l.scale).toInt()))
                     break
                 }
                 return true // a click on the panel itself never reaches the inventory under it
@@ -247,7 +248,7 @@ object HelmetPanel {
     private fun signedCoins(v: Double) = (if (v >= 0) "+" else "-") + DoubleOrNothing.coins(kotlin.math.abs(v))
 
     private fun right(g: GuiGraphicsExtractor, text: String, y: Int, color: Int, edge: Int = W - 6) =
-        Draw.text(g, text, edge - Draw.width(text), y, color, true)
+        Draw.text(g, text, edge - Draw.width(text), y, color, !Theme.isLight)
 
     private fun line(g: GuiGraphicsExtractor, label: String, value: String, y: Int, color: Int) {
         Draw.text(g, label, 6, y, Theme.TEXT_DIM, false)

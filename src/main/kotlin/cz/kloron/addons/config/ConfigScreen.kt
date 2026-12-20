@@ -69,7 +69,8 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
 
     override fun init() {
         pw = (width - 40).coerceAtMost(520).coerceAtLeast(300)
-        ph = (height - 40).coerceAtMost(320).coerceAtLeast(200)
+        // at a big GUI scale (1080p at 4x is 270 high) the panel takes almost all the height, so every category fits
+        ph = (height - 40).coerceAtMost(320).coerceAtLeast(minOf(height - 8, 236))
         px = (width - pw) / 2
         py = (height - ph) / 2
         val old = if (::search.isInitialized) search.value else ""
@@ -105,7 +106,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
     private val showPreview get() = !searching && category in previewCategories
 
     /** Sidebar rows shrink a little on small screens so every category and "Reset all" fit. */
-    private val sidebarStep get() = ((ph - HEADER_H - 40) / Config.Category.entries.size).coerceIn(13, 23)
+    private val sidebarStep get() = ((ph - HEADER_H - 40) / Config.Category.entries.size).coerceIn(12, 23)
     private val sidebarRowH get() = sidebarStep - 3
     private val resetAllArmed get() = System.currentTimeMillis() < resetAllArmedUntil
 
@@ -510,9 +511,9 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
         g.fill(x + 10, y + 68, x + w - 10, y + 69, Theme.SURFACE_BORDER)
         var tx = x + 10
         for ((lvl, who) in listOf(538 to "Kloron", 655 to "Steve", 731 to "Alex", 802 to "Notch")) {
-            val end = drawLevel(g, lvl, LevelColors.tierFor(lvl), 0, tx, y + 76)
-            val nameEnd = end + 3 + Draw.width(who)
+            val nameEnd = tx + Draw.width("[$lvl]") + 3 + Draw.width(who)
             if (nameEnd > x + w - 10) break
+            val end = drawLevel(g, lvl, LevelColors.tierFor(lvl), 0, tx, y + 76)
             Draw.text(g, who, end + 3, y + 76, Theme.TEXT)
             tx = nameEnd + 10
         }
@@ -747,7 +748,8 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
 
     override fun charTyped(event: net.minecraft.client.input.CharacterEvent): Boolean {
         if (typingSlider == null) return super.charTyped(event)
-        if (event.codepoint() in '0'.code..'9'.code && typed.length < 6) typed += event.codepointAsString()
+        val minus = event.codepoint() == '-'.code && typed.isEmpty() && typingSlider!!.min < 0
+        if ((minus || event.codepoint() in '0'.code..'9'.code) && typed.length < 6) typed += event.codepointAsString()
         return true
     }
 

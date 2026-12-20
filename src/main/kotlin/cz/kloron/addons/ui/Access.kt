@@ -71,6 +71,8 @@ object Access {
     /** Good / bad pair used for status text (slayer HUD and similar). */
     fun goodColor(): Int = if (mode == NORMAL) c(0xFF55FF55) else c(0xFF56B4E9)
     fun badColor(): Int = if (mode == NORMAL) c(0xFFFF5555) else c(0xFFE69F00)
+    /** "Soon" between the two (countdowns): orange, yellow when orange is the bad colour. */
+    fun warnColor(): Int = if (mode == NORMAL) c(0xFFFFAA00) else c(0xFFF0E442)
 
     val reduceMotion get() = Config.reduceMotion.value
 

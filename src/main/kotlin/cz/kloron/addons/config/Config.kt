@@ -121,7 +121,7 @@ object Config {
 
     // ---- Storage (behaviour) ---------------------------------------------------------------
     val storageEnabled = toggle(
-        "storage.enabled", Category.STORAGE, true,
+        "storage.enabled", Category.STORAGE, false,
         "Custom Ender Chest", "Replaces the Ender Chest menu with one clean window showing all your pages at once."
     )
     val storageBackpacks = toggle(
@@ -237,7 +237,7 @@ object Config {
         "Ability cooldowns", "Greys out an item while its ability is on cooldown, like vanilla ender pearls - in the hotbar and in every menu. The cooldown is read from the item's description and starts when you use the ability."
     )
     val ragnarock = toggle(
-        "items.ragnarock", Category.ITEMS, true,
+        "items.ragnarock", Category.ITEMS, false,
         "Ragnarock timer", "How long the Ragnarock Axe's strength has left: 10 seconds from the \"CASTING\" above the hotbar once the channel ends. Move it with \"Edit HUD\"."
     )
     val attributeBazaar = toggle(
@@ -302,7 +302,7 @@ object Config {
     )
     val hudEdge = toggle(
         "hud.edge", Category.MENUS, true,
-        "Coloured edge on panels", "The thin line in the panel's colour on the left side of each panel."
+        "Coloured edge on panels", "The thin line in the panel's colour on the left side of each panel. To hide it on one panel only, Shift + right-click that panel in \"Edit HUD\"."
     )
     val hudAlignItems = toggle(
         "hud.alignItems", Category.MENUS, true,
@@ -377,7 +377,7 @@ object Config {
         "Translate with", "Click the button, then press the key or mouse button you want, with Shift, Ctrl or Alt if you like (Esc cancels). It acts on the message under the mouse while chat is open."
     ).apply { enabledWhen = { chatTranslate.value } }
     val chatCopy = toggle(
-        "chat.copy", Category.CHAT, true,
+        "chat.copy", Category.CHAT, false,
         "Copy chat messages", "Right-click a message in chat (or the key you set) to copy its text, without colours or the timestamp."
     )
     val chatCopyKey = bind(
@@ -401,7 +401,7 @@ object Config {
         "Alert sound", "What you hear with an alert."
     ).apply { enabledWhen = { chatAlerts.value } }
     val chatAlertColor = color(
-        "chat.alertColor", Category.CHAT, 0xFFFFAA00.toInt(),
+        "chat.alertColor", Category.CHAT, 0xFFF59E0B.toInt(),
         "Alert colour", "Colour of the alert text, flash and banner edges (the last one is Rainbow).", highlightPresets
     ).apply { enabledWhen = { chatAlerts.value } }
     val chatAlertsTry = action(
@@ -426,7 +426,7 @@ object Config {
     )
 
     val infiniteChat = toggle(
-        "chat.infinite", Category.CHAT, true,
+        "chat.infinite", Category.CHAT, false,
         "Infinite chat", "Keeps the whole chat of this game (up to 50,000 messages) instead of the last 100, so you can scroll back to the start."
     )
 
@@ -521,7 +521,7 @@ object Config {
         "Pause timers when idle", "When nothing happens for this long (no quest progress, no boss), the quest time, the spawn time and the session (bosses per hour) stop counting until you go on, so going AFK doesn't spoil your averages, and the slayer panel hides (also in your inventory) until quest progress, a hit on a mob of your slayer, a new quest or a boss. It also hides after you switch islands. 0 = never pause.", " s"
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val helmetPanel = toggle(
-        "helmet.panel", Category.SLAYERS, true,
+        "helmet.panel", Category.SLAYERS, false,
         "Double or Nothing tracker", "A panel like the slayer one while you wear the Double or Nothing helmet: drops doubled and deleted with their value, your profit or loss and the most valuable drop doubled and deleted, by source, for this session or in total. Hidden while you wear another helmet. Values use public prices (bazaar, else lowest BIN), downloaded only while you use the helmet. Move it with \"Edit HUD\"."
     )
     val helmetSource = choice(
@@ -550,7 +550,7 @@ object Config {
     ) { cz.kloron.addons.slayer.DoubleOrNothing.resetSession() }
     val slayerMoveHud = action(
         "slayer.moveHud", Category.MENUS, "Edit HUD", "Edit HUD",
-        "Opens the HUD editor: drag any KloronAddons panel, timer or alert where you want it, scroll over one to make it bigger or smaller, Shift + scroll to make it see-through, right-click to put it back. Also with /ka hud."
+        "Opens the HUD editor: drag any KloronAddons panel, timer or alert where you want it, scroll over one to make it bigger or smaller, Shift + scroll to make a panel see-through, Shift + right-click to hide its coloured edge, right-click to put it back. Also with /ka hud."
     )
     val slayerBests = action(
         "slayer.bests", Category.SLAYERS, "Personal bests", "Show in chat",
@@ -617,7 +617,7 @@ object Config {
         "Attunement helper", "Inferno Demonlord: shows the attunement the demon you aim at needs (ASHEN, SPIRIT, AURIC, CRYSTAL) under the crosshair, and which dagger to use. Your boss's outline, box and line take the colour of that attunement. You switch daggers yourself."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
     val miningAbility = toggle(
-        "mining.ability", Category.MINING, true,
+        "mining.ability", Category.MINING, false,
         "Pickaxe ability timer", "In the mines (Dwarven Mines, Crystal Hollows, Mineshafts, Gold Mine, Deep Caverns): a panel with your pickaxe ability and its cooldown, READY when you can use it again. Read from Hypixel's chat messages; move it with \"Edit HUD\"."
     )
     val miningAbilityAlert = toggle(
@@ -625,7 +625,7 @@ object Config {
         "Alert when ready", "A title and a ping when your pickaxe ability is ready again."
     ).apply { enabledWhen = { miningAbility.value } }
     val miningForge = toggle(
-        "mining.forge", Category.MINING, true,
+        "mining.forge", Category.MINING, false,
         "Forge overlay", "Your forge slots and how long each has left, read when you open The Forge (counts from the moment you put something in) or from the Forge widget in the tab list. Remembered between games, keeps counting down on other islands, READY when done; move it with \"Edit HUD\"."
     )
     val miningForgeNotify = toggle(
@@ -641,7 +641,7 @@ object Config {
     val pickaxeColor = panelColor("mining.abilityColor", Category.MINING, "pickaxe ability")
     val forgeColor = panelColor("mining.forgeColor", Category.MINING, "forge")
     val miningFiesta = toggle(
-        "mining.fiesta", Category.MINING, true,
+        "mining.fiesta", Category.MINING, false,
         "Fiesta Flask timer", "How long your Fiesta Flask has left, read from the \"Active Effects\" at the bottom of the tab list. Hypixel counts it down only during a Mining Fiesta, so it shows \"paused\" otherwise. Move it with \"Edit HUD\"."
     )
 
@@ -853,17 +853,14 @@ object Config {
         Choice(key, cat, def, labels, name, desc).also(options::add)
 
     // ---- persistence -----------------------------------------------------------------------
+    // Every feature switch defaults to off in its declaration (only the update check is on), so a new
+    // player, "Reset all" and an option added in a later version all start off. A new feature must too.
     fun load() {
-        if (!Files.exists(file)) {
-            // a new player starts with every feature off and turns on what they want
-            options.filterIsInstance<Toggle>().forEach { if (it !== updateCheck) it.set(false) }
-            return save()
-        }
+        if (!Files.exists(file)) return save()
         try {
             val root = JsonParser.parseString(Files.readString(file)).asJsonObject
             for (option in options) {
-                // an option added in a later version starts off too, like everything for a new player
-                val el = root.get(option.key) ?: run { if (option is Toggle && option !== updateCheck) option.set(false); null } ?: continue
+                val el = root.get(option.key) ?: continue
                 when (option) {
                     is Toggle -> option.set(el.asBoolean)
                     is Slider -> option.set(el.asInt)
@@ -876,6 +873,8 @@ object Config {
                     is Info, is Action -> {}
                 }
             }
+            // before 1.9.2 the alert colour's default was not one of its swatches
+            if (chatAlertColor.value == 0xFFFFAA00.toInt()) chatAlertColor.reset()
             // 1.8.x had a "Rainbow boss" switch: now a colour
             if (root.get("slayer.bossRainbow")?.asBoolean == true) slayerBossColor.set(RAINBOW)
             if (root.has("hudLayout")) cz.kloron.addons.ui.HudLayout.load(root.getAsJsonObject("hudLayout"))

@@ -65,10 +65,10 @@ Turn on **Slayer helper** in the Slayers category.
 - **Boss highlight**: outline or box, never through walls, optionally Rainbow. A line from your crosshair leads to your boss.
 - **Inferno Demonlord**: which attunement and dagger to use, written right on the boss, a fire pillar countdown and a demon landing timer.
 - **Sven T5**: marks the chief wolf that holds the soul.
-- **Double or Nothing tracker**: what your helmet doubled and deleted, and its worth.
+- **Double or Nothing tracker**: what your helmet doubled and deleted, and its worth. Click a drop in your inventory to edit or remove it.
 - **Pause, Reset and idle pause**, so AFK time doesn't spoil your averages.
 
-Move every panel with the **HUD editor** (`/ka hud`): drag it, scroll to resize, Shift+scroll to make it see-through.
+Move every panel with the **HUD editor** (`/ka hud`): drag it, scroll to resize, Shift+scroll to make a panel see-through, Shift+right-click to hide its coloured edge.
 
 ![Slayer panel](docs/images/slayer-panel.png)
 
@@ -141,13 +141,14 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.9.2**: The coloured edge can be hidden on one panel only (Shift + right-click it in the HUD editor). Double or Nothing drops are edited and removed with the same Edit / Remove menu as the slayer profit. On big GUI scales every settings category fits and the HUD editor's help wraps; its "Held item..." button moved next to "Reset all", off the profit panel. The Music panel follows the panel background setting, the Double or Nothing panel in your inventory takes your panel colour and reads well on light themes, pillar and demon timers follow Colour vision, sliders below zero can be typed. Feature switches start off and their settings start at sensible values (a new Slayer helper shows its panel and alerts). Ragnarock and Fiesta Flask timers start where they don't cover other timers.
 - **1.9.1**: After a cocoon, the next boss is picked up as soon as it spawns: the Blaze attunement and dagger helper and the boss timer no longer start about 5 s late, and the profit tracker still counts that spawn's cost.
 - **1.9.0**: New buff ending warning (Items): a title and a chat message when a God Potion, Cookie Buff or mixin from the tab list is about to end, with how many minutes before (1 by default). New in the Attribute Menu: Shift + left-click an attribute to open its shard on the bazaar. Ragnarock timer fixed: it starts at Hypixel's "CASTING" and shows big, like the demon timer. Options added in an update now start off, like everything for a new player. You can click a slider's number in the settings and type it.
-- **1.8.24**: New Fiesta Flask timer (Mining): time left from the tab list, "paused" outside a Mining Fiesta. New Ragnarock timer (Items): the 10 s of strength after casting. The slayer panel counts cocooned bosses and mobs. The boss timer now starts when your boss appears, so times match other mods. Typing a comma on Hypixel's sign inputs (like the auction price) gives a dot. Enchanted book names are light purple.
 
 <details>
 <summary>Older versions</summary>
 
+- **1.8.24**: New Fiesta Flask timer (Mining): time left from the tab list, "paused" outside a Mining Fiesta. New Ragnarock timer (Items): the 10 s of strength after casting. The slayer panel counts cocooned bosses and mobs. The boss timer now starts when your boss appears, so times match other mods. Typing a comma on Hypixel's sign inputs (like the auction price) gives a dot. Enchanted book names are light purple.
 - **1.8.23**: Double or Nothing tracker with REI: REI's item list no longer moves down for it, its buttons, list and scrollbars stay on top and work, and removing a drop works over REI's area too. Dungeon chest drops count as Dungeon chests also during a slayer quest.
 - **1.8.22**: Blaze demon timer no longer runs about 0.3 s late. Double or Nothing tracker: click a drop in your inventory (twice) to remove it. The slayer profit tracker also shows in the Crypts. Enchanted book names are now two dark purple letters without a background (Sh, UW). The longer chat history works together with Chat Patches.
 - **1.8.21**: New Music panel (Windows, off by default; Menus & HUD): cover, title, artist, time, previous / play-pause / next and the playing app's volume. Enchanted books show a short enchant name (Sha, UW, TC). Forge overlay: the forge menu's exact time now corrects a countdown that was a few seconds off, and a slot you just filled no longer disappears for a moment. Settings menu tidied: no more Shortcuts category (its options moved to Inventory and Custom Theme), new groups in Tab List, Slayers and Menus & HUD, shorter option names.

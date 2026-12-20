@@ -145,8 +145,11 @@ object Music {
 
     private fun draw(g: GuiGraphicsExtractor, s: Song?, hovered: Key?, sample: Boolean) {
         Theme.useMenu()
-        Draw.roundBordered(g, 0, 0, W, H, Colors.withAlpha(Theme.PANEL, 255), Theme.SURFACE_BORDER)
+        // see-through like the other panels (Panel background, Shift + scroll in the HUD editor)
+        val o = HudLayout.music.opacity / 100f * Config.hudOpacity.value / 100f
+        Draw.roundBordered(g, 0, 0, W, H, Colors.alpha(Colors.withAlpha(Theme.PANEL, 255), o), Colors.alpha(Theme.SURFACE_BORDER, o))
         val accent = Theme.accent
+        if (Config.hudEdge.value && HudLayout.music.edge) g.fill(1, 1, 3, H - 1, accent)
         // cover, or a note when there is none
         if (s != null && !sample && cover(s)) g.blit(RenderPipelines.GUI_TEXTURED, COVER, 4, 4, 0f, 0f, COVER_SIZE, COVER_SIZE, 64, 64, 64, 64)
         else { g.fill(4, 4, 4 + COVER_SIZE, 4 + COVER_SIZE, Colors.withAlpha(Theme.SURFACE_BORDER, 255)); Draw.text(g, "♪", 4 + COVER_SIZE / 2 - Draw.width("♪") / 2, 4 + COVER_SIZE / 2 - 4, Theme.TEXT_DIM) }

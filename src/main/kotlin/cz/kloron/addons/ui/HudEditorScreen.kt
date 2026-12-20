@@ -12,7 +12,8 @@ import kotlin.math.roundToInt
 
 /**
  * HUD editor (/ka hud): every KloronAddons HUD element is shown with example content.
- * Drag to move, scroll to resize, right-click to reset. Saved when the editor is closed.
+ * Drag to move, scroll to resize, right-click to reset; on panels Shift + scroll sets the background and
+ * Shift + right-click the coloured edge. Saved when the editor is closed.
  */
 class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("KloronAddons HUD")) {
     companion object {
@@ -73,7 +74,8 @@ class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("K
             HudLayout.place(g, e, b.piece.w, b.piece.h) { b.piece.draw(g) }
             // name tag above the box (below it when there is no room)
             var label = if (e.scale != 1f) "${e.name}  ${(e.scale * 100).roundToInt()}%" else e.name
-            if (e.opacity != 100) label += "  bg ${e.opacity}%"
+            if (e.panel && e.opacity != 100) label += "  bg ${e.opacity}%"
+            if (e.panel && !e.edge) label += "  no edge"
             val ly = if (b.y - 14 >= 0) b.y - 13 else b.y + b.h + 4
             val lw = Draw.width(label) + 6
             val lx = b.x.coerceAtMost(width - lw)
@@ -81,23 +83,15 @@ class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("K
             Draw.text(g, label, lx + 3, ly + 1, if (active) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
         }
 
-        // help bar at the bottom
-        val help = "Drag to move  ·  Scroll to resize  ·  Shift+scroll: see-through  ·  Right-click to reset  ·  Esc"
-        val resetLabel = if (System.currentTimeMillis() < resetArmedUntil) "Click again to reset all" else "Reset all"
-        val barW = Draw.width(help) + Draw.width(resetLabel) + 34
-        val bx = (width - barW) / 2
-        // at the top, under the title: at the bottom it would cover the hotbar
-        val by = BAR_Y
-        Draw.roundBordered(g, bx, by, barW, 16, Theme.PANEL, Theme.PANEL_BORDER)
-        Draw.text(g, help, bx + 8, by + 4, Theme.TEXT_MUTED)
-        val rx = bx + barW - Draw.width(resetLabel) - 8
-        val resetHover = mouseX >= rx - 4 && mouseX < bx + barW && mouseY >= by && mouseY < by + 16
-        Draw.text(g, resetLabel, rx, by + 4, if (resetHover) accent else Theme.TEXT)
-        // the item in your hand is no HUD element: its own editor, from the corner
-        val held = heldButton()
-        val heldHover = mouseX >= held[0] && mouseX < held[0] + held[2] && mouseY >= held[1] && mouseY < held[1] + 16
-        Draw.roundBordered(g, held[0], held[1], held[2], 16, Theme.PANEL, if (heldHover) accent else Theme.PANEL_BORDER)
-        Draw.text(g, HELD, held[0] + 8, held[1] + 4, if (heldHover) accent else Theme.TEXT)
+        // help bar at the top, under the title (at the bottom it would cover the hotbar); it wraps on small screens
+        val bar = bar()
+        Draw.roundBordered(g, bar.x, BAR_Y, bar.w, bar.h, Theme.PANEL, Theme.PANEL_BORDER)
+        for ((i, line) in bar.lines.withIndex()) Draw.centered(g, line, width / 2, BAR_Y + 4 + i * 10, Theme.TEXT_MUTED)
+        // the item in your hand is no HUD element: its own editor, next to "Reset all"
+        for ((label, bx) in listOf(HELD to bar.heldX, resetLabel() to bar.resetX)) {
+            val hover = hit(mouseX.toDouble(), mouseY.toDouble(), bx, label, bar)
+            Draw.text(g, label, bx, bar.buttonsY, if (hover) accent else Theme.TEXT)
+        }
         // drawn over the game world, so always white with a shadow (a dark theme text colour would vanish there)
         val title = "KloronAddons HUD"
         Draw.text(g, title, (width - Draw.width(title)) / 2, 5, 0xFFFFFFFF.toInt(), true)
@@ -109,26 +103,39 @@ class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("K
     }
 
     private val HELD = "Held item..."
-    private fun heldButton() = intArrayOf(width - Draw.width(HELD) - 22, height - 22, Draw.width(HELD) + 16)
+    private val HELP = listOf("Drag: move", "Scroll: size", "Shift+scroll: panel background", "Shift+right-click: panel edge", "Right-click: reset", "Esc: close")
+    private fun resetLabel() = if (System.currentTimeMillis() < resetArmedUntil) "Click again to reset all" else "Reset all"
 
-    private fun resetAllHit(mx: Double, my: Double): Boolean {
-        val help = "Drag to move  ·  Scroll to resize  ·  Shift+scroll: see-through  ·  Right-click to reset  ·  Esc"
-        val resetLabel = if (System.currentTimeMillis() < resetArmedUntil) "Click again to reset all" else "Reset all"
-        val barW = Draw.width(help) + Draw.width(resetLabel) + 34
-        val bx = (width - barW) / 2
-        val rx = bx + barW - Draw.width(resetLabel) - 8
-        return mx >= rx - 4 && mx < bx + barW && my >= BAR_Y && my < BAR_Y + 16
+    /** The help lines (as many as the screen width needs) and the two buttons on the last row. */
+    private class Bar(val x: Int, val w: Int, val h: Int, val lines: List<String>, val buttonsY: Int, val heldX: Int, val resetX: Int)
+
+    private fun bar(): Bar {
+        val max = width - 24
+        val lines = ArrayList<String>()
+        for (part in HELP) {
+            val joined = lines.lastOrNull()?.let { "$it  ·  $part" }
+            if (joined != null && Draw.width(joined) <= max) lines[lines.size - 1] = joined else lines += part
+        }
+        val gap = 16
+        val buttonsW = Draw.width(HELD) + gap + Draw.width(resetLabel())
+        val w = (maxOf(buttonsW, lines.maxOf { Draw.width(it) }) + 16).coerceAtMost(width - 8)
+        val buttonsY = BAR_Y + 4 + lines.size * 10 + 2
+        val heldX = (width - buttonsW) / 2
+        return Bar((width - w) / 2, w, lines.size * 10 + 18, lines, buttonsY, heldX, heldX + Draw.width(HELD) + gap)
     }
+
+    private fun hit(mx: Double, my: Double, x: Int, label: String, bar: Bar) =
+        mx >= x - 4 && mx < x + Draw.width(label) + 4 && my >= bar.buttonsY - 2 && my < bar.buttonsY + 10
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
         val mx = event.x(); val my = event.y()
-        val held = heldButton()
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && mx >= held[0] && mx < held[0] + held[2] && my >= held[1] && my < held[1] + 16) {
+        val bar = bar()
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && hit(mx, my, bar.heldX, HELD, bar)) {
             Config.save()
             minecraft.gui.setScreen(HeldItemScreen(this))
             return true
         }
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && resetAllHit(mx, my)) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && hit(mx, my, bar.resetX, resetLabel(), bar)) {
             if (System.currentTimeMillis() < resetArmedUntil) {
                 HudLayout.all.forEach { it.reset() }
                 resetArmedUntil = 0
@@ -143,7 +150,11 @@ class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("K
                 grabX = mx - box.x
                 grabY = my - box.y
             }
-            InputConstants.MOUSE_BUTTON_RIGHT -> { box.piece.element.reset(); Config.save() }
+            InputConstants.MOUSE_BUTTON_RIGHT -> {
+                val e = box.piece.element
+                if (minecraft.hasShiftDown()) { if (e.panel) e.edge = !e.edge } else e.reset()
+                Config.save()
+            }
         }
         return true
     }
@@ -177,7 +188,7 @@ class HudEditorScreen(private val parent: Screen?) : Screen(Component.literal("K
     override fun mouseScrolled(x: Double, y: Double, scrollX: Double, scrollY: Double): Boolean {
         val e = (dragging ?: boxAt(x, y)?.piece?.element) ?: return false
         if (minecraft.hasShiftDown()) {
-            e.opacity = (e.opacity + if (scrollY > 0) 10 else -10).coerceIn(0, 100)
+            if (e.panel) e.opacity = (e.opacity + if (scrollY > 0) 10 else -10).coerceIn(0, 100)
             return true
         }
         val step = if (scrollY > 0) 0.1f else -0.1f

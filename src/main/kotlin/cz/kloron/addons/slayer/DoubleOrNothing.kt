@@ -116,6 +116,42 @@ object DoubleOrNothing {
         Msg.chat("Removed $name from the ${if (doubled) "doubled" else "deleted"} drops.")
     }
 
+    /** [name]'s doubled (or deleted) count in the sources of the tracker shown, this session or in total. */
+    fun countOf(name: String, doubled: Boolean, inTotal: Boolean): Int =
+        sourcesOf(Config.helmetSource.value).sumOf { src -> (if (inTotal) total else session).getValue(src)[name]?.let { if (doubled) it.doubled else it.deleted } ?: 0 }
+
+    /**
+     * Sets [name]'s doubled (or deleted) count in the tracker shown to [amount], like the slayer profit:
+     * editing the session moves the total by as much, editing the total leaves the session alone.
+     */
+    fun setDrop(name: String, doubled: Boolean, amount: Int) {
+        val inTotal = Config.helmetView.value == 1
+        val delta = amount - countOf(name, doubled, inTotal)
+        val srcs = sourcesOf(Config.helmetSource.value)
+        for (maps in if (inTotal) listOf(total) else listOf(session, total)) adjust(maps, srcs, name, doubled, delta)
+        save()
+        Msg.chat("$name set to $amount ${if (doubled) "doubled" else "deleted"} (${if (inTotal) "total" else "session"}).")
+    }
+
+    /** Adds [delta] to the source that already holds [name] (else the tracker's first), or takes it from them. */
+    private fun adjust(maps: Map<Source, HashMap<String, Tally>>, srcs: Set<Source>, name: String, doubled: Boolean, delta: Int) {
+        val holders = srcs.filter { maps.getValue(it)[name] != null }
+        if (delta > 0) {
+            val t = maps.getValue(holders.firstOrNull() ?: srcs.first()).getOrPut(name) { Tally() }
+            if (doubled) t.doubled += delta else t.deleted += delta
+            return
+        }
+        var left = -delta
+        for (src in holders) {
+            val m = maps.getValue(src)
+            val t = m.getValue(name)
+            val take = minOf(left, if (doubled) t.doubled else t.deleted)
+            if (doubled) t.doubled -= take else t.deleted -= take
+            left -= take
+            if (t.doubled == 0 && t.deleted == 0) m.remove(name)
+        }
+    }
+
     fun resetSession() {
         session.values.forEach { it.clear() }
         Msg.chat("Double or Nothing session reset.")
