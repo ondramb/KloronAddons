@@ -64,6 +64,7 @@ object KloronAddons : ClientModInitializer {
                         .then(ClientCommands.literal("items").executes { pendingOverview = true; 1 })
                         .then(ClientCommands.literal("hud").executes { pendingHud = true; 1 })
                         .then(ClientCommands.literal("guide").executes { pendingGuide = true; 1 })
+                        .then(ClientCommands.literal("dye").executes { cz.kloron.addons.ui.DyeDrop.play("Celadon Dye"); 1 })
                         .then(ClientCommands.literal("helditem").executes { pendingHeld = true; 1 })
                         .then(ClientCommands.literal("alert")
                             .then(ClientCommands.literal("add").then(
@@ -105,6 +106,7 @@ object KloronAddons : ClientModInitializer {
         Keys.init()
         cz.kloron.addons.slayer.SlayerHud.init()
         cz.kloron.addons.util.ChatAlerts.init()
+        cz.kloron.addons.ui.DyeDrop.init()
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_EXTRACTION.register { ctx ->
             cz.kloron.addons.slayer.SlayerWorld.drawLine(ctx.camera(), ctx.deltaTracker().getGameTimeDeltaPartialTick(false))
         }
@@ -183,6 +185,7 @@ object KloronAddons : ClientModInitializer {
                 cz.kloron.addons.slayer.SlayerProfit.onChat(message)
                 cz.kloron.addons.mining.Mining.onChat(message)
                 cz.kloron.addons.slayer.GummyBear.onChat(message.string)
+                cz.kloron.addons.ui.DyeDrop.onChat(message.string)
                 cz.kloron.addons.util.SkyBlockEvents.onChat(message.string)
             }
         }

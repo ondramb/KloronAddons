@@ -87,7 +87,7 @@ class ColorPickerScreen(private val parent: Screen?, private val option: Config.
         g.fill(vx, sqY + 9, vx + 54, sqY + 25, color)
         g.fill(vx, sqY + 25, vx + 54, sqY + 41, Colors.live(option.value) or 0xFF000000.toInt())
         Draw.text(g, "current", vx, sqY + 43, Theme.TEXT_MUTED)
-        Draw.text(g, "#", vx - 7, sqY + 60, Theme.TEXT_MUTED)
+        Draw.text(g, "#", vx - 6, sqY + 60, Theme.TEXT_MUTED)
 
         for ((r, label, main) in listOf(Triple(cancelRect(), "Cancel", false), Triple(okRect(), "OK", true))) {
             val hovered = inside(mouseX.toDouble(), mouseY.toDouble(), r)

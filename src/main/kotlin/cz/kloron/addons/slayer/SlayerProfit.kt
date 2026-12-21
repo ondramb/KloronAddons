@@ -140,7 +140,7 @@ object SlayerProfit {
         if (charged) return
         charged = true
         val costs = when (type) {
-            Slayer.Type.ENDERMAN, Slayer.Type.BLAZE -> listOf(10_000L, 25_000L, 60_000L, 150_000L)
+            Slayer.Type.BLAZE -> listOf(10_000L, 25_000L, 60_000L, 150_000L)
             Slayer.Type.VAMPIRE, null -> return
             else -> listOf(2_000L, 7_500L, 20_000L, 50_000L, 100_000L)
         }

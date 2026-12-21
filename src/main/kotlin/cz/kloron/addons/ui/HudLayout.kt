@@ -34,18 +34,18 @@ object HudLayout {
 
     val slayerPanel = Element("slayer.panel", "Slayer panel", 0.01f, 0.35f, panel = true)
     val alerts = Element("slayer.alerts", "Slayer alerts", 0.5f, 0.24f)
-    val pillar = Element("slayer.pillar", "Blaze: fire pillar timer", 0.5f, 0.40f)
+    val pillar = Element("slayer.pillar", "Blaze: fire pillar timer", 0.5f, 0.36f)
     val demons = Element("slayer.demons", "Blaze: demons hittable in", 0.5f, 0.45f)
     val attunement = Element("slayer.attunement", "Blaze: attunement and dagger", 0.5f, 0.61f)
 
     val slayerProfit = Element("slayer.profit", "Slayer profit", 0.99f, 0.99f, panel = true)
-    val helmetDrops = Element("helmet.drops", "Double or Nothing drops", 0.01f, 0.80f, panel = true)
+    val helmetDrops = Element("helmet.drops", "Double or Nothing drops", 0.01f, 0.87f, panel = true)
     val helmet = Element("helmet.panel", "Double or Nothing panel", 0.99f, 0.08f, panel = true)
 
     val pickaxe = Element("mining.ability", "Pickaxe ability", 0.01f, 0.45f, panel = true)
     val forge = Element("mining.forge", "Forge", 0.01f, 0.05f, panel = true)
-    val fiesta = Element("mining.fiesta", "Fiesta Flask", 0.01f, 0.65f, panel = true)
-    val gummy = Element("slayer.gummy", "Gummy Bear", 0.01f, 0.72f, panel = true)
+    val fiesta = Element("mining.fiesta", "Fiesta Flask", 0.01f, 0.55f, panel = true)
+    val gummy = Element("slayer.gummy", "Gummy Bear", 0.01f, 0.64f, panel = true)
     val ragnarock = Element("items.ragnarock", "Ragnarock", 0.5f, 0.76f)
     val music = Element("music", "Music", 0.99f, 0.75f, panel = true)
 

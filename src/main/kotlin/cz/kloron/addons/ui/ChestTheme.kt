@@ -5,7 +5,9 @@ import cz.kloron.addons.storage.StorageOverlay
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
+import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.FormattedText
 
 /**
  * "Themed chest menus": draws ordinary chest menus (every Hypixel menu is one) in the
@@ -40,9 +42,12 @@ object ChestTheme {
 
     /** Coordinates are relative to the menu (vanilla has already moved the drawing origin there). */
     @JvmStatic
-    fun drawLabels(g: GuiGraphicsExtractor, font: Font, title: Component, tx: Int, ty: Int, inventory: Component, ix: Int, iy: Int) {
+    fun drawLabels(g: GuiGraphicsExtractor, font: Font, width: Int, title: Component, tx: Int, ty: Int, inventory: Component, ix: Int, iy: Int) {
         use()
-        g.text(font, title, tx, ty, Theme.TEXT, false)
+        // vanilla lets a long title run out of the window
+        val room = width - 2 * tx
+        if (font.width(title) <= room) g.text(font, title, tx, ty, Theme.TEXT, false)
+        else g.text(font, Language.getInstance().getVisualOrder(FormattedText.composite(font.substrByWidth(title, room - font.width("…")), Component.literal("…"))), tx, ty, Theme.TEXT, false)
         g.text(font, inventory, ix, iy, Theme.TEXT_MUTED, false)
     }
 }

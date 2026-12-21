@@ -22,7 +22,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen
  * helmet panel is in the HUD editor.
  */
 object HelmetPanel {
-    private const val W = 190
+    private const val W = 204
     private const val ROW = 11
     private const val H = 14
     private const val CONTROLS = 24
@@ -105,8 +105,8 @@ object HelmetPanel {
 
         var y = CONTROLS + 2 * (H + 3)
         val sum = l.summary
-        if (showDoubled()) { line(g, "Best doubled", sum.best?.let { "${it.first} ${DoubleOrNothing.coins(it.second)}" } ?: "-", y, good); y += ROW }
-        if (showDeleted()) { line(g, "Worst deleted", sum.worst?.let { "${it.first} ${DoubleOrNothing.coins(it.second)}" } ?: "-", y, bad); y += ROW }
+        if (showDoubled()) { line(g, "Best doubled", sum.best, y, good); y += ROW }
+        if (showDeleted()) { line(g, "Worst deleted", sum.worst, y, bad); y += ROW }
 
         for (gr in l.groups) {
             val color = if (gr.index == 0) good else bad
@@ -160,7 +160,7 @@ object HelmetPanel {
 
     private fun controls(g: GuiGraphicsExtractor, mx: Int, my: Int) {
         // controls: source list, Session / Total, Both / Doubled / Deleted
-        chip(g, 6, CONTROLS, SOURCE_W, DoubleOrNothing.views[Config.helmetSource.value] + "  ▼", sourcesOpen || inRect(mx, my, 6, CONTROLS, SOURCE_W, H))
+        chip(g, 6, CONTROLS, SOURCE_W, DoubleOrNothing.views[Config.helmetSource.value] + " ▼", sourcesOpen || inRect(mx, my, 6, CONTROLS, SOURCE_W, H))
         segmented(g, 6 + SOURCE_W + 4, CONTROLS, W - 12 - SOURCE_W - 4, listOf("Session", "Total"), Config.helmetView.value, mx, my)
         segmented(g, 6, CONTROLS + H + 3, W - 12, Config.helmetListShow.labels, Config.helmetListShow.value, mx, my)
     }
@@ -250,10 +250,12 @@ object HelmetPanel {
     private fun right(g: GuiGraphicsExtractor, text: String, y: Int, color: Int, edge: Int = W - 6) =
         Draw.text(g, text, edge - Draw.width(text), y, color, !Theme.isLight)
 
-    private fun line(g: GuiGraphicsExtractor, label: String, value: String, y: Int, color: Int) {
+    private fun line(g: GuiGraphicsExtractor, label: String, drop: Pair<String, Double>?, y: Int, color: Int) {
         Draw.text(g, label, 6, y, Theme.TEXT_DIM, false)
-        val v = Draw.ellipsize(value, W - 18 - Draw.width(label))
-        right(g, v, y, color)
+        if (drop == null) return right(g, "-", y, color)
+        // a long name is cut, never its price
+        val price = " " + DoubleOrNothing.coins(drop.second)
+        right(g, Draw.ellipsize(drop.first, W - 18 - Draw.width(label) - Draw.width(price)) + price, y, color)
     }
 
     private fun chip(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, text: String, hover: Boolean) {

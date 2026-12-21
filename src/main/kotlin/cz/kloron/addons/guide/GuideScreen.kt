@@ -113,7 +113,7 @@ class GuideScreen : Screen(Component.literal("Guides")) {
             val v = Guides.valueOf(gd, item)
             val hover = inList && inRect(mouseX, mouseY, cx, y, cw - 6, ROW)
             if (hover) { Draw.round(g, cx, y, cw - 6, ROW, Theme.SURFACE_HOVER); tip = item.note.ifEmpty { null }?.let { "${item.name}: $it" } ?: item.name }
-            Draw.roundBordered(g, cx + 3, y + 3, 10, 10, if (v > 0) Theme.accent else Theme.FIELD, if (v > 0) Theme.accent else Theme.SURFACE_BORDER)
+            Draw.roundBordered(g, cx + 3, y + 3, 10, 10, if (v > 0) Theme.accent else Theme.FIELD, if (v > 0) Theme.accent else Theme.TEXT_MUTED)
             if (v > 0) Draw.text(g, "✔", cx + 5, y + 4, if (cz.kloron.addons.ui.Colors.luminance(Theme.accent) > 0.5f) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
             val value = if (item.percent > 0) "+${num(item.percent)}%" else if (item.max == 0.0) "" else if (v > 0 && v < item.max) "+${num(v)} / ${num(item.max)}" else "+${num(item.max)}"
             val right = cx + cw - 10

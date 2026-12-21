@@ -64,6 +64,9 @@ object VanillaItems {
         return ResolvableProfile.createResolved(GameProfile(uuid, "SkyBlockItem", props))
     }
 
+    /** The head look of a SkyBlock item, null when the list has none. */
+    fun head(id: String): ResolvableProfile? = looks[id]?.profile
+
     private fun usesPackModel(stack: ItemStack): Boolean {
         val model = stack.get(DataComponents.ITEM_MODEL) ?: return false
         return model.namespace != Identifier.DEFAULT_NAMESPACE

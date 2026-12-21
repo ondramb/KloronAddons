@@ -135,7 +135,7 @@ public abstract class AbstractContainerScreenMixin extends Screen {
     @Inject(method = "extractLabels", at = @At("HEAD"), cancellable = true)
     private void kloron$labels(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
         if (!((Object) this instanceof ContainerScreen chest) || !ChestTheme.enabled(chest)) return;
-        ChestTheme.drawLabels(graphics, this.font, this.title, titleLabelX, titleLabelY, playerInventoryTitle, inventoryLabelX, inventoryLabelY);
+        ChestTheme.drawLabels(graphics, this.font, chest.imageWidth, this.title, titleLabelX, titleLabelY, playerInventoryTitle, inventoryLabelX, inventoryLabelY);
         ci.cancel();
     }
 }

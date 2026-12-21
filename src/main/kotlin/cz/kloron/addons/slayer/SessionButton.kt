@@ -147,9 +147,9 @@ object SessionButton {
         if (s !== dropScreen) { closeDrop(); return null }
         val shownItems = if (t.onTotal()) t.total() else t.session()
         val tally = if (t.onTotal()) "total" else "session"
-        val grey = 0xFF9CA3AF.toInt()
+        val grey = Theme.TEXT_DIM
         val lines = ArrayList<Pair<String, Int>>()
-        lines += (Draw.ellipsize(name, POP_W - 12 - Draw.width(t.tag)) + t.tag) to SlayerProfit.colorOf(name).let { if (it == 0) Theme.TEXT else it }
+        lines += (Draw.ellipsize(name, POP_W - 12 - Draw.width(t.tag)) + t.tag) to SlayerProfit.colorOf(name).let { if (it == 0) Theme.TEXT else if (Theme.isLight && Colors.luminance(it) > 0.35f) Colors.lerp(it, 0xFF000000.toInt(), 0.5f) else it }
         when (step) {
             0 -> lines += "Session ${t.session()[name] ?: 0}  ·  Total ${t.total()[name] ?: 0}" to grey
             1 -> lines += "Amount in the $tally:" to grey

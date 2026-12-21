@@ -301,7 +301,6 @@ class OverlayView {
                 else -> Colors.lerp(Theme.SURFACE_BORDER, Colors.alpha(accent, 0.8f), h * 0.7f)
             }
             Draw.roundBordered(g, r.x, r.y, r.w, r.h, Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, h * 0.5f), border)
-            if (isActive) Draw.round(g, r.x - 1, r.y - 1, r.w + 2, 1, Colors.alpha(accent, 0.5f))
 
             // header
             g.fill(r.x + 4, r.y + 5, r.x + 6, r.y + 10, tag)

@@ -252,6 +252,17 @@ object Config {
         "items.buffWarnMinutes", Category.ITEMS, 1, 1, 1440,
         "Warn before the end", "How many minutes before a buff ends to warn you. Drag, or click the number and type it.", " min"
     ).apply { enabledWhen = { buffWarn.value }; disabledHint = "Turn on \"Buff ending warning\" first." }
+    val dyeDrop = toggle(
+        "items.dyeDrop", Category.ITEMS, true,
+        "Dye drop animation", "A big reveal when you drop a dye: the dye bursts out in its own colour, with its name. Only for your own dyes, not for the ones others find. See it any time with /ka dye."
+    )
+    val dyeDropTry = action(
+        "items.dyeDropTry", Category.ITEMS, "See the animation", "Play",
+        "Closes the menu and plays it with a Celadon Dye. Also: /ka dye."
+    ) {
+        net.minecraft.client.Minecraft.getInstance().gui.setScreen(null)
+        cz.kloron.addons.ui.DyeDrop.play("Celadon Dye")
+    }
     val vanillaItemModels = toggle(
         "items.vanillaModels", Category.ITEMS, false,
         "Vanilla item textures", "Shows SkyBlock items the way they looked before Hypixel's resource pack: weapons and tools as normal Minecraft items, equipment and other heads with their old head texture (8,400+ items). Works everywhere (menus, hand, hotbar) and only changes what you see. Only on Hypixel."
@@ -777,6 +788,7 @@ object Config {
         group("Name style", null, nameStyle, nameFont, nameColor1, nameColor2, styleRank)
         group("Enchanted books", itemBookTier, itemBookName)
         group("Buff ending warning", buffWarn, buffWarnMinutes)
+        group("Dye drop animation", dyeDrop, dyeDropTry)
         group("Guides", null, guideOpen, guideDetect, guideCommunity)
         group("Event notifier", eventNotify, eventNotifyMinutes, eventNotifyStart, *eventToggles.values.toTypedArray())
         group("Fullbright", fullbright, fullbrightStrength)

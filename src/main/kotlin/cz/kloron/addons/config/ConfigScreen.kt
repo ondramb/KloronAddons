@@ -204,7 +204,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
             val h = hover(cat, inRect(mouseX, mouseY, px + 6, y, SIDEBAR_W - 12, rowH))
             if (active) Draw.round(g, px + 6, y, SIDEBAR_W - 12, rowH, Theme.SURFACE_HOVER)
             else if (h > 0.01f) Draw.round(g, px + 6, y, SIDEBAR_W - 12, rowH, Colors.alpha(Theme.SURFACE_HOVER, h))
-            if (active) g.fill(px + 6, y + 4, px + 8, y + rowH - 4, accent)
+            if (active) g.fill(px + 6, y + rowH / 5, px + 8, y + rowH - rowH / 5, accent)
             Draw.text(g, cat.icon, px + 14, y + ty, if (active) accent else Theme.TEXT_DIM)
             Draw.text(g, Draw.ellipsize(cat.title, SIDEBAR_W - 36), px + 27, y + ty, if (active) Theme.TEXT else Colors.lerp(Theme.TEXT_DIM, Theme.TEXT, h))
             y += sidebarStep

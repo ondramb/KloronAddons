@@ -116,7 +116,7 @@ class ItemOverview(private val parent: Screen?) : Screen(Component.literal("Item
         val q = query.trim().lowercase()
         var list = all[source].orEmpty().filter { q.isEmpty() || q in it.name.lowercase() || q in MenuSearch.textOf(it.stack) }
         list = if (sortByAmount) list.sortedBy { it.amount } else list.sortedBy { it.name.lowercase() }
-        if (descending == sortByAmount) list = list.reversed()
+        if (descending) list = list.reversed()
         shown = list
         scroll = scroll.coerceIn(0, maxScroll())
     }
@@ -218,10 +218,10 @@ class ItemOverview(private val parent: Screen?) : Screen(Component.literal("Item
         val lines = ArrayList<Component>(getTooltipFromItem(minecraft, e.stack))
         lines += Component.empty()
         lines += Component.literal("Total: ").withStyle(ChatFormatting.GRAY)
-            .append(Component.literal("%,d".format(e.amount)).withStyle(ChatFormatting.YELLOW))
+            .append(Component.literal("%,d".format(java.util.Locale.ROOT, e.amount)).withStyle(ChatFormatting.YELLOW))
         for (p in e.places.sortedByDescending { it.amount }.take(8)) {
             lines += Component.literal(" ${p.label}: ").withStyle(ChatFormatting.DARK_GRAY)
-                .append(Component.literal("%,d".format(p.amount)).withStyle(ChatFormatting.GRAY))
+                .append(Component.literal("%,d".format(java.util.Locale.ROOT, p.amount)).withStyle(ChatFormatting.GRAY))
         }
         if (e.places.size > 8) lines += Component.literal(" +${e.places.size - 8} more").withStyle(ChatFormatting.DARK_GRAY)
         if (e.places.any { it.command != null } && Hypixel.onHypixel) lines += Component.literal("Click to open").withStyle(ChatFormatting.YELLOW)

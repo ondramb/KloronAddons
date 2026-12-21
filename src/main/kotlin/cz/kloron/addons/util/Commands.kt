@@ -39,7 +39,7 @@ object Commands {
     private fun line(label: String, amount: Long, command: String?): Component {
         val text = Component.literal("  ▸ ").withStyle(ChatFormatting.DARK_GRAY)
             .append(Component.literal(label).withStyle(ChatFormatting.WHITE))
-            .append(Component.literal("  x" + "%,d".format(amount)).withStyle(ChatFormatting.GRAY))
+            .append(Component.literal("  x" + "%,d".format(java.util.Locale.ROOT, amount)).withStyle(ChatFormatting.GRAY))
         if (command == null) return text
         return text.withStyle { s ->
             s.withClickEvent(ClickEvent.RunCommand("/$command"))

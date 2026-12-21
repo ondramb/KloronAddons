@@ -236,7 +236,7 @@ object DoubleOrNothing {
     fun dropRows(): List<Slayer.Row> {
         if (!Config.helmetPanel.value || Config.helmetCompact.value || !worn) return emptyList()
         val out = ArrayList<Slayer.Row>()
-        out += Slayer.Row.Title("${views[Config.helmetSource.value]} drops - ${Config.helmetView.label}", 0xFFFFAA00.toInt())
+        out += Slayer.Row.Title("${views[Config.helmetSource.value].removeSuffix(" drops")} drops - ${Config.helmetView.label}", 0xFFFFAA00.toInt())
         lists(out)
         return if (out.size > 1) out else emptyList()
     }
