@@ -154,6 +154,12 @@ object Slayer {
     private var manualPauseAt = 0L
     val manuallyPaused get() = manualPauseAt > 0L
 
+    /**
+     * Slaying right now: a quest, on the island you last slayed on, with progress, a hit or a boss in the
+     * last 30 s. Drops and sack items outside that (mining, farming with a quest still open) are no slayer profit.
+     */
+    val slayingNow get() = type != null && !away && System.currentTimeMillis() - lastActivity < 30_000L
+
     /** Since when the timers have stood still (paused by you, or idle past the limit), 0 while they run. */
     /** When the idle limit ran out, 0 while you are slaying. */
     private fun idleStart(now: Long) = if (idleMs > 0 && lastActivity > 0 && now - lastActivity > idleMs) lastActivity + idleMs else 0L
@@ -289,7 +295,8 @@ object Slayer {
     // ---- chat -----------------------------------------------------------------------------------
     /** Your boss is in the world while the quest still counts as grinding (after a cocoon the quest line comes late). */
     fun onBossVisible() {
-        if (phase != Phase.GRINDING) return
+        // after a cocoon the quest can still read as slain while its next boss hatches: a body first seen after the kill is that boss
+        if (phase != Phase.GRINDING && !(phase == Phase.SLAIN && SlayerWorld.bossSeenAt > endedAt)) return
         onBossSpawn()
         bossSpawn = SlayerWorld.bossSeenAt
     }

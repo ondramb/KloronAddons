@@ -9,15 +9,19 @@ import net.minecraft.client.Minecraft
 object Ragnarock {
     private const val DURATION = 10_000L
     private var castAt = 0L
+    /** Last "CASTING IN ..." seen while holding the axe: players switch to their weapon right as it ends. */
+    private var channelAt = 0L
     // "CASTING" with no "IN 3s" after it: the channel is over and the strength is on
     val castingRegex = Regex("CASTING(?! IN)")
 
     @JvmStatic
     fun onActionBar(text: String) {
-        if (!Config.ragnarock.value || !Hypixel.inSkyblock || !castingRegex.containsMatchIn(text)) return
-        val held = Minecraft.getInstance().player?.mainHandItem?.hoverName?.string ?: return
-        if (!held.contains("Ragnarock")) return
+        if (!Config.ragnarock.value || !Hypixel.inSkyblock || !text.contains("CASTING")) return
+        val holding = Minecraft.getInstance().player?.mainHandItem?.hoverName?.string?.contains("Ragnarock") == true
         val now = System.currentTimeMillis()
+        if (!castingRegex.containsMatchIn(text)) { if (holding) channelAt = now; return }
+        // the axe in hand, or the channel just ran out with it (you switched to your weapon on "CASTING")
+        if (!holding && now - channelAt > 1_500L) return
         // the action bar repeats "CASTING" for about 1.5 s: one cast per channel
         if (now - castAt > 3_000L) castAt = now
     }

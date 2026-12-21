@@ -74,7 +74,7 @@ object SlayerProfit {
         val purse = lines.firstNotNullOfOrNull { purseRegex.find(it) }?.groupValues?.get(1)?.replace(",", "")?.toLongOrNull() ?: return
         val delta = purse - lastPurse
         // shortcut: any small coin gain outside menus counts while on a quest; upgrade if other coin sources show up
-        if (lastPurse >= 0 && delta in 1..100_000 && Slayer.type != null && net.minecraft.client.Minecraft.getInstance().gui.screen() == null) {
+        if (lastPurse >= 0 && delta in 1..100_000 && Slayer.slayingNow && net.minecraft.client.Minecraft.getInstance().gui.screen() == null) {
             for (d in listOf(session, total)) d.mobCoins += delta
             dirty = true
         }
@@ -88,7 +88,7 @@ object SlayerProfit {
     val sackRegex = Regex("^\\s*\\+([\\d,]+) (.+) \\(([^()]+)\\)\\s*$")
 
     fun onChat(message: Component) {
-        if (!Config.slayers.value || Slayer.type == null) return
+        if (!Config.slayers.value || !Slayer.slayingNow) return
         val text = message.string.stripFormatting().trim()
         dropRegex.matchEntire(text)?.let { m ->
             var name = Prices.clean(m.groupValues[1].removeSurrounding("(", ")"))

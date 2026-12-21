@@ -351,8 +351,8 @@ object SlayerWorld {
     private var demonsLanded = true
     private var demonHurt = false
     private val demonHpRegex = Regex("([\\d.,]+[kMB]?)/([\\d.,]+[kMB]?)")
-    /** How long the demons fly before they land and can be hit; measured in each split. */
-    private var demonFallMs = 2_500L
+    /** How long the demons fly before they land and can be hit; measured in each split (clips: 2.15 to 2.5 s). */
+    private var demonFallMs = 2_300L
     /** Seconds until the demons land, while they are still in the air. */
     val demonSeconds: Double?
         get() = if (demonsLanded || !Config.blazeDemonTimer.value) null
@@ -378,8 +378,10 @@ object SlayerWorld {
             // a hit that landed proves they could be hit by then (keep the shortest); the ground is reported
             // late: they can be hit about 0.35 s before it (players saw the timer that much late)
             // shortcut: fixed 350 ms correction, measure it again if the timer is reported off
-            val fall = if (demonHurt) minOf(now - demonsAt, demonFallMs) else if (grounded) now - demonsAt - 350L else null
-            fall?.takeIf { it in 1_000L..8_000L }?.let { demonFallMs = it }
+            // the server's timing varies from split to split: move halfway to each new measurement, up or down
+            val fall = if (demonHurt) now - demonsAt else if (grounded) now - demonsAt - 350L else null
+            // a split seen late (demons loaded far away) or a very late first hit is no measurement
+            fall?.takeIf { it in 1_500L..3_500L }?.let { demonFallMs = (demonFallMs + it) / 2 }
         }
         ownBoss = if (skeleton != null && pigman != null) (if (splits % 2 == 1) skeleton else pigman) else skeleton ?: pigman
     }
