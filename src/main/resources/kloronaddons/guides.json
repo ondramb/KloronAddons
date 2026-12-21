@@ -1,0 +1,394 @@
+{
+ "guides": [
+  {
+   "id": "mf-slayers",
+   "title": "Max Magic Find for slayers",
+   "area": "Slayers",
+   "author": "Kloron",
+   "stat": "Magic Find",
+   "variants": [
+    "Zombie",
+    "Spider",
+    "Wolf",
+    "Ender",
+    "Blaze",
+    "Vampire"
+   ],
+   "groups": [
+    {
+     "name": "Permanent",
+     "items": [
+      {
+       "name": "Combat level",
+       "max": 20,
+       "step": 1,
+       "note": "Up to +20 at Combat 60."
+      },
+      {
+       "name": "Pet Score",
+       "max": 13,
+       "step": 1,
+       "note": "+13 at 500 Pet Score.",
+       "only": [
+        "Zombie",
+        "Spider",
+        "Wolf",
+        "Ender",
+        "Blaze"
+       ]
+      },
+      {
+       "name": "Magic Find account upgrade",
+       "max": 5,
+       "step": 1,
+       "note": "Community Shop, 5 levels."
+      },
+      {
+       "name": "Divine Gifts consumed",
+       "max": 5,
+       "step": 1,
+       "note": "+1 each, 5 at most."
+      },
+      {
+       "name": "Magic Find attribute",
+       "max": 5,
+       "step": 0.5,
+       "note": "Cinderbat Shard, level 10.",
+       "only": [
+        "Zombie",
+        "Spider",
+        "Wolf",
+        "Ender",
+        "Blaze"
+       ]
+      },
+      {
+       "name": "Diana's Bookshelf consumed",
+       "max": 1
+      },
+      {
+       "name": "Necron's Ladder consumed",
+       "max": 1
+      },
+      {
+       "name": "Your slayer's level",
+       "max": 10,
+       "step": 1,
+       "note": "Up to +10 at the highest level, only against that slayer's boss.",
+       "perVariant": true,
+       "flat": true
+      },
+      {
+       "name": "Undead Fortune attribute",
+       "max": 5,
+       "step": 0.5,
+       "note": "Drowned Shard, level 10.",
+       "only": [
+        "Zombie"
+       ],
+       "flat": true
+      },
+      {
+       "name": "Arthropod Fortune attribute",
+       "max": 5,
+       "step": 0.5,
+       "note": "Black Widow Shard, level 10.",
+       "only": [
+        "Spider"
+       ],
+       "flat": true
+      },
+      {
+       "name": "Animal Fortune attribute",
+       "max": 5,
+       "step": 0.5,
+       "note": "Wild Hog Shard, level 10.",
+       "only": [
+        "Wolf"
+       ],
+       "flat": true
+      },
+      {
+       "name": "Arcane Fortune attribute",
+       "max": 5,
+       "step": 0.5,
+       "note": "Hideonwall Shard, level 10. Only Sven Packmaster T5 is Arcane.",
+       "only": [
+        "Wolf"
+       ],
+       "flat": true
+      },
+      {
+       "name": "Forager's Fortune attribute",
+       "max": 5,
+       "step": 0.5,
+       "note": "Silkbreeze Shard, level 10. Works on Foraging Islands, where you fight Sven.",
+       "only": [
+        "Wolf"
+       ],
+       "flat": true
+      },
+      {
+       "name": "Witch stew for the boss's type",
+       "max": 1,
+       "note": "Kept forever, from a Year of the Witch. Undead, Arthropod, Animal, Ender or Infernal.",
+       "only": [
+        "Zombie",
+        "Spider",
+        "Wolf",
+        "Ender",
+        "Blaze"
+       ],
+       "flat": true,
+       "perVariant": true
+      },
+      {
+       "name": "Witch stew: Arcane",
+       "max": 1,
+       "note": "Spellweaver's Soup. Only Sven Packmaster T5 is Arcane.",
+       "only": [
+        "Wolf"
+       ],
+       "flat": true
+      }
+     ]
+    },
+    {
+     "name": "Accessories",
+     "items": [
+      {
+       "name": "Four-leaf Clover",
+       "max": 4,
+       "detect": "item:FOUR_LEAF_CLOVER",
+       "only": [
+        "Zombie",
+        "Spider",
+        "Wolf",
+        "Ender",
+        "Blaze"
+       ],
+       "extra": true,
+       "note": "Only from Shen's Auction, so it counts toward the maximum once you tick it."
+      },
+      {
+       "name": "Pulse Heirloom",
+       "max": 2,
+       "step": 0.5,
+       "note": "Ring 0.5, Artifact 1, Relic 1.5, Heirloom 2.",
+       "detect": "stat:PULSE_RING",
+       "only": [
+        "Zombie",
+        "Spider",
+        "Wolf",
+        "Ender",
+        "Blaze"
+       ]
+      },
+      {
+       "name": "Anguish Artifact",
+       "max": 1.5,
+       "step": 0.5,
+       "note": "Talisman 0.5, Ring 1, Artifact 1.5.",
+       "detect": "stat:ANGUISH_",
+       "only": [
+        "Zombie",
+        "Spider",
+        "Wolf",
+        "Ender",
+        "Blaze"
+       ]
+      },
+      {
+       "name": "Beastslayer's Codex",
+       "max": 1,
+       "note": "Only once it is Mythic (Bestiary milestone 300).",
+       "detect": "stat:BEASTSLAYERS_CODEX",
+       "only": [
+        "Zombie",
+        "Spider",
+        "Wolf",
+        "Ender",
+        "Blaze"
+       ]
+      },
+      {
+       "name": "PhD Grimoire",
+       "max": 4,
+       "step": 1,
+       "note": "Magic Find on Animals. Statement 1, Studies 2, Thesis 3, Grimoire 4.",
+       "only": [
+        "Wolf"
+       ],
+       "flat": true,
+       "detect": "item:PHD_GRIMOIRE"
+      }
+     ]
+    },
+    {
+     "name": "Gear",
+     "items": [
+      {
+       "name": "Looting VII",
+       "max": 25,
+       "step": 2.5,
+       "note": "On your weapon. Level 5 gives 15, 6 gives 20.",
+       "only": [
+        "Zombie",
+        "Spider",
+        "Wolf",
+        "Ender",
+        "Blaze"
+       ]
+      },
+      {
+       "name": "Habanero Tactics",
+       "max": 20,
+       "step": 1,
+       "note": "On your armor, up to +5 a piece. Slayer weapons against slayer bosses, only with a Gummy Bear active.",
+       "only": [
+        "Zombie",
+        "Spider",
+        "Wolf",
+        "Ender",
+        "Blaze"
+       ],
+       "flat": true
+      },
+      {
+       "name": "Extremely Real Shuriken",
+       "max": 5,
+       "note": "Throw it at the boss before it dies.",
+       "detect": "item:FAKE_SHURIKEN",
+       "flat": true
+      },
+      {
+       "name": "Shriveled Bracelet",
+       "max": 5,
+       "note": "Equipment, only for Tarantula Broodfather.",
+       "detect": "item:SHRIVELED_BRACELET",
+       "only": [
+        "Spider"
+       ],
+       "flat": true
+      }
+     ]
+    },
+    {
+     "name": "Buffs to have on",
+     "items": [
+      {
+       "name": "Booster Cookie",
+       "max": 10,
+       "detect": "buff:Cookie Buff"
+      },
+      {
+       "name": "God Potion",
+       "note": "Has Magic Find IV in it. The mixins below need it.",
+       "detect": "buff:God Potion",
+       "only": [
+        "Zombie",
+        "Spider",
+        "Wolf",
+        "Ender",
+        "Blaze"
+       ],
+       "max": 10
+      },
+      {
+       "name": "Wolf Fur Mixin",
+       "max": 5,
+       "note": "Against slayer bosses, unless the boss hits you first.",
+       "detect": "buff:Wolf Fur",
+       "only": [
+        "Zombie",
+        "Spider",
+        "Wolf",
+        "Ender",
+        "Blaze"
+       ],
+       "flat": true
+      },
+      {
+       "name": "Celestial Mason Jar",
+       "max": 1,
+       "note": "A mixin.",
+       "detect": "buff:Mason Jar",
+       "only": [
+        "Zombie",
+        "Spider",
+        "Wolf",
+        "Ender",
+        "Blaze"
+       ]
+      },
+      {
+       "name": "Re-heated Gummy Polar Bear",
+       "note": "Turns on Habanero Tactics.",
+       "detect": "gummy",
+       "only": [
+        "Zombie",
+        "Spider",
+        "Wolf",
+        "Ender",
+        "Blaze"
+       ]
+      },
+      {
+       "name": "Beacon: Magic Find",
+       "max": 3,
+       "step": 0.5,
+       "note": "Beacon V, set to Magic Find."
+      },
+      {
+       "name": "Century Cake of the Next Dungeon Floor",
+       "max": 1
+      }
+     ]
+    },
+    {
+     "name": "Extras: count once ticked",
+     "items": [
+      {
+       "name": "Coldfused dagger",
+       "max": 2,
+       "note": "The Entropy Suppressor reforge, instead of a damage one.",
+       "only": [
+        "Blaze"
+       ],
+       "extra": true
+      },
+      {
+       "name": "Aatrox: Pathfinder",
+       "max": 40,
+       "note": "+20, doubled on slayer bosses. As mayor or minister.",
+       "detect": "perk:Pathfinder",
+       "only": [
+        "Zombie",
+        "Spider",
+        "Wolf",
+        "Ender",
+        "Blaze"
+       ],
+       "extra": true,
+       "flat": true
+      },
+      {
+       "name": "Jerry: Statspocalypse",
+       "percent": 10,
+       "note": "+10% on the Magic Find your /stats menu shows.",
+       "detect": "perk:Statspocalypse",
+       "only": [
+        "Zombie",
+        "Spider",
+        "Wolf",
+        "Ender",
+        "Blaze"
+       ],
+       "extra": true
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

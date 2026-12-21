@@ -480,6 +480,7 @@ object Slayer {
             val m = levelRegex.matchEntire(line)
             if (m != null) out += Row.Stat("${t.slayer} level", m.groupValues[2] + (m.groupValues[3].takeIf { it.isNotEmpty() }?.let { " - $it XP to next" } ?: " (max)"))
         }
+        GummyBear.slayerRow()?.let { out += it }
         return out
     }
 

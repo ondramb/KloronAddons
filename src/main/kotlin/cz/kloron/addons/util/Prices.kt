@@ -32,14 +32,35 @@ object Prices {
     private var loadedAt = 0L
 
     /** Aatrox's "Slashed Pricing" is on (as mayor or minister): slayer quests cost half. */
-    @Volatile var slashedPricing = false
+    val slashedPricing get() = mayor?.perks?.containsKey("Slashed Pricing") == true
+
+    /** Who is in office since Late Spring 27 of [year]: perks of the mayor and the minister, name -> description. */
+    class Mayor(val year: Int, val perks: Map<String, String>)
+    @Volatile var mayor: Mayor? = null
         private set
+    @Volatile private var mayorAt = 0L
+
+    /** Only the election data, in the background, when it is older than [maxAge]. */
+    fun ensureMayor(maxAge: Long) {
+        val now = System.currentTimeMillis()
+        if (now - mayorAt < maxAge.coerceAtMost(if (mayor == null) 2 * 60_000L else maxAge)) return
+        mayorAt = now
+        Thread(::loadMayor, "KloronAddons-Mayor").apply { isDaemon = true }.start()
+    }
+
+    private fun loadMayor() {
+        try {
+            val m = JsonParser.parseString(get(ELECTION)).asJsonObject.getAsJsonObject("mayor")
+            val perks = m.getAsJsonArray("perks").map { it.asJsonObject } + listOfNotNull(m.getAsJsonObject("minister")?.getAsJsonObject("perk"))
+            mayor = Mayor(m.getAsJsonObject("election").get("year").asInt, perks.associate { it.get("name").asString to (it.get("description")?.asString ?: "") })
+        } catch (e: Exception) { KloronAddons.LOGGER.warn("Could not load the mayor: {}", e.toString()) }
+    }
 
     val loaded get() = bazaar.isNotEmpty() || bins.isNotEmpty()
 
     private val client by lazy { HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build() }
 
-    private fun get(url: String) = client.send(
+    fun get(url: String): String = client.send(
         HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(20))
             .header("User-Agent", "KloronAddons/${KloronAddons.VERSION}").GET().build(),
         HttpResponse.BodyHandlers.ofString()
@@ -68,12 +89,7 @@ object Prices {
             try {
                 bins = JsonParser.parseString(get(LOWEST_BIN)).asJsonObject.entrySet().associate { (id, v) -> id to v.asDouble }
             } catch (e: Exception) { KloronAddons.LOGGER.warn("Could not load lowest BIN prices: {}", e.toString()) }
-            try {
-                val mayor = JsonParser.parseString(get(ELECTION)).asJsonObject.getAsJsonObject("mayor")
-                val perks = mayor.getAsJsonArray("perks").map { it.asJsonObject.get("name").asString } +
-                    listOfNotNull(mayor.getAsJsonObject("minister")?.getAsJsonObject("perk")?.get("name")?.asString)
-                slashedPricing = "Slashed Pricing" in perks
-            } catch (e: Exception) { KloronAddons.LOGGER.warn("Could not load the mayor: {}", e.toString()) }
+            loadMayor()
             loading = false
         }, "KloronAddons-Prices").apply { isDaemon = true }.start()
     }

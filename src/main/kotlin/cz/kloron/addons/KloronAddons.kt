@@ -40,6 +40,7 @@ object KloronAddons : ClientModInitializer {
     private var pendingConfig = false
     private var pendingOverview = false
     private var pendingHud = false
+    private var pendingGuide = false
     private var pendingHeld = false
 
     override fun onInitializeClient() {
@@ -62,6 +63,7 @@ object KloronAddons : ClientModInitializer {
                         ).executes { Msg.chat("Usage: /ka find <item name>"); 1 })
                         .then(ClientCommands.literal("items").executes { pendingOverview = true; 1 })
                         .then(ClientCommands.literal("hud").executes { pendingHud = true; 1 })
+                        .then(ClientCommands.literal("guide").executes { pendingGuide = true; 1 })
                         .then(ClientCommands.literal("helditem").executes { pendingHeld = true; 1 })
                         .then(ClientCommands.literal("alert")
                             .then(ClientCommands.literal("add").then(
@@ -132,6 +134,10 @@ object KloronAddons : ClientModInitializer {
                 pendingHeld = false
                 cz.kloron.addons.ui.HeldItemScreen.open()
             }
+            if (pendingGuide) {
+                pendingGuide = false
+                mc.gui.setScreen(cz.kloron.addons.guide.GuideScreen())
+            }
             if (pendingHud) {
                 pendingHud = false
                 mc.gui.setScreen(cz.kloron.addons.ui.HudEditorScreen(null))
@@ -151,6 +157,8 @@ object KloronAddons : ClientModInitializer {
             cz.kloron.addons.slayer.SlayerProfit.watchMenus()
             cz.kloron.addons.mining.Mining.tick()
             cz.kloron.addons.util.BuffWarnings.tick()
+            cz.kloron.addons.util.SkyBlockEvents.tick()
+            cz.kloron.addons.guide.Guides.tick()
         }
 
         // "/ec" -> "/storage" (only the bare command typed by the player, see StorageOverlay.rewriteCommand)
@@ -174,6 +182,8 @@ object KloronAddons : ClientModInitializer {
                 cz.kloron.addons.slayer.DoubleOrNothing.onChat(message)
                 cz.kloron.addons.slayer.SlayerProfit.onChat(message)
                 cz.kloron.addons.mining.Mining.onChat(message)
+                cz.kloron.addons.slayer.GummyBear.onChat(message.string)
+                cz.kloron.addons.util.SkyBlockEvents.onChat(message.string)
             }
         }
 

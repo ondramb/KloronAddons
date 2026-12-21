@@ -25,7 +25,9 @@ Open the settings with **`/ka`**. Almost everything starts **off**, so you turn 
 | **Slayer helper** | Boss timer, PBs, profit per hour, boss highlight, Blaze and Sven helpers |
 | **Mining** | Pickaxe ability timer and a forge overlay that counts to the second |
 | **Themes** | 14 themes + your own, for menus, tooltips and the scoreboard |
-| **Chat** | Translator, custom alerts, copy, compact chat, timestamps |
+| **Guides** | Checklists that add up what you have, like the maximum Magic Find for each slayer, `/ka guide` |
+| **Event notifier** | Alerts before the SkyBlock events you pick |
+| **Chat** | Translator, custom alerts, copy, compact chat, timestamps, Guild / Party / Co-op filter buttons |
 | **Name styles** | Animated names and new level colours, seen by other users |
 
 ---
@@ -64,6 +66,7 @@ Turn on **Slayer helper** in the Slayers category.
 - **Alerts**: BOSS SPAWNED, MINIBOSS, QUEST FAILED, plus your kill time in chat and **`/ka pb`** for every PB.
 - **Boss highlight**: outline or box, never through walls, optionally Rainbow. A line from your crosshair leads to your boss.
 - **Inferno Demonlord**: which attunement and dagger to use, written right on the boss, a fire pillar countdown and a demon landing timer.
+- **Gummy Bear timer**: how long your Re-heated Gummy Polar Bear lasts, in its own panel or as a line in the slayer panel. Eating another adds its hour.
 - **Sven T5**: marks the chief wolf that holds the soul.
 - **Double or Nothing tracker**: what your helmet doubled and deleted, and its worth. Click a drop in your inventory to edit or remove it.
 - **Pause, Reset and idle pause**, so AFK time doesn't spoil your averages.
@@ -77,12 +80,19 @@ Move every panel with the **HUD editor** (`/ka hud`): drag it, scroll to resize,
 - **Fiesta Flask timer**: how long your flask has left, paused outside a Mining Fiesta.
 - **Forge overlay**: every forge slot counts down to the second, anywhere, and a chat message tells you when it's done. Gemstone Gauntlet kills take 1 second off each.
 
+### Guides (`/ka guide`)
+- **Checklists** of what to have for a part of the game: tick what you own and see what it adds up to. The first one is the most Magic Find for every slayer.
+- **Detect what I have** (optional) ticks buffs, mayor perks and items the mod can see by itself.
+- **Community guides** (optional): [submit yours](../../issues/new?template=guide.yml); it shows up in the mod once it is approved.
+
 ### Chat
 - **Translator**: Shift-click a message to translate it (only that message goes to Google Translate).
 - **Chat alerts**: show a big title with a sound when a line contains your text (`/ka alert add`).
+- **Filter buttons** right above the chat: All, Guild, Party or Co-op only. Movable in the HUD editor.
 - **Right-click to copy**, **compact chat** `(x3)`, **timestamps**, **infinite chat history**, and hiding server switch messages.
 
 ### World
+- **Event notifier**: an alert before 24 SkyBlock events (Dark Auction, Spooky Festival, Traveling Zoo, elections, ...), including those of certain mayors. You pick which ones and how many minutes ahead.
 - **Fullbright** with a toggle key.
 - **Held item size and position** (`/ka helditem`), slower hit animation, your size in third person.
 - **Hide the fire** on your screen.
@@ -128,6 +138,8 @@ Join the **[Discord](https://discord.gg/MWUa3jFdb7)** for updates (pick the Upda
 - **Nothing about you is sent.** The only network use is:
   - the update check (GitHub)
   - item prices (Hypixel bazaar, lb.tricked.pro, Coflnet), only while a profit panel needs them
+  - the current mayor (Hypixel), only with the event notifier or guide detection on
+  - community guides (GitHub), only when you turn them on
   - the opt-in user list
   - the opt-in translator, which sends only the message you click
 - The Music panel, when you turn it on, runs a small PowerShell script from the jar (`media.ps1`, readable in the source) that reads what Windows says is playing. It works only on your PC.
@@ -141,13 +153,14 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.10.0**: New guides (`/ka guide`): checklists that add up what you have, starting with the maximum Magic Find for each slayer, with optional detection and guides from other players once approved. New event notifier (World) for 24 SkyBlock events, each with its own switch. New All / Guild / Party / Co-op filter buttons above the chat, movable in the HUD editor. New Gummy Bear timer (Slayers), in its own panel or in the slayer panel.
 - **1.9.3**: Blaze demon timer learns from every split, up and down (the server's timing varies), and starts at 2.3 s instead of 2.5 s. After a cocoon, the attunement and dagger helper show as soon as the next boss hatches. The slayer profit tracker counts drops, sack items and mob coins only while you slay, not while you mine or farm with a quest open. The Ragnarock timer also starts when you switch to your weapon right as the cast ends.
 - **1.9.2**: The coloured edge can be hidden on one panel only (Shift + right-click it in the HUD editor). Double or Nothing drops are edited and removed with the same Edit / Remove menu as the slayer profit. On big GUI scales every settings category fits and the HUD editor's help wraps; its "Held item..." button moved next to "Reset all", off the profit panel. The Music panel follows the panel background setting, the Double or Nothing panel in your inventory takes your panel colour and reads well on light themes, pillar and demon timers follow Colour vision, sliders below zero can be typed. Feature switches start off and their settings start at sensible values (a new Slayer helper shows its panel and alerts). Ragnarock and Fiesta Flask timers start where they don't cover other timers.
-- **1.9.1**: After a cocoon, the next boss is picked up as soon as it spawns: the Blaze attunement and dagger helper and the boss timer no longer start about 5 s late, and the profit tracker still counts that spawn's cost.
 
 <details>
 <summary>Older versions</summary>
 
+- **1.9.1**: After a cocoon, the next boss is picked up as soon as it spawns: the Blaze attunement and dagger helper and the boss timer no longer start about 5 s late, and the profit tracker still counts that spawn's cost.
 - **1.9.0**: New buff ending warning (Items): a title and a chat message when a God Potion, Cookie Buff or mixin from the tab list is about to end, with how many minutes before (1 by default). New in the Attribute Menu: Shift + left-click an attribute to open its shard on the bazaar. Ragnarock timer fixed: it starts at Hypixel's "CASTING" and shows big, like the demon timer. Options added in an update now start off, like everything for a new player. You can click a slider's number in the settings and type it.
 - **1.8.24**: New Fiesta Flask timer (Mining): time left from the tab list, "paused" outside a Mining Fiesta. New Ragnarock timer (Items): the 10 s of strength after casting. The slayer panel counts cocooned bosses and mobs. The boss timer now starts when your boss appears, so times match other mods. Typing a comma on Hypixel's sign inputs (like the auction price) gives a dot. Enchanted book names are light purple.
 - **1.8.23**: Double or Nothing tracker with REI: REI's item list no longer moves down for it, its buttons, list and scrollbars stay on top and work, and removing a drop works over REI's area too. Dungeon chest drops count as Dungeon chests also during a slayer quest.

@@ -10,7 +10,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
  */
 object HudLayout {
     /** [panel]: a box with a background and a coloured edge (big texts have neither). */
-    class Element(val id: String, val name: String, val defX: Float, val defY: Float, val defScale: Float = 1f, val panel: Boolean = false) {
+    class Element(val id: String, val name: String, val defX: Float, val defY: Float, val defScale: Float = 1f, val panel: Boolean = false,
+                  /** Where it sits until you move it, from its height on screen (for something that follows another thing). */
+                  val anchor: ((Int) -> Pair<Int, Int>)? = null) {
         var x = defX
         var y = defY
         var scale = defScale
@@ -25,6 +27,7 @@ object HudLayout {
         fun origin(w: Int, h: Int, screenW: Int, screenH: Int): Pair<Int, Int> {
             val sw = (w * scale).toInt()
             val sh = (h * scale).toInt()
+            if (anchor != null && x == defX && y == defY) return anchor(sh)
             return ((screenW - sw).coerceAtLeast(0) * x).toInt() to ((screenH - sh).coerceAtLeast(0) * y).toInt()
         }
     }
@@ -42,10 +45,13 @@ object HudLayout {
     val pickaxe = Element("mining.ability", "Pickaxe ability", 0.01f, 0.45f, panel = true)
     val forge = Element("mining.forge", "Forge", 0.01f, 0.05f, panel = true)
     val fiesta = Element("mining.fiesta", "Fiesta Flask", 0.01f, 0.65f, panel = true)
+    val gummy = Element("slayer.gummy", "Gummy Bear", 0.01f, 0.72f, panel = true)
     val ragnarock = Element("items.ragnarock", "Ragnarock", 0.5f, 0.76f)
     val music = Element("music", "Music", 0.99f, 0.75f, panel = true)
 
-    val all = listOf(slayerPanel, slayerProfit, alerts, pillar, demons, attunement, helmet, helmetDrops, pickaxe, forge, fiesta, ragnarock, music)
+    val chatTabs = Element("chat.tabs", "Chat filter buttons", 0f, 0.71f, anchor = ChatTabs::aboveChat)
+
+    val all = listOf(slayerPanel, slayerProfit, alerts, pillar, demons, attunement, helmet, helmetDrops, pickaxe, forge, fiesta, gummy, ragnarock, music, chatTabs)
 
     const val MIN_SCALE = 0.5f
     const val MAX_SCALE = 3f

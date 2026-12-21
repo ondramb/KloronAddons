@@ -1,0 +1,38 @@
+name: Submit a guide
+description: A checklist for /ka guide. It shows up in the mod once it is approved.
+title: "Guide: "
+body:
+  - type: input
+    id: title
+    attributes:
+      label: Title
+      placeholder: Max Mining Fortune for gemstones
+    validations:
+      required: true
+  - type: input
+    id: area
+    attributes:
+      label: Part of the game
+      placeholder: Mining
+    validations:
+      required: true
+  - type: input
+    id: stat
+    attributes:
+      label: Stat it adds up
+      description: Leave empty for a checklist without numbers.
+      placeholder: Mining Fortune
+  - type: textarea
+    id: checklist
+    attributes:
+      label: Checklist
+      description: |
+        `# Name` starts a group. Every other line is one item: `name | how much it adds | note`. The number and the note are optional.
+      placeholder: |
+        # Armor
+        Divan's Helmet | 30 | With 5 gemstones
+        Divan's Chestplate | 30
+        # Buffs
+        God Potion
+    validations:
+      required: true

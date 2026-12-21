@@ -38,15 +38,19 @@ object BuffWarnings {
         return out
     }
 
+    /** The buffs the tab list shows right now. */
+    fun active(): List<Pair<String, Long>> {
+        val tab = Minecraft.getInstance().gui.hud.tabList as cz.kloron.addons.mixin.PlayerTabOverlayAccessor
+        return effects(tab.`kloron$footer`()?.string?.stripFormatting()?.lines() ?: return emptyList())
+    }
+
     fun tick() {
         val now = System.currentTimeMillis()
         if (!Config.buffWarn.value || !Hypixel.inSkyblock || now - checkAt < 1000L) return
         checkAt = now
-        val tab = Minecraft.getInstance().gui.hud.tabList as cz.kloron.addons.mixin.PlayerTabOverlayAccessor
-        val lines = tab.`kloron$footer`()?.string?.stripFormatting()?.lines() ?: return
         // shortcut: the footer rounds ("1h" may mean up to 2h), so the warning comes when the shown time reaches the limit
         val limit = Config.buffWarnMinutes.value * 60_000L
-        for ((name, left) in effects(lines)) {
+        for ((name, left) in active()) {
             if (left > limit) { warned.remove(name); continue }
             if (!warned.add(name)) continue
             ChatAlerts.show("$name is ending!")

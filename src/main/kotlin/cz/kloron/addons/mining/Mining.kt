@@ -198,7 +198,7 @@ object Mining {
         }
     }
 
-    private fun countdown(ms: Long): String {
+    fun countdown(ms: Long): String {
         val s = ms / 1000
         return when {
             s >= 86_400 -> "${s / 86_400}d ${s % 86_400 / 3600}h"
@@ -412,7 +412,7 @@ object Mining {
     fun tick() {
         val now = System.currentTimeMillis()
         // development runs: test the forge widget reading once
-        if (!checked && System.getProperty("kloron.dev") == "true" && Minecraft.getInstance().level != null) { checked = true; checkForgeParser(); cz.kloron.addons.ui.Texts.checkShort(); check(cz.kloron.addons.ui.ItemExtras.abbreviate("Sharpness") == "Sh" && cz.kloron.addons.ui.ItemExtras.abbreviate("Ultimate Wise") == "UW" && cz.kloron.addons.ui.ItemExtras.abbreviate("Turbo-Cane") == "TC") { "book names" }; cz.kloron.addons.KloronAddons.LOGGER.info("Forge parser and short numbers self-check passed") }
+        if (!checked && System.getProperty("kloron.dev") == "true" && Minecraft.getInstance().level != null) { checked = true; checkForgeParser(); cz.kloron.addons.util.SkyBlockEvents.check(); cz.kloron.addons.guide.Guides.check(); cz.kloron.addons.ui.ChatTabs.check(); cz.kloron.addons.ui.Texts.checkShort(); check(cz.kloron.addons.ui.ItemExtras.abbreviate("Sharpness") == "Sh" && cz.kloron.addons.ui.ItemExtras.abbreviate("Ultimate Wise") == "UW" && cz.kloron.addons.ui.ItemExtras.abbreviate("Turbo-Cane") == "TC") { "book names" }; cz.kloron.addons.KloronAddons.LOGGER.info("Forge parser and short numbers self-check passed") }
         if (Hypixel.inSkyblock) { area(); readForgeMenu(now); gauntletKills(now); announceForges(now) }
         if (readyAt != 0L && now >= readyAt) ready()
         if (dirty && now - lastSave > 30_000L) saveLearned()

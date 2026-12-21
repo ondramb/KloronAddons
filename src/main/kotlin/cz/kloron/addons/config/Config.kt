@@ -388,6 +388,10 @@ object Config {
         "chat.translateTo", Category.CHAT, 0, cz.kloron.addons.util.ChatTranslator.languages.map { it.first },
         "Translate into", "The language messages are translated into."
     ).apply { enabledWhen = { chatTranslate.value } }
+    val chatTabs = toggle(
+        "chat.tabs", Category.CHAT, false,
+        "Chat filter buttons", "All, Guild, Party and Co-op buttons right above the open chat: show only that channel and scroll through it. Move them in the HUD editor. The filter stays on after you close chat, until you click All. Nothing is deleted."
+    )
     val chatAlerts = toggle(
         "chat.alerts", Category.CHAT, false,
         "Chat alerts", "Your own reminders: when a chat line contains your text, it shows big on your screen with a sound. Add one with the button or /ka alert add <text> | <title> (the title is optional), see and remove them with /ka alert list."
@@ -645,6 +649,35 @@ object Config {
         "Fiesta Flask timer", "How long your Fiesta Flask has left, read from the \"Active Effects\" at the bottom of the tab list. Hypixel counts it down only during a Mining Fiesta, so it shows \"paused\" otherwise. Move it with \"Edit HUD\"."
     )
 
+    val guideOpen = action(
+        "guide.open", Category.MENUS, "Guides", "Open",
+        "Checklists of what to have for a part of the game, e.g. the most Magic Find for slayers: tick what you have and see what it adds up to. Also /ka guide."
+    ) { net.minecraft.client.Minecraft.getInstance().gui.setScreen(cz.kloron.addons.guide.GuideScreen()) }
+    val guideDetect = toggle(
+        "guide.detect", Category.MENUS, false,
+        "Detect what I have", "Guides tick by themselves what the mod can see: buffs in the tab list, the mayor's perks, your Gummy Bear, items in your inventory and storage, and your Accessory Bag once you open it. The rest you tick yourself."
+    )
+    val guideCommunity = toggle(
+        "guide.community", Category.MENUS, false,
+        "Community guides", "Also shows guides by other players, each approved by the mod's author. Loads the list from GitHub; nothing about you is sent."
+    )
+    val eventNotify = toggle(
+        "events.notify", Category.WORLD, false,
+        "Event notifier", "A title and a chat message before a SkyBlock event starts. Pick the events below. It looks like your chat alerts (style, sound and colour in Chat). Loads the current mayor from Hypixel's public data; nothing about you is sent."
+    )
+    val eventNotifyMinutes = slider(
+        "events.minutes", Category.WORLD, 5, 1, 60,
+        "Tell me before", "How many minutes before an event starts. Drag, or click the number and type it.", " min"
+    ).apply { enabledWhen = { eventNotify.value }; disabledHint = "Turn on \"Event notifier\" first." }
+    val eventNotifyStart = toggle(
+        "events.start", Category.WORLD, true,
+        "Also when it starts", "A second alert the moment the event starts."
+    ).apply { enabledWhen = { eventNotify.value }; disabledHint = "Turn on \"Event notifier\" first." }
+    val eventToggles = cz.kloron.addons.util.SkyBlockEvents.all.associateWith { e ->
+        toggle("events.${e.key}", Category.WORLD, e.default, e.name, e.description)
+            .apply { enabledWhen = { eventNotify.value }; disabledHint = "Turn on \"Event notifier\" first." }
+    }
+
     /** The colour chosen for a HUD panel, or null for its own. */
     fun panelColorOf(e: cz.kloron.addons.ui.HudLayout.Element): Int? = when (e) {
         cz.kloron.addons.ui.HudLayout.slayerPanel -> slayerPanelColor
@@ -668,6 +701,14 @@ object Config {
         "slayer.blazeDemonTimer", Category.SLAYERS, true,
         "Demon timer", "When the Demonlord splits, a big countdown until its two demons land and can be hit. It learns the time from your own fights. Move it in the HUD editor, e.g. to the middle of the screen."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val gummyBear = toggle(
+        "slayer.gummyBear", Category.SLAYERS, false,
+        "Gummy Bear timer", "How long your Re-heated Gummy Polar Bear lasts: an hour from the chat message when you eat one, and another hour for each one you eat before it ends. Works without a slayer quest and keeps counting while you are offline. Move it with \"Edit HUD\"."
+    )
+    val gummyBearPlace = choice(
+        "slayer.gummyBearPlace", Category.SLAYERS, 0, listOf("Own panel", "Slayer panel"),
+        "Gummy Bear timer place", "Its own small panel, or one more line in the slayer panel (then it shows only when that panel does)."
+    ).apply { enabledWhen = { gummyBear.value }; disabledHint = "Turn on \"Gummy Bear timer\" first." }
     val blazeHideDaggerWarnings = toggle(
         "slayer.blazeHideWarnings", Category.SLAYERS, false,
         "Hide dagger warnings", "Hides \"Strike using the ... attunement on your dagger!\" and \"Your hit was reduced by Hellion Shield!\" in chat."
@@ -736,6 +777,8 @@ object Config {
         group("Name style", null, nameStyle, nameFont, nameColor1, nameColor2, styleRank)
         group("Enchanted books", itemBookTier, itemBookName)
         group("Buff ending warning", buffWarn, buffWarnMinutes)
+        group("Guides", null, guideOpen, guideDetect, guideCommunity)
+        group("Event notifier", eventNotify, eventNotifyMinutes, eventNotifyStart, *eventToggles.values.toTypedArray())
         group("Fullbright", fullbright, fullbrightStrength)
         group("Held item", null, heldItemEdit, heldItemSize, heldItemX, heldItemY, heldItemEmptyVanilla)
         group("Slayer HUD", slayerHud, slayerPanelInfo, panelQuestTime, panelPb, panelAvgKill, panelAvgSpawn, panelAvgQuest, panelLastKill, panelTotal, panelSession, panelPerHour, panelCocoons, panelLevel, slayerPanelColor, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerBests)
@@ -746,7 +789,7 @@ object Config {
         group("Line to your boss", slayerLine, slayerLineWidth)
         group("Pickaxe ability", miningAbility, miningAbilityAlert, pickaxeColor)
         group("Forge", miningForge, miningForgeNotify, forgeColor)
-        group("Blaze", null, blazeAttunement, blazeAttunementLabel, blazePillars, blazeDemonTimer, blazeHideDaggerWarnings, blazeHideFire)
+        group("Blaze", null, blazeAttunement, blazeAttunementLabel, blazePillars, blazeDemonTimer, gummyBear, gummyBearPlace, blazeHideDaggerWarnings, blazeHideFire)
         group("Sven solver", svenSolver, slayerSolverColor)
     }
 
@@ -896,6 +939,7 @@ object Config {
                 val o = e.asJsonObject
                 cz.kloron.addons.util.ChatAlerts.rules += cz.kloron.addons.util.ChatAlerts.Rule(o.get("match").asString, o.get("title")?.asString ?: "")
             }
+            cz.kloron.addons.slayer.GummyBear.endsAt = root.get("gummyEnd")?.asLong ?: 0L
             listedAs = root.get("listedAs")?.takeIf { it.isJsonPrimitive }?.asString
             listedStyle = root.get("listedStyle")?.takeIf { it.isJsonPrimitive }?.asString
             // turns the update check on once for everyone (new players got it off); turning it off later stays off
@@ -926,6 +970,7 @@ object Config {
             root.add("chatAlerts", com.google.gson.JsonArray().apply {
                 cz.kloron.addons.util.ChatAlerts.rules.forEach { r -> add(JsonObject().apply { addProperty("match", r.match); addProperty("title", r.title) }) }
             })
+            root.addProperty("gummyEnd", cz.kloron.addons.slayer.GummyBear.endsAt)
             listedAs?.let { root.addProperty("listedAs", it) }
             root.addProperty("updateCheckOnce", true)
             listedStyle?.let { root.addProperty("listedStyle", it) }
