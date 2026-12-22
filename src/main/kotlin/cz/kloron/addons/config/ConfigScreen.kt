@@ -19,8 +19,9 @@ import net.minecraft.world.item.Items
  * Settings screen opened with /ka or /kloronaddons.
  * Layout: header (title, search, close) - sidebar with categories - scrollable list of option cards.
  * Every change is applied and saved immediately, so there is no "save" button to forget.
+ * [onlyNew] opens it on the settings the last update added, until a category is clicked.
  */
-class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("KloronAddons")) {
+class ConfigScreen(private val parent: Screen?, private var onlyNew: Boolean = false) : Screen(Component.literal("KloronAddons")) {
     private companion object {
         const val HEADER_H = 30
         const val SIDEBAR_W = 112
@@ -101,7 +102,8 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
         return a.update()
     }
 
-    private val searching get() = search.value.isNotBlank()
+    /** A flat list from all categories: search results or the new settings. */
+    private val searching get() = onlyNew || search.value.isNotBlank()
     private val previewCategories = setOf(Config.Category.STORAGE_STYLE, Config.Category.CUSTOM_THEME, Config.Category.ITEMS, Config.Category.TAB)
     private val showPreview get() = !searching && category in previewCategories
 
@@ -112,7 +114,8 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
 
     private fun visibleOptions(): List<Config.Option<*>> {
         val q = search.value.trim().lowercase()
-        return if (q.isEmpty()) Config.options.filter { it.category == category }
+        return if (q.isEmpty() && onlyNew) Config.newOptions
+        else if (q.isEmpty()) Config.options.filter { it.category == category }
         else Config.options.filter { q in it.name.lowercase() || q in it.description.lowercase() || q in it.category.title.lowercase() }
     }
 
@@ -124,11 +127,12 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
     /** The list as shown: while searching every match on its own, otherwise features folded into one row. */
     private fun entries(): List<Entry> {
         val opts = visibleOptions()
-        if (searching) return opts.map { Entry(it, null, false) }
+        if (search.value.isNotBlank()) return opts.map { Entry(it, null, false) }
         val out = ArrayList<Entry>()
         for (o in opts) {
             val g = o.group
-            if (g == null) { out += Entry(o, null, false); continue }
+            // a new setting of a feature you already had is listed on its own
+            if (g == null || onlyNew && Config.newOptions.none { it === g.master }) { out += Entry(o, null, false); continue }
             if (o !== g.members.first()) continue
             out += Entry(g.master, g, false)
             if (isOpen(g)) g.members.forEach { if (it !== g.master) out += Entry(it, null, true) }
@@ -176,7 +180,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
         g.fill(px, py + HEADER_H, px + pw, py + HEADER_H + 1, Theme.PANEL_BORDER)
         Draw.round(g, px + 10, py + 10, 8, 8, accent)
         Draw.text(g, "KloronAddons", px + 24, py + 11, Theme.TEXT)
-        Draw.text(g, "v${KloronAddons.VERSION}", px + 24 + Draw.width("KloronAddons") + 5, py + 11, Theme.TEXT_MUTED)
+        Draw.text(g, (if (onlyNew) "New in " else "") + "v${KloronAddons.VERSION}", px + 24 + Draw.width("KloronAddons") + 5, py + 11, Theme.TEXT_MUTED)
 
         // search field
         val sx = search.x - 6; val sy = py + 6; val sw = search.width + 10
@@ -243,7 +247,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
         var y = firstRowY - off
 
         if (entries.isEmpty()) {
-            Draw.centered(g, "Nothing found", listX + listW / 2, listY + 30, Theme.TEXT_MUTED)
+            Draw.centered(g, if (onlyNew && search.value.isBlank()) "No new settings in this version" else "Nothing found", listX + listW / 2, listY + 30, Theme.TEXT_MUTED)
         }
 
         var tooltip: String? = null
@@ -614,6 +618,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
         for (cat in Config.Category.entries) {
             if (inRect(mx, my, px + 6, y, SIDEBAR_W - 12, sidebarRowH)) {
                 category = cat
+                onlyNew = false
                 search.value = ""
                 scroll.snap(0f)
                 return true
@@ -650,7 +655,7 @@ class ConfigScreen(private val parent: Screen?) : Screen(Component.literal("Klor
             if (inRect(mx, my, cardX, oy, cardW, rh)) try {
                 if (e.group != null) {
                     val m = e.group.master
-                    val nameY = oy + ROW_PAD
+                    val nameY = oy + ROW_PAD + if (searching) 10 else 0
                     if (forward && m != null && !headerOnly(e) && !m.isDefault &&
                         inRect(mx, my, nameX(true) + 2 + Draw.width(displayName(m)), nameY - 2, 12, 12)) { m.reset(); Config.save(); return true }
                     if (m != null && mx >= cardX + cardW - 44) {

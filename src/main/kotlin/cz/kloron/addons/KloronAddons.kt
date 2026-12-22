@@ -38,6 +38,7 @@ object KloronAddons : ClientModInitializer {
 
     /** Screen to open on the next tick (opening it directly from a command would be closed by the chat screen). */
     private var pendingConfig = false
+    private var pendingNew = false
     private var pendingOverview = false
     private var pendingHud = false
     private var pendingGuide = false
@@ -64,6 +65,7 @@ object KloronAddons : ClientModInitializer {
                         .then(ClientCommands.literal("items").executes { pendingOverview = true; 1 })
                         .then(ClientCommands.literal("hud").executes { pendingHud = true; 1 })
                         .then(ClientCommands.literal("guide").executes { pendingGuide = true; 1 })
+                        .then(ClientCommands.literal("new").executes { pendingNew = true; 1 })
                         .then(ClientCommands.literal("dye").executes { cz.kloron.addons.ui.DyeDrop.play("Celadon Dye"); 1 })
                         .then(ClientCommands.literal("helditem").executes { pendingHeld = true; 1 })
                         .then(ClientCommands.literal("alert")
@@ -131,6 +133,10 @@ object KloronAddons : ClientModInitializer {
             if (pendingConfig) {
                 pendingConfig = false
                 mc.gui.setScreen(ConfigScreen(null))
+            }
+            if (pendingNew) {
+                pendingNew = false
+                mc.gui.setScreen(ConfigScreen(null, onlyNew = true))
             }
             if (pendingHeld) {
                 pendingHeld = false

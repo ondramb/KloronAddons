@@ -167,8 +167,7 @@
         "Ender",
         "Blaze"
        ],
-       "extra": true,
-       "note": "Only from Shen's Auction, so it counts toward the maximum once you tick it."
+       "note": "Only from Shen's Auction."
       },
       {
        "name": "Pulse Heirloom",
@@ -252,13 +251,6 @@
         "Ender",
         "Blaze"
        ],
-       "flat": true
-      },
-      {
-       "name": "Extremely Real Shuriken",
-       "max": 5,
-       "note": "Throw it at the boss before it dies.",
-       "detect": "item:FAKE_SHURIKEN",
        "flat": true
       },
       {
@@ -349,13 +341,11 @@
      "name": "Extras: count once ticked",
      "items": [
       {
-       "name": "Coldfused dagger",
-       "max": 2,
-       "note": "The Entropy Suppressor reforge, instead of a damage one.",
-       "only": [
-        "Blaze"
-       ],
-       "extra": true
+       "name": "Extremely Real Shuriken",
+       "max": 5,
+       "note": "Throw it at the boss before it dies. Tick it if you do, owning one is not enough.",
+       "extra": true,
+       "flat": true
       },
       {
        "name": "Aatrox: Pathfinder",

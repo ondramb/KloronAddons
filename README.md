@@ -120,7 +120,7 @@ The list service is a small Cloudflare Worker; its code is in [`worker/`](worker
 - **Colour vision** modes, **rarity letters**, thicker outlines, **Reduce motion**, and a High Contrast theme.
 - **Command keys** for `/storage`, `/pets`, `/wardrobe`, `/sacks` and `/equipment` (set them in Controls).
 - **Hide HUD while Tab is held**.
-- **Update check**: tells you in chat when a new version is out.
+- **Update check**: tells you in chat when a new version is out. After you update, a link in chat (or `/ka new`) shows only the settings that version added.
 - **Buff ending warning**: a title before your God Potion, Cookie Buff or a mixin runs out.
 - **Ragnarock timer**: how long the Ragnarock Axe's strength lasts.
 
@@ -154,13 +154,14 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.11.1**: After an update, a link in chat (or `/ka new`) opens the settings with only what that version added, so you can decide right away what to turn on. Magic Find guide: the Four-leaf Clover counts toward the maximum, the Extremely Real Shuriken only when you tick it (owning one no longer ticks it), and the Coldfused dagger is gone because it gives no Magic Find anymore. The maximum for Blaze and Enderman is now 144.5.
 - **1.11.0**: New dye drop animation: a big reveal in the dye's own colour when you drop a dye, on by default (see it with `/ka dye`). Slayer profit charges the right price for Voidgloom Seraph quests (it used the Inferno Demonlord's). The item overview sorts names from A to Z. Look fixes: long menu titles stay inside themed menus, guide checkboxes are visible on light themes, HUD panels overlap less where they start, and the Double or Nothing panel never cuts off a price.
 - **1.10.0**: New guides (`/ka guide`): checklists that add up what you have, starting with the maximum Magic Find for each slayer, with optional detection and guides from other players once approved. New event notifier (World) for 24 SkyBlock events, each with its own switch. New All / Guild / Party / Co-op filter buttons above the chat, movable in the HUD editor. New Gummy Bear timer (Slayers), in its own panel or in the slayer panel.
-- **1.9.3**: Blaze demon timer learns from every split, up and down (the server's timing varies), and starts at 2.3 s instead of 2.5 s. After a cocoon, the attunement and dagger helper show as soon as the next boss hatches. The slayer profit tracker counts drops, sack items and mob coins only while you slay, not while you mine or farm with a quest open. The Ragnarock timer also starts when you switch to your weapon right as the cast ends.
 
 <details>
 <summary>Older versions</summary>
 
+- **1.9.3**: Blaze demon timer learns from every split, up and down (the server's timing varies), and starts at 2.3 s instead of 2.5 s. After a cocoon, the attunement and dagger helper show as soon as the next boss hatches. The slayer profit tracker counts drops, sack items and mob coins only while you slay, not while you mine or farm with a quest open. The Ragnarock timer also starts when you switch to your weapon right as the cast ends.
 - **1.9.2**: The coloured edge can be hidden on one panel only (Shift + right-click it in the HUD editor). Double or Nothing drops are edited and removed with the same Edit / Remove menu as the slayer profit. On big GUI scales every settings category fits and the HUD editor's help wraps; its "Held item..." button moved next to "Reset all", off the profit panel. The Music panel follows the panel background setting, the Double or Nothing panel in your inventory takes your panel colour and reads well on light themes, pillar and demon timers follow Colour vision, sliders below zero can be typed. Feature switches start off and their settings start at sensible values (a new Slayer helper shows its panel and alerts). Ragnarock and Fiesta Flask timers start where they don't cover other timers.
 - **1.9.1**: After a cocoon, the next boss is picked up as soon as it spawns: the Blaze attunement and dagger helper and the boss timer no longer start about 5 s late, and the profit tracker still counts that spawn's cost.
 - **1.9.0**: New buff ending warning (Items): a title and a chat message when a God Potion, Cookie Buff or mixin from the tab list is about to end, with how many minutes before (1 by default). New in the Attribute Menu: Shift + left-click an attribute to open its shard on the bazaar. Ragnarock timer fixed: it starts at Hypixel's "CASTING" and shows big, like the demon timer. Options added in an update now start off, like everything for a new player. You can click a slider's number in the settings and type it.

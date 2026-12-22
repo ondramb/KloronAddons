@@ -211,16 +211,16 @@ object Guides {
     /** Self-check (dev runs). */
     fun check() {
         val g = own.first { it.id == "mf-slayers" }
-        // matches the maximums seen on real drops (the game cuts the .5): 150, 155, 165, 145, 145
+        // the maximums seen on real drops, without a shuriken: 150, 155, 165, 145, 145
         val had = have[g.id]
         val most = g.variants.indices.map { i -> have[g.id] = hashMapOf(VARIANT to i.toDouble()); g.variants[i] to best(g) }
-        check(most == listOf("Zombie" to 150.5, "Spider" to 155.5, "Wolf" to 165.5, "Ender" to 145.5, "Blaze" to 145.5, "Vampire" to 61.0)) { "guide maximums $most" }
+        check(most == listOf("Zombie" to 149.5, "Spider" to 154.5, "Wolf" to 164.5, "Ender" to 144.5, "Blaze" to 144.5, "Vampire" to 56.0)) { "guide maximums $most" }
         have[g.id] = hashMapOf(VARIANT to 4.0, "Booster Cookie" to 10.0, "Wolf Fur Mixin" to 5.0, "Jerry: Statspocalypse" to 1.0, "Your slayer's level@Wolf" to 10.0)
-        check(kotlin.math.abs(total(g) - 16.0) < 1e-6 && kotlin.math.abs(best(g, extras = true) - 202.55) < 1e-6) { "guide sums ${total(g)} ${best(g, true)}" }
+        check(kotlin.math.abs(total(g) - 16.0) < 1e-6 && kotlin.math.abs(best(g, extras = true) - 200.35) < 1e-6) { "guide sums ${total(g)} ${best(g, true)}" }
         have[g.id] = hashMapOf(VARIANT to 4.0, "Aatrox: Pathfinder" to 40.0)
-        check(best(g) == 185.5) { "guide with Aatrox ${best(g)}" }
-        have[g.id] = hashMapOf(VARIANT to 2.0, "Four-leaf Clover" to 4.0)
-        check(best(g) == 169.5) { "guide Sven with the clover ${best(g)}" }
+        check(best(g) == 184.5) { "guide with Aatrox ${best(g)}" }
+        have[g.id] = hashMapOf(VARIANT to 2.0, "Extremely Real Shuriken" to 5.0)
+        check(best(g) == 169.5) { "guide Sven with a shuriken ${best(g)}" }
         if (had == null) have.remove(g.id) else have[g.id] = had
         fun stack(id: String, vararg lore: String) = ItemStack(net.minecraft.world.item.Items.PAPER).apply {
             set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(net.minecraft.nbt.CompoundTag().apply { putString("id", id) }))

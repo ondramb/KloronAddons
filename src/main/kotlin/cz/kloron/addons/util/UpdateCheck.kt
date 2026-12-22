@@ -17,6 +17,7 @@ import java.time.Duration
 /**
  * Tells the player in chat when a newer KloronAddons release is out. Checks the public release
  * list on GitHub once per game start, after joining a world. Nothing about the player is sent.
+ * After an update it links to the new settings.
  */
 object UpdateCheck {
     private const val API = "https://api.github.com/repos/ondramb/KloronAddons/releases/latest"
@@ -27,6 +28,7 @@ object UpdateCheck {
     fun tick(mc: Minecraft) {
         if (done || mc.player == null || !Config.updateCheck.value) return
         done = true
+        if (Config.updateNews) tellNews()
         Thread({
             try {
                 val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build()
@@ -47,6 +49,19 @@ object UpdateCheck {
                 KloronAddons.LOGGER.info("KloronAddons update check failed: {}", e.toString())
             }
         }, "KloronAddons-UpdateCheck").apply { isDaemon = true }.start()
+    }
+
+    /** Once after an update: a link to the settings it added. */
+    private fun tellNews() {
+        Config.updateNews = false
+        Config.save()
+        val text = Component.literal("Updated to ${KloronAddons.VERSION}. ").withStyle(ChatFormatting.YELLOW)
+        if (Config.newOptions.isEmpty()) return Msg.chat(text.append("No new settings this time."))
+        Msg.chat(text.append(Component.literal("Click here to see the new settings.").withStyle { style ->
+            style.withColor(ChatFormatting.AQUA).withUnderlined(true)
+                .withClickEvent(ClickEvent.RunCommand("/ka new"))
+                .withHoverEvent(HoverEvent.ShowText(Component.literal("Shows only what this update added (/ka new)")))
+        }))
     }
 
     private fun announce(latest: String, url: String) {

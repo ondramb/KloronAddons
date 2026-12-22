@@ -95,7 +95,7 @@ object Config {
     )
     val updateCheck = toggle(
         "general.updateCheck", Category.GENERAL, true,
-        "Update check", "Once per game start, after you join a world, checks GitHub for a newer KloronAddons version and tells you in chat. Only the public release list is downloaded - nothing about you is sent."
+        "Update check", "Once per game start, after you join a world, checks GitHub for a newer KloronAddons version and tells you in chat. After an update, links to the new settings. Only the public release list is downloaded - nothing about you is sent."
     )
 
     // ---- Custom theme ----------------------------------------------------------------------
@@ -820,6 +820,12 @@ object Config {
     /** Page icons as saved item data (decoded when a world is loaded), keyed by page index. */
     val pageIcons = mutableMapOf<Int, com.google.gson.JsonElement>()
 
+    /** Settings the config file did not have when this version first started: what the last update added. */
+    var newOptions: List<Option<*>> = emptyList()
+        private set
+    /** True after an update until the chat message about it was shown. */
+    var updateNews = false
+
     // ---- definitions -----------------------------------------------------------------------
     enum class Category(val title: String, val icon: String) {
         GENERAL("General", "⚙"),
@@ -914,6 +920,11 @@ object Config {
         if (!Files.exists(file)) return save()
         try {
             val root = JsonParser.parseString(Files.readString(file)).asJsonObject
+            // before the loop, so a broken value further down can't lose it
+            val updated = root.get("version")?.asString != KloronAddons.VERSION
+            val newKeys = root.getAsJsonArray("newOptions")?.map { it.asString } ?: emptyList()
+            newOptions = options.filter { it !is Info && it !is Action && if (updated) !root.has(it.key) else it.key in newKeys }
+            updateNews = updated || root.get("updateNews")?.asBoolean == true
             for (option in options) {
                 val el = root.get(option.key) ?: continue
                 when (option) {
@@ -956,6 +967,7 @@ object Config {
             listedStyle = root.get("listedStyle")?.takeIf { it.isJsonPrimitive }?.asString
             // turns the update check on once for everyone (new players got it off); turning it off later stays off
             if (!root.has("updateCheckOnce")) { updateCheck.set(true); save() }
+            else if (updated) save()
         } catch (e: Exception) {
             KloronAddons.LOGGER.error("Could not read config, using defaults", e)
         }
@@ -985,6 +997,9 @@ object Config {
             root.addProperty("gummyEnd", cz.kloron.addons.slayer.GummyBear.endsAt)
             listedAs?.let { root.addProperty("listedAs", it) }
             root.addProperty("updateCheckOnce", true)
+            root.addProperty("version", KloronAddons.VERSION)
+            root.addProperty("updateNews", updateNews)
+            root.add("newOptions", com.google.gson.JsonArray().apply { newOptions.forEach { add(it.key) } })
             listedStyle?.let { root.addProperty("listedStyle", it) }
             Files.createDirectories(file.parent)
             val tmp = file.resolveSibling("config.json.tmp")
