@@ -22,7 +22,8 @@
        "name": "Combat level",
        "max": 20,
        "step": 1,
-       "note": "Up to +20 at Combat 60."
+       "note": "Up to +20 at Combat 60.",
+       "menu": "Combat Skill"
       },
       {
        "name": "Pet Score",
@@ -35,19 +36,22 @@
         "Wolf",
         "Ender",
         "Blaze"
-       ]
+       ],
+       "menu": "Pet Score"
       },
       {
        "name": "Magic Find account upgrade",
        "max": 5,
        "step": 1,
-       "note": "Community Shop, 5 levels."
+       "note": "Community Shop, 5 levels.",
+       "menu": "Community Shop/Magic Find"
       },
       {
        "name": "Divine Gifts consumed",
        "max": 5,
        "step": 1,
-       "note": "+1 each, 5 at most."
+       "note": "+1 each, 5 at most.",
+       "menu": "Divine Gift"
       },
       {
        "name": "Magic Find attribute",
@@ -60,15 +64,18 @@
         "Wolf",
         "Ender",
         "Blaze"
-       ]
+       ],
+       "menu": "Attribute/Magic Find"
       },
       {
        "name": "Diana's Bookshelf consumed",
-       "max": 1
+       "max": 1,
+       "menu": "Diana's Bookshelf"
       },
       {
        "name": "Necron's Ladder consumed",
-       "max": 1
+       "max": 1,
+       "menu": "Necron's Ladder"
       },
       {
        "name": "Your slayer's level",
@@ -167,7 +174,8 @@
         "Ender",
         "Blaze"
        ],
-       "note": "Only from Shen's Auction."
+       "note": "Only from Shen's Auction.",
+       "menu": "Four-leaf Clover"
       },
       {
        "name": "Pulse Heirloom",
@@ -181,7 +189,8 @@
         "Wolf",
         "Ender",
         "Blaze"
-       ]
+       ],
+       "menu": "Pulse "
       },
       {
        "name": "Anguish Artifact",
@@ -195,7 +204,8 @@
         "Wolf",
         "Ender",
         "Blaze"
-       ]
+       ],
+       "menu": "Anguish "
       },
       {
        "name": "Beastslayer's Codex",
@@ -208,7 +218,8 @@
         "Wolf",
         "Ender",
         "Blaze"
-       ]
+       ],
+       "menu": "Beastslayer's Codex"
       },
       {
        "name": "PhD Grimoire",
@@ -271,7 +282,8 @@
       {
        "name": "Booster Cookie",
        "max": 10,
-       "detect": "buff:Cookie Buff"
+       "detect": "buff:Cookie Buff",
+       "menu": "Booster Cookie"
       },
       {
        "name": "God Potion",
@@ -284,7 +296,8 @@
         "Ender",
         "Blaze"
        ],
-       "max": 10
+       "max": 10,
+       "menu": "Potion Effect/Magic Find Effect"
       },
       {
        "name": "Wolf Fur Mixin",
@@ -311,7 +324,8 @@
         "Wolf",
         "Ender",
         "Blaze"
-       ]
+       ],
+       "menu": "Celestial Mason Jar"
       },
       {
        "name": "Re-heated Gummy Polar Bear",
@@ -329,11 +343,13 @@
        "name": "Beacon: Magic Find",
        "max": 3,
        "step": 0.5,
-       "note": "Beacon V, set to Magic Find."
+       "note": "Beacon V, set to Magic Find.",
+       "menu": "Beacon"
       },
       {
        "name": "Century Cake of the Next Dungeon Floor",
-       "max": 1
+       "max": 1,
+       "menu": "Century Cake"
       }
      ]
     },
@@ -375,6 +391,424 @@
         "Blaze"
        ],
        "extra": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mf-diana",
+   "title": "Max Magic Find on Diana",
+   "area": "Diana",
+   "author": "KloronAddons",
+   "stat": "Magic Find",
+   "variants": [
+    "Inquisitor",
+    "Sphinx",
+    "Manticore",
+    "King Minos"
+   ],
+   "groups": [
+    {
+     "name": "Permanent",
+     "items": [
+      {
+       "name": "Combat level",
+       "max": 20,
+       "step": 1,
+       "note": "Up to +20 at Combat 60.",
+       "menu": "Combat Skill"
+      },
+      {
+       "name": "Pet Score",
+       "max": 13,
+       "step": 1,
+       "note": "+13 at 500 Pet Score.",
+       "menu": "Pet Score"
+      },
+      {
+       "name": "Magic Find account upgrade",
+       "max": 5,
+       "step": 1,
+       "note": "Community Shop, 5 levels.",
+       "menu": "Community Shop/Magic Find"
+      },
+      {
+       "name": "Divine Gifts consumed",
+       "max": 5,
+       "step": 1,
+       "note": "+1 each, 5 at most.",
+       "menu": "Divine Gift"
+      },
+      {
+       "name": "Magic Find attribute",
+       "max": 5,
+       "step": 0.5,
+       "note": "Cinderbat Shard, level 10.",
+       "menu": "Attribute/Magic Find"
+      },
+      {
+       "name": "Diana's Bookshelf consumed",
+       "max": 1,
+       "menu": "Diana's Bookshelf"
+      },
+      {
+       "name": "Necron's Ladder consumed",
+       "max": 1,
+       "menu": "Necron's Ladder"
+      },
+      {
+       "name": "Bestiary of this creature",
+       "max": 60,
+       "step": 3,
+       "note": "+3 for each Bestiary tier, 20 tiers.",
+       "only": [
+        "Inquisitor",
+        "Sphinx"
+       ],
+       "perVariant": true,
+       "flat": true
+      },
+      {
+       "name": "Bestiary of this creature",
+       "max": 45,
+       "step": 3,
+       "note": "+3 for each Bestiary tier, 15 tiers.",
+       "only": [
+        "Manticore",
+        "King Minos"
+       ],
+       "perVariant": true,
+       "flat": true
+      },
+      {
+       "name": "Mythological Fortune attribute",
+       "max": 5,
+       "step": 0.5,
+       "note": "Minotaur Shard, level 10.",
+       "flat": true
+      },
+      {
+       "name": "Elusive Fortune attribute",
+       "max": 5,
+       "step": 0.5,
+       "note": "Hideyho Shard, level 10.",
+       "flat": true
+      },
+      {
+       "name": "Animal Fortune attribute",
+       "max": 5,
+       "step": 0.5,
+       "note": "Wild Hog Shard, level 10. Only the Manticore is an Animal.",
+       "only": [
+        "Manticore"
+       ],
+       "flat": true
+      },
+      {
+       "name": "Diana's Favor",
+       "max": 3,
+       "step": 1,
+       "note": "Doug's Events Shop, 3 levels.",
+       "flat": true
+      }
+     ]
+    },
+    {
+     "name": "Accessories",
+     "items": [
+      {
+       "name": "Four-leaf Clover",
+       "max": 4,
+       "detect": "item:FOUR_LEAF_CLOVER",
+       "note": "Only from Shen's Auction.",
+       "menu": "Four-leaf Clover"
+      },
+      {
+       "name": "Pulse Heirloom",
+       "max": 2,
+       "step": 0.5,
+       "note": "Ring 0.5, Artifact 1, Relic 1.5, Heirloom 2.",
+       "detect": "stat:PULSE_RING",
+       "menu": "Pulse "
+      },
+      {
+       "name": "Anguish Artifact",
+       "max": 1.5,
+       "step": 0.5,
+       "note": "Talisman 0.5, Ring 1, Artifact 1.5.",
+       "detect": "stat:ANGUISH_",
+       "menu": "Anguish "
+      },
+      {
+       "name": "Beastslayer's Codex",
+       "max": 1,
+       "note": "Only once it is Mythic (Bestiary milestone 300).",
+       "detect": "stat:BEASTSLAYERS_CODEX",
+       "menu": "Beastslayer's Codex"
+      },
+      {
+       "name": "PhD Grimoire",
+       "max": 4,
+       "step": 1,
+       "note": "Magic Find on Animals, only the Manticore is one. Statement 1, Studies 2, Thesis 3, Grimoire 4.",
+       "flat": true,
+       "detect": "item:PHD_GRIMOIRE",
+       "only": [
+        "Manticore"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Gear",
+     "items": [
+      {
+       "name": "Looting VII",
+       "max": 25,
+       "step": 2.5,
+       "note": "On your weapon. Level 5 gives 15, 6 gives 20."
+      },
+      {
+       "name": "Daedalus Blade",
+       "max": 46,
+       "step": 2,
+       "note": "+0.2 for each Bestiary tier of all 12 creatures (230 tiers) once upgraded with Golden Fragments, 0.1 before. Its tooltip shows yours. Sword of Revelations gives 5 instead.",
+       "detect": "stat:STARRED_DAEDALUS_AXE|DAEDALUS_AXE",
+       "flat": true
+      },
+      {
+       "name": "Crown of Avarice",
+       "max": 10,
+       "step": 1,
+       "note": "+1 for each digit of the coins it has eaten, 10 at 1 billion. Crown of Greed gives 5 instead.",
+       "detect": "stat:CROWN_OF_AVARICE",
+       "flat": true
+      },
+      {
+       "name": "Golden Fleece",
+       "max": 5,
+       "note": "Cloak.",
+       "detect": "item:GOLDEN_FLEECE",
+       "flat": true
+      },
+      {
+       "name": "Griffin: King of Kings",
+       "max": 10,
+       "step": 1,
+       "note": "Legendary or Mythic Griffin, +10 at level 100.",
+       "flat": true
+      },
+      {
+       "name": "Four-Eyed Fish",
+       "max": 5,
+       "note": "Pet item on your Griffin.",
+       "flat": true
+      }
+     ]
+    },
+    {
+     "name": "Buffs to have on",
+     "items": [
+      {
+       "name": "Booster Cookie",
+       "max": 10,
+       "detect": "buff:Cookie Buff",
+       "menu": "Booster Cookie"
+      },
+      {
+       "name": "God Potion",
+       "note": "Has Magic Find IV in it. The mixin below needs it.",
+       "detect": "buff:God Potion",
+       "max": 10,
+       "menu": "Potion Effect/Magic Find Effect"
+      },
+      {
+       "name": "Celestial Mason Jar",
+       "max": 1,
+       "note": "A mixin.",
+       "detect": "buff:Mason Jar",
+       "menu": "Celestial Mason Jar"
+      },
+      {
+       "name": "Beacon: Magic Find",
+       "max": 3,
+       "step": 0.5,
+       "note": "Beacon V, set to Magic Find.",
+       "menu": "Beacon"
+      },
+      {
+       "name": "Century Cake of the Next Dungeon Floor",
+       "max": 1,
+       "menu": "Century Cake"
+      }
+     ]
+    },
+    {
+     "name": "Extras: count once ticked",
+     "items": [
+      {
+       "name": "Extremely Real Shuriken",
+       "max": 5,
+       "note": "Throw it at the creature before it dies. Tick it if you do, owning one is not enough.",
+       "extra": true,
+       "flat": true
+      },
+      {
+       "name": "Aatrox: Pathfinder",
+       "max": 20,
+       "note": "As mayor or minister, next to Diana.",
+       "detect": "perk:Pathfinder",
+       "extra": true,
+       "flat": true
+      },
+      {
+       "name": "Jerry: Statspocalypse",
+       "percent": 10,
+       "note": "+10% on the Magic Find your /stats menu shows.",
+       "detect": "perk:Statspocalypse",
+       "extra": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tracking-diana",
+   "title": "Max Tracking on Diana",
+   "area": "Diana",
+   "author": "KloronAddons",
+   "stat": "Tracking",
+   "groups": [
+    {
+     "name": "Permanent",
+     "items": [
+      {
+       "name": "Tracking attribute",
+       "max": 6.5,
+       "step": 0.5,
+       "note": "Dodo Shard, level 10 gives 5. Echo of Tracking (Doomspiral Shard) makes it up to 20% stronger, 30% with Echo of Echoes (Tiamat Shard).",
+       "menu": "Attribute/Tracking"
+      },
+      {
+       "name": "Brain Food eaten",
+       "max": 5,
+       "step": 1,
+       "note": "+1 each, 5 at most. From the Sphinx.",
+       "menu": "Brain Food"
+      },
+      {
+       "name": "Enderman Slayer 9",
+       "max": 5,
+       "menu": "Voidgloom Seraph"
+      },
+      {
+       "name": "Diana's Bookshelf consumed",
+       "max": 1,
+       "menu": "Diana's Bookshelf"
+      }
+     ]
+    },
+    {
+     "name": "Accessories",
+     "items": [
+      {
+       "name": "Beastslayer's Codex",
+       "max": 2,
+       "step": 1,
+       "note": "Legendary 1, Mythic 2.",
+       "detect": "stat:BEASTSLAYERS_CODEX",
+       "menu": "Beastslayer's Codex"
+      },
+      {
+       "name": "Future Calories Talisman",
+       "max": 0.5,
+       "detect": "item:FUTURE_CALORIES",
+       "menu": "Future Calories"
+      }
+     ]
+    },
+    {
+     "name": "Buffs to have on",
+     "items": [
+      {
+       "name": "Celestial Mason Jar",
+       "max": 5,
+       "note": "A mixin, needs a God Potion.",
+       "detect": "buff:Mason Jar",
+       "menu": "Celestial Mason Jar"
+      },
+      {
+       "name": "Beacon: Tracking",
+       "max": 3,
+       "step": 0.5,
+       "note": "Beacon V, set to Tracking. 2.5, or 3 with a Scorched Power Crystal.",
+       "menu": "Beacon"
+      },
+      {
+       "name": "Hephaestus' Century Cake",
+       "max": 1,
+       "menu": "Century Cake"
+      }
+     ]
+    },
+    {
+     "name": "Extras: count once ticked",
+     "items": [
+      {
+       "name": "Diana: Huntress' Intuition",
+       "max": 10,
+       "note": "While she is in office with this perk.",
+       "detect": "perk:Huntress' Intuition",
+       "extra": true
+      },
+      {
+       "name": "Aura: Work Better",
+       "max": 25,
+       "note": "While Aura is in office.",
+       "extra": true
+      },
+      {
+       "name": "Jerry: Statspocalypse",
+       "percent": 10,
+       "note": "+10% on your Tracking.",
+       "detect": "perk:Statspocalypse",
+       "extra": true
+      }
+     ]
+    },
+    {
+     "name": "During gameplay: only on Griffin Burrows",
+     "items": [
+      {
+       "name": "Golden Fleece",
+       "max": 15,
+       "note": "Cloak.",
+       "info": true
+      },
+      {
+       "name": "Griffin: Ancient Earth",
+       "max": 10,
+       "note": "Mythic Griffin. +1 for each burrow you dug up in the chain, 10 in the longest one.",
+       "info": true
+      },
+      {
+       "name": "Mythological Tracker attribute",
+       "max": 5,
+       "note": "Sphinx Shard, level 10.",
+       "info": true
+      },
+      {
+       "name": "Elusive Hunter",
+       "max": 5,
+       "note": "Doug's Events Shop, 2 levels.",
+       "info": true
+      },
+      {
+       "name": "Echo on Mythological Tracker",
+       "max": 1.5,
+       "note": "Echo of Tracking with Echo of Echoes makes that attribute 30% stronger too.",
+       "info": true
       }
      ]
     }

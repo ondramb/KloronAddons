@@ -3,6 +3,9 @@ package cz.kloron.addons.util
 import com.google.gson.JsonParser
 import cz.kloron.addons.KloronAddons
 import cz.kloron.addons.config.Config
+import net.minecraft.core.component.DataComponents
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.world.item.ItemStack
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -11,7 +14,7 @@ import java.time.Duration
 
 /**
  * Public item prices for the Double or Nothing tracker and the slayer profit, only once you get
- * such a drop: Hypixel's bazaar (instant buy or sell price, your choice), lowest BIN for auction items, and Coflnet's
+ * such a drop, and for the storage value and the dungeon tracker when they are on: Hypixel's bazaar (instant buy or sell price, your choice), lowest BIN for auction items, and Coflnet's
  * item list to turn names (also enchanted books like "Duplex I") into ids, and the current mayor
  * (Aatrox's Slashed Pricing halves slayer costs). No key, nothing about
  * you is sent. Reloaded every 10 minutes while needed.
@@ -118,8 +121,84 @@ object Prices {
             roman[m.groupValues[2]]?.let { ids["${m.groupValues[1].lowercase()} $it enchant"] }
         }
         val id = (if (plain != name) book else ids[name.lowercase()] ?: book) ?: name.uppercase().replace(' ', '_')
+        return byId(id)
+    }
+
+    /** A level 1 pet, by its name and rarity. */
+    fun pet(name: String, tier: String): Double? = bins["PET-${name.uppercase().replace(' ', '_')}-$tier"]
+
+    private fun byId(id: String): Double? {
         val bz = bazaar[id] ?: return bins[id]
         // "Instant buy" is what SkyHanni uses by default too: the price you'd sell for with a sell offer
         return if (Config.priceSource.value == 1) bz.second else bz.first
+    }
+
+    private val petLevel = Regex("\\[Lvl (\\d+)]")
+    private val stackPrices = java.util.WeakHashMap<ItemStack, Double>()
+    private var stackPricesFor: Any? = null
+    private var stackPricesSource = 0
+
+    /** About what the whole stack is worth, each item with its upgrades at what those cost now, 0 when unknown. */
+    fun of(stack: ItemStack): Double {
+        if (stack.isEmpty) return 0.0
+        // bins load last
+        if (bins !== stackPricesFor || Config.priceSource.value != stackPricesSource) { stackPrices.clear(); stackPricesFor = bins; stackPricesSource = Config.priceSource.value }
+        return stackPrices.getOrPut(stack) { ofOne(stack) ?: 0.0 } * stack.count
+    }
+
+    private fun ofOne(stack: ItemStack): Double? {
+        val tag = stack.get(DataComponents.CUSTOM_DATA)?.copyTag() ?: return null
+        val name = stack.hoverName.string
+        fun levels(key: String) = tag.getCompoundOrEmpty(key).let { c -> c.keySet().map { it.uppercase() to c.getIntOr(it, 0) } }
+        return when (val id = tag.getStringOr("id", "")) {
+            "" -> null
+            "PET" -> {
+                val pet = try { JsonParser.parseString(tag.getStringOr("petInfo", "")).asJsonObject } catch (_: Exception) { return null }
+                val key = "PET-${pet.get("type")?.asString}-${pet.get("tier")?.asString}"
+                val level = petLevel.find(name)?.groupValues?.get(1)?.toIntOrNull() ?: 1
+                (if (level >= 200) bins["$key-200"] else null) ?: (if (level >= 100) bins["$key-100"] else null) ?: bins[key]
+                    ?.plus(listOf("heldItem" to "", "skin" to "PET_SKIN_").sumOf { (k, prefix) -> pet.get(k)?.takeIf { !it.isJsonNull }?.let { byId(prefix + it.asString) } ?: 0.0 })
+            }
+            "ENCHANTED_BOOK" -> levels("enchantments").mapNotNull { (e, l) -> byId("ENCHANTMENT_${e}_$l") ?: bins["ENCHANTED_BOOK-$e-$l"] }.takeIf { it.isNotEmpty() }?.sum()
+            "RUNE", "UNIQUE_RUNE" -> levels("runes").firstNotNullOfOrNull { (r, l) -> bins["RUNE-$r-$l"] }
+            else -> ((byId(id) ?: of(name) ?: 0.0) + upgrades(tag, name)).takeIf { it > 0 }
+        }
+    }
+
+    /** How often something was put on an item -> what it is. */
+    private val countedUpgrades = mapOf(
+        "rarity_upgrades" to "RECOMBOBULATOR_3000", "art_of_war_count" to "THE_ART_OF_WAR", "artOfPeaceApplied" to "THE_ART_OF_PEACE",
+        "farming_for_dummies_count" to "FARMING_FOR_DUMMIES", "polarvoid" to "POLARVOID_BOOK", "mana_disintegrator_count" to "MANA_DISINTEGRATOR",
+        "bookworm_books" to "BOOKWORM_BOOK", "jalapeno_count" to "JALAPENO_BOOK", "wood_singularity_count" to "WOOD_SINGULARITY",
+        "tuned_transmission" to "TRANSMISSION_TUNER", "ethermerge" to "ETHERWARP_CONDUIT", "wet_book_count" to "WET_BOOK",
+    )
+    /** Upgrades saved by their own id. */
+    private val namedUpgrades = listOf("drill_part_engine", "drill_part_fuel_tank", "drill_part_upgrade_module", "power_ability_scroll", "skin", "dye_item")
+    private val masterStars = listOf("FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH").map { "${it}_MASTER_STAR" }
+    /** Bought at level 1, the other levels come from using the item. */
+    private val grownEnchants = setOf("EXPERTISE", "COMPACT", "CHAMPION", "CULTIVATING", "HECATOMB", "TOXOPHILITE", "ABSORB")
+
+    // shortcut: no reforge stones and essence for the first five stars, add them if the values look too low
+    private fun upgrades(tag: CompoundTag, name: String): Double {
+        fun cost(id: String, n: Int = 1) = if (n > 0) (byId(id) ?: 0.0) * n else 0.0
+        var sum = countedUpgrades.entries.sumOf { (key, id) -> cost(id, tag.getIntOr(key, 0)) }
+        sum += namedUpgrades.sumOf { cost(tag.getStringOr(it, "").uppercase()) }
+        val potatoes = tag.getIntOr("hot_potato_count", 0)
+        sum += cost("HOT_POTATO_BOOK", potatoes.coerceAtMost(10)) + cost("FUMING_POTATO_BOOK", potatoes - 10)
+        sum += tag.getListOrEmpty("ability_scroll").sumOf { cost(it.asString().orElse("")) }
+        sum += masterStars.take("➊➋➌➍➎".indexOfFirst { it in name } + 1).sumOf { cost(it) }
+        val enchants = tag.getCompoundOrEmpty("enchantments")
+        for (key in enchants.keySet()) {
+            val e = key.uppercase(); val level = enchants.getIntOr(key, 0)
+            sum += if (e == "EFFICIENCY" && level > 5) cost("SIL_EX", level - 5) else cost("ENCHANTMENT_${e}_${if (e in grownEnchants) 1 else level}")
+        }
+        // {JASPER_0:"PERFECT", COMBAT_0:"FINE", COMBAT_0_gem:"ONYX"}, the quality can also be {quality:"PERFECT"}
+        val gems = tag.getCompoundOrEmpty("gems")
+        for (key in gems.keySet()) {
+            if (key.endsWith("_gem") || key == "unlocked_slots") continue
+            val quality = gems.getStringOr(key, "").ifEmpty { gems.getCompoundOrEmpty(key).getStringOr("quality", "") }
+            sum += cost("${quality}_${gems.getStringOr(key + "_gem", key.substringBeforeLast('_'))}_GEM")
+        }
+        return sum
     }
 }

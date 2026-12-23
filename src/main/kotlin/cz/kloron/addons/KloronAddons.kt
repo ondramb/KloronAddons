@@ -96,6 +96,10 @@ object KloronAddons : ClientModInitializer {
                                 .executes { cz.kloron.addons.util.ModUsers.setColors(StringArgumentType.getString(it, "hex")); 1 }))
                         .then(ClientCommands.literal("helmet")
                             .then(ClientCommands.literal("reset").executes { cz.kloron.addons.slayer.DoubleOrNothing.resetSession(); 1 }))
+                        .then(ClientCommands.literal("dungeon")
+                            .then(ClientCommands.literal("reset").executes { cz.kloron.addons.dungeon.Dungeons.resetSession(); 1 })
+                            .then(ClientCommands.literal("resettotal").executes { cz.kloron.addons.dungeon.Dungeons.resetTotal(); 1 })
+                            .executes { cz.kloron.addons.dungeon.Dungeons.print(); 1 })
                         .then(ClientCommands.literal("theme")
                             .then(ClientCommands.literal("export").executes { Commands.exportTheme(); 1 })
                             .then(ClientCommands.literal("import")
@@ -167,6 +171,7 @@ object KloronAddons : ClientModInitializer {
             cz.kloron.addons.util.BuffWarnings.tick()
             cz.kloron.addons.util.SkyBlockEvents.tick()
             cz.kloron.addons.ui.DyeDrop.tick()
+            cz.kloron.addons.dungeon.Dungeons.tick()
             cz.kloron.addons.guide.Guides.tick()
         }
 
@@ -191,6 +196,7 @@ object KloronAddons : ClientModInitializer {
                 cz.kloron.addons.slayer.DoubleOrNothing.onChat(message)
                 cz.kloron.addons.slayer.SlayerProfit.onChat(message)
                 cz.kloron.addons.mining.Mining.onChat(message)
+                cz.kloron.addons.dungeon.Dungeons.onChat(message)
                 cz.kloron.addons.slayer.GummyBear.onChat(message.string)
                 cz.kloron.addons.ui.DyeDrop.onChat(message.string)
                 cz.kloron.addons.util.SkyBlockEvents.onChat(message.string)

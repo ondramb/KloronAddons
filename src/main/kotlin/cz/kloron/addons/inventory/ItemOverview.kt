@@ -11,6 +11,7 @@ import cz.kloron.addons.ui.Theme
 import cz.kloron.addons.ui.inRect
 import cz.kloron.addons.util.Hypixel
 import cz.kloron.addons.util.Keys
+import cz.kloron.addons.util.Prices
 import cz.kloron.addons.util.Hypixel.stripFormatting
 import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -40,6 +41,9 @@ class ItemOverview(private val parent: Screen?) : Screen(Component.literal("Item
     private class Place(val label: String, val amount: Long, val command: String?)
     private class Entry(val stack: ItemStack, val name: String) {
         var amount = 0L
+        /** Every stack in it: books and pets of one entry can have different prices. */
+        val stacks = ArrayList<Pair<ItemStack, Long>>()
+        val value get() = stacks.sumOf { (s, n) -> Prices.of(s) / s.count * n }
         val places = ArrayList<Place>()
     }
 
@@ -90,6 +94,7 @@ class ItemOverview(private val parent: Screen?) : Screen(Component.literal("Item
             for (s in listOf(src, Source.ALL)) {
                 val e = bySource.getOrPut(s) { LinkedHashMap() }.getOrPut(key) { Entry(stack, stack.hoverName.string.stripFormatting()) }
                 e.amount += amount
+                e.stacks += stack to amount
                 if (s == src) continue
                 val last = e.places.lastOrNull()
                 if (last != null && last.label == place.label) {
@@ -147,7 +152,9 @@ class ItemOverview(private val parent: Screen?) : Screen(Component.literal("Item
         val sortLabel = if (sortByAmount) "Amount" else "Name"
         button(g, sortX, py + 5, 62, "⇅ $sortLabel", mouseX, mouseY)
         button(g, sortX + 66, py + 5, 18, if (descending) "↓" else "↑", mouseX, mouseY)
-        val title = "${source.label} · ${shown.size}"
+        if (Config.storageValue.value) Prices.ensure()
+        val worth = if (Config.storageValue.value && Prices.loaded) " · " + Texts.coins(shown.sumOf { it.value }) else ""
+        val title = "${source.label} · ${shown.size}$worth"
         Draw.text(g, Draw.ellipsize(title, searchX - (sortX + 92) - 6), sortX + 92, py + 10, Theme.TEXT_DIM)
         Draw.roundBordered(g, searchX, py + 5, SEARCH_W, 16, Theme.SURFACE, if (searchFocused) Theme.accent else Theme.SURFACE_BORDER)
         val shownQuery = if (query.isEmpty()) "Search..." else Draw.ellipsize(query, SEARCH_W - 10)
@@ -219,6 +226,8 @@ class ItemOverview(private val parent: Screen?) : Screen(Component.literal("Item
         lines += Component.empty()
         lines += Component.literal("Total: ").withStyle(ChatFormatting.GRAY)
             .append(Component.literal("%,d".format(java.util.Locale.ROOT, e.amount)).withStyle(ChatFormatting.YELLOW))
+        if (Config.storageValue.value && e.value > 0) lines += Component.literal("Value: ").withStyle(ChatFormatting.GRAY)
+            .append(Component.literal(Texts.coins(e.value)).withStyle(ChatFormatting.GOLD))
         for (p in e.places.sortedByDescending { it.amount }.take(8)) {
             lines += Component.literal(" ${p.label}: ").withStyle(ChatFormatting.DARK_GRAY)
                 .append(Component.literal("%,d".format(java.util.Locale.ROOT, p.amount)).withStyle(ChatFormatting.GRAY))

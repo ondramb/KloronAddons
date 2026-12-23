@@ -71,6 +71,7 @@ object SkyBlockEvents {
         Event("grandFeast", "Grand Feast", true, "Only with Finnegan: the Harvest Feast for his whole time in office.") { it.termStarts && it.perk("Grand Feast") != null },
     )
 
+    fun yearStart(year: Int) = EPOCH + (year - 1) * YEAR_DAYS * DAY_MS
     fun dayAt(ms: Long, mayor: Prices.Mayor? = Prices.mayor) = Day(Math.floorDiv(ms - EPOCH, DAY_MS), mayor)
 
     // ---- bonus events, from chat ------------------------------------------------------------

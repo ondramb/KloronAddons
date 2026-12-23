@@ -3,6 +3,7 @@ package cz.kloron.addons.storage
 import com.mojang.blaze3d.platform.InputConstants
 import cz.kloron.addons.config.Config
 import cz.kloron.addons.ui.*
+import cz.kloron.addons.util.Prices
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
@@ -259,7 +260,10 @@ class OverlayView {
         Draw.roundBordered(g, panel.x, panel.y, panel.w, panel.h, Theme.PANEL, Theme.PANEL_BORDER)
         Draw.round(g, panel.x + MARGIN, panel.y + 9, 8, 8, accent)
         Draw.text(g, "Storage", panel.x + MARGIN + 13, panel.y + 9, Theme.TEXT)
-        val subtitle = activePage?.name ?: "Overview"
+        val page = activePage?.name ?: "Overview"
+        if (Config.storageValue.value) Prices.ensure()
+        val values = if (Config.storageValue.value && Prices.loaded) cards.map { c -> c.items?.sumOf(Prices::of) } else null
+        val subtitle = if (values == null) page else Texts.coins(values.sumOf { it ?: 0.0 }) + (if (null in values) "+" else "") + " · " + page
         val titleEnd = panel.x + MARGIN + 13 + Draw.width("Storage") + 6
         Draw.text(g, Draw.ellipsize(subtitle, searchRect.x - titleEnd - 8), titleEnd, panel.y + 9, Theme.TEXT_MUTED)
         g.fill(panel.x + 1, panel.y + HEADER_H, panel.x + panel.w - 1, panel.y + HEADER_H + 1, Theme.PANEL_BORDER)
@@ -287,7 +291,7 @@ class OverlayView {
                 area.x + area.w / 2, area.y + 20, Theme.TEXT_MUTED)
         }
 
-        for (card in cards) {
+        for ((cardIndex, card) in cards.withIndex()) {
             val r = Rect(card.rect.x, card.rect.y - off, card.rect.w, card.rect.h)
             if (r.y + r.h < area.y || r.y > area.y + area.h) continue
             val isActive = card.page == activePage
@@ -322,6 +326,8 @@ class OverlayView {
                 fillBar -> "$filled/${card.items!!.size}"
                 else -> "#${card.page.number}"
             }
+            val worth = values?.get(cardIndex)?.takeIf { it > 0 && renaming != card.page }?.let { Texts.coins(it) }
+            val worthW = if (worth == null) 0 else Draw.width(worth) + 6
             val rightColor = if (isActive) accent else Colors.lerp(Theme.TEXT_MUTED, Theme.TEXT, h)
             val rlW = Draw.width(rightLabel)
             if (renaming == card.page) {
@@ -331,9 +337,10 @@ class OverlayView {
                 renameBox!!.extractWidgetRenderState(g, mouseX, mouseY, 0f)
                 if (renameBox!!.value.isEmpty()) Draw.text(g, card.page.defaultName, nameX, r.y + 4, Theme.TEXT_MUTED)
             } else {
-                Draw.text(g, Draw.ellipsize(card.page.name, r.x + r.w - nameX - 12 - rlW), nameX, r.y + 4, if (isActive) Theme.TEXT else Theme.TEXT_DIM)
+                Draw.text(g, Draw.ellipsize(card.page.name, r.x + r.w - nameX - 12 - rlW - worthW), nameX, r.y + 4, if (isActive) Theme.TEXT else Theme.TEXT_DIM)
             }
             Draw.text(g, rightLabel, r.x + r.w - rlW - 5, r.y + 4, rightColor)
+            if (worth != null) Draw.text(g, worth, r.x + r.w - rlW - 5 - worthW, r.y + 4, Theme.TEXT_MUTED)
 
             // how full the page is
             if (fillBar && renaming != card.page) {

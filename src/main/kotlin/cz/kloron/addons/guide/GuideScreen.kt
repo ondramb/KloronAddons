@@ -32,10 +32,8 @@ class GuideScreen : Screen(Component.literal("Guides")) {
     private val guide get() = Guides.all.let { all -> all.firstOrNull { it.id == picked } ?: all.first() }
 
     /** One line of the checklist: a group's name or an item. */
-    private class Line(val group: String?, val item: Guides.Item?)
-    private fun lines(g: Guides.Guide) = g.groups.flatMap { gr ->
-        gr.items.filter { g.counts(it) }.map { Line(null, it) }.let { if (it.isEmpty()) it else listOf(Line(gr.name, null)) + it }
-    }
+    private class Line(val group: Guides.Group, val item: Guides.Item?)
+    private fun lines(g: Guides.Guide) = Guides.shownGroups(g).flatMap { gr -> listOf(Line(gr, null)) + gr.items.filter { g.counts(it) }.map { Line(gr, it) } }
     private fun eachChip(body: (Int, String, Int, Int) -> Unit) {
         val w = (cw - (chips.size - 1) * 3) / chips.size.coerceAtLeast(1)
         chips.forEachIndexed { i, name -> body(i, name, cx + i * (w + 3), w) }
@@ -48,11 +46,10 @@ class GuideScreen : Screen(Component.literal("Guides")) {
 
     private class Button(val text: String, val tip: String, val on: Boolean, val run: () -> Unit)
     private fun buttons() = listOf(
-        Button("Detect: ${if (Config.guideDetect.value) "on" else "off"}", "Ticks what the mod can see: buffs in the tab list, the mayor, your Gummy Bear, items in your inventory and storage, and your Accessory Bag once you open it. Loads the current mayor from Hypixel.", Config.guideDetect.value) { Config.guideDetect.set(!Config.guideDetect.value); Config.save() },
+        Button("Detect: ${if (Config.guideDetect.value) "on" else "off"}", "Ticks what the mod can see: buffs in the tab list, the mayor, your Gummy Bear, items in your inventory and storage, your Accessory Bag once you open it, and the Flat Bonuses of a stat in the stats menu (/stats). Loads the current mayor from Hypixel.", Config.guideDetect.value) { Config.guideDetect.set(!Config.guideDetect.value); Config.save() },
         Button("Community: ${if (Config.guideCommunity.value) "on" else "off"}", "Guides by other players, each approved by the mod's author. Loads the list from GitHub.", Config.guideCommunity.value) { Config.guideCommunity.set(!Config.guideCommunity.value); Config.save(); Guides.loadCommunity() },
         Button("Submit yours", "Opens a form on GitHub (needs a GitHub account). Your guide shows up for everyone once it is approved.", false) { ConfirmLinkScreen.confirmLinkNow(this, URI.create(Guides.SUBMIT)) },
-        Button("Untick all", "Clears this guide.", false) { Guides.clear(guide) },
-    )
+    ) + if (guide.info) emptyList() else listOf(Button("Untick all", "Clears this guide.", false) { Guides.clear(guide) })
     private fun eachButton(body: (Button, Int, Int) -> Unit) {
         val all = buttons()
         val w = (pw - 16 - (all.size - 1) * 4) / all.size
@@ -87,12 +84,12 @@ class GuideScreen : Screen(Component.literal("Guides")) {
         val items = gd.items
         val done = items.count { Guides.valueOf(gd, it) > 0 }
         val total = Guides.total(gd); val best = Guides.best(gd); val withExtras = Guides.best(gd, extras = true)
-        val sum = if (gd.adds) "${num(total)} / ${num(best)} ${gd.stat}".trim() else "$done / ${items.size}"
+        val sum = if (gd.info) "" else if (gd.adds) "${num(total)} / ${num(best)} ${gd.stat}".trim() else "$done / ${items.size}"
         Draw.text(g, sum, cx + cw - Draw.width(sum), py + 8, Theme.accent)
         Draw.text(g, Draw.ellipsize(gd.title, cw - Draw.width(sum) - 8), cx, py + 8, Theme.TEXT)
-        Draw.text(g, Draw.ellipsize("$done of ${items.size} ticked" + if (withExtras > best) "  ·  up to ${num(withExtras)} with the extras" else "", cw), cx, py + 21, Theme.TEXT_MUTED)
-        val f = (if (gd.adds) total / best else done.toDouble() / items.size).coerceIn(0.0, 1.0)
-        Draw.round(g, cx, py + 34, cw, 4, Theme.SURFACE)
+        Draw.text(g, Draw.ellipsize((if (gd.info) "The years ahead change if Hypixel adds a dye" else "$done of ${items.size} ticked") + if (withExtras > best) "  ·  up to ${num(withExtras)} with the extras" else "", cw), cx, py + 21, Theme.TEXT_MUTED)
+        if (!gd.info) Draw.round(g, cx, py + 34, cw, 4, Theme.SURFACE)
+        val f = if (gd.info) 0.0 else (if (gd.adds) total / best else done.toDouble() / items.size).coerceIn(0.0, 1.0)
         if (f > 0) Draw.round(g, cx, py + 34, (cw * f).toInt().coerceAtLeast(2), 4, Theme.accent)
 
         eachChip { _, name, x, w ->
@@ -106,13 +103,29 @@ class GuideScreen : Screen(Component.literal("Guides")) {
         scroll = scroll.coerceIn(0, maxScroll())
         g.enableScissor(cx, top, cx + cw, bottom)
         val inList = mouseY in top until bottom
+        val shown = Guides.shownGroups(gd)
         lines(gd).forEachIndexed { n, line ->
             val y = top + n * ROW - scroll
             if (y + ROW < top || y > bottom) return@forEachIndexed
-            val item = line.item ?: return@forEachIndexed Draw.text(g, line.group!!, cx, y + 5, Theme.accent)
+            val item = line.item
+            if (item == null) {
+                Draw.text(g, Draw.ellipsize(line.group.name, cw - 44), cx, y + 5, Theme.accent)
+                if (gd.info) return@forEachIndexed
+                val x = cx + cw - 10
+                if (line.group !== shown.first()) stepButton(g, x - 24, y, "↑", mouseX, mouseY, inList)
+                if (line.group !== shown.last()) stepButton(g, x - 11, y, "↓", mouseX, mouseY, inList)
+                if (inList && inRect(mouseX, mouseY, x - 24, y + 2, 24, 12)) tip = "Move this category up or down"
+                return@forEachIndexed
+            }
             val v = Guides.valueOf(gd, item)
             val hover = inList && inRect(mouseX, mouseY, cx, y, cw - 6, ROW)
-            if (hover) { Draw.round(g, cx, y, cw - 6, ROW, Theme.SURFACE_HOVER); tip = item.note.ifEmpty { null }?.let { "${item.name}: $it" } ?: item.name }
+            if (hover) { Draw.round(g, cx, y, cw - 6, ROW, Theme.SURFACE_HOVER); if (!gd.info) tip = item.note.ifEmpty { null }?.let { "${item.name}: $it" } ?: item.name }
+            if (gd.info || item.info) {
+                val right = if (gd.info) item.note else "+${num(item.max)}"
+                val noteX = cx + cw - 10 - Draw.width(right)
+                Draw.text(g, right, noteX, y + 4, Theme.TEXT_DIM)
+                return@forEachIndexed Draw.text(g, Draw.ellipsize(item.name, noteX - cx - 12), cx + 6, y + 4, Theme.TEXT)
+            }
             Draw.roundBordered(g, cx + 3, y + 3, 10, 10, if (v > 0) Theme.accent else Theme.FIELD, if (v > 0) Theme.accent else Theme.TEXT_MUTED)
             if (v > 0) Draw.text(g, "✔", cx + 5, y + 4, if (cz.kloron.addons.ui.Colors.luminance(Theme.accent) > 0.5f) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
             val value = if (item.percent > 0) "+${num(item.percent)}%" else if (item.max == 0.0) "" else if (v > 0 && v < item.max) "+${num(v)} / ${num(item.max)}" else "+${num(item.max)}"
@@ -160,8 +173,15 @@ class GuideScreen : Screen(Component.literal("Guides")) {
         eachChip { i, _, x, w -> if (inRect(mx, my, x, py + 43, w, 14)) { Guides.pickVariant(guide, i); scroll = scroll.coerceIn(0, maxScroll()) } }
         if (my < top || !inRect(mx, my, cx, top, cw - 6, bottom - top)) return true
         val gd = guide
-        val item = lines(gd).getOrNull(((my - top + scroll) / ROW).toInt())?.item ?: return true
+        if (gd.info) return true
+        val line = lines(gd).getOrNull(((my - top + scroll) / ROW).toInt()) ?: return true
         val right = cx + cw - 10
+        val item = line.item
+        if (item == null) {
+            if (mx >= right - 24 && mx < right) Guides.moveGroup(gd, line.group, if (mx >= right - 12) 1 else -1)
+            return true
+        }
+        if (item.info) return true
         if (item.step > 0 && mx >= right - 24) Guides.step(gd, item, if (mx >= right - 12) 1 else -1) else Guides.toggle(gd, item)
         return true
     }

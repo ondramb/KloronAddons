@@ -148,6 +148,10 @@ object Config {
         "storage.hideNonMatching", Category.STORAGE, false,
         "Hide pages without matches", "While searching, only pages containing the item are shown."
     )
+    val storageValue = toggle(
+        "storage.value", Category.STORAGE, false,
+        "Storage value", "Shows what each page and the whole storage is worth, also in the item overview (with sacks and inventory). An estimate: lowest BIN or bazaar price plus what the upgrades cost now (recombobulator, potato books, enchants, gems, master stars, scrolls, drill parts). A + means some pages were not opened yet."
+    )
     val storageShowEmptyHint = toggle(
         "storage.hints", Category.STORAGE, true,
         "Control hints", "Shows a short line with controls under the window."
@@ -292,6 +296,11 @@ object Config {
     val lockMoveInMenus = toggle(
         "inventory.lockMove", Category.INVENTORY, true,
         "Move locked items in chests & trades", "On = locked items can still be put into chests, backpacks or the trade menu, and stay locked there. Off = locked items can only be moved inside your own inventory."
+    ).apply { enabledWhen = { itemLock.value }; disabledHint = "Turn on \"Item lock\" first." }
+
+    val lockInPlace = toggle(
+        "inventory.lockInPlace", Category.INVENTORY, false,
+        "Keep locked items in place", "Locked items in your inventory can't be moved at all: not picked up, shift-clicked, swapped with a number key or collected with a double click. Unlock an item to move it. In menus where you click an item in your inventory to use it (like the anvil), a locked one can't be clicked either."
     ).apply { enabledWhen = { itemLock.value }; disabledHint = "Turn on \"Item lock\" first." }
 
     // ---- Menus & HUD -----------------------------------------------------------------------
@@ -524,7 +533,7 @@ object Config {
     ).apply { enabledWhen = { slayers.value && slayerHud.value && panelProfit.value }; disabledHint = "Turn on \"Profit\" first." }
     val priceSource = choice(
         "prices.source", Category.SLAYERS, 1, listOf("Instant sell", "Instant buy"),
-        "Bazaar prices", "Which bazaar price the slayer profit and Double or Nothing use. Instant buy (what you'd get with a sell offer) is SkyHanni's default too; instant sell is what you get selling right away. Items not on the bazaar use lowest BIN."
+        "Bazaar prices", "Which bazaar price the slayer profit, Double or Nothing, the dungeon profit and the storage value use. Instant buy (what you'd get with a sell offer) is SkyHanni's default too; instant sell is what you get selling right away. Items not on the bazaar use lowest BIN."
     )
     val panelLevel = panelLine("level", true, "Slayer level", "Your slayer level and the XP to the next one (from Hypixel's message after a kill).")
     val slayerResetSession = action(
@@ -657,6 +666,31 @@ object Config {
     val slayerProfitColor = panelColor("slayer.profitColor", Category.SLAYERS, "slayer profit", "Profit panel colour")
     val helmetPanelColor = panelColor("helmet.panelColor", Category.SLAYERS, "Double or Nothing")
     val helmetDropsColor = panelColor("helmet.dropsColor", Category.SLAYERS, "Double or Nothing drops", "Drops panel colour")
+    val dungeonProfit = toggle(
+        "dungeon.profit", Category.DUNGEONS, false,
+        "Dungeon profit", "A panel in dungeons and the Dungeon Hub with the runs you started on this floor and what its reward chests bring: the items, what Double or Nothing doubled or deleted, minus the chest prices, Kismet Feathers and Dungeon Chest Keys, per chest and in all. Works for chests opened after the run and at Croesus. Values use public prices (\"Bazaar prices\" in Slayers), so they are estimates. Move it with \"Edit HUD\"."
+    )
+    val dungeonChat = toggle(
+        "dungeon.chat", Category.DUNGEONS, true,
+        "Profit of each chest", "Writes in your chat what a dungeon chest you opened was worth after its costs. Only you see it."
+    ).apply { enabledWhen = { dungeonProfit.value }; disabledHint = "Turn on \"Dungeon profit\" first." }
+    val dungeonTimes = toggle(
+        "dungeon.times", Category.DUNGEONS, false,
+        "Average run time", "Adds the average time of your finished runs on this floor to the dungeon panel, from the time Hypixel shows at the end of a run. Also works without \"Dungeon profit\". Every floor in chat: /ka dungeon."
+    )
+    val dungeonView = choice(
+        "dungeon.view", Category.DUNGEONS, 0, listOf("Session", "Total"),
+        "Session or total", "Session: since you started the game or your last reset. Total: everything since you have used the tracker, saved between games. Reset the total with the button under the panel (open your inventory or Croesus' menu) or /ka dungeon resettotal."
+    )
+    val dungeonFloors = choice(
+        "dungeon.floors", Category.DUNGEONS, 0, listOf("This floor", "All floors"),
+        "Panel shows", "This floor: the one you are on, or the last one you played or opened a chest from. All floors: everything together."
+    )
+    val dungeonReset = action(
+        "dungeon.reset", Category.DUNGEONS, "Reset session", "Reset",
+        "Starts a new dungeon session (the total stays). Command: /ka dungeon reset."
+    ) { cz.kloron.addons.dungeon.Dungeons.resetSession() }
+    val dungeonColor = panelColor("dungeon.panelColor", Category.DUNGEONS, "dungeon")
     val pickaxeColor = panelColor("mining.abilityColor", Category.MINING, "pickaxe ability")
     val forgeColor = panelColor("mining.forgeColor", Category.MINING, "forge")
     val miningFiesta = toggle(
@@ -670,7 +704,7 @@ object Config {
     ) { net.minecraft.client.Minecraft.getInstance().gui.setScreen(cz.kloron.addons.guide.GuideScreen()) }
     val guideDetect = toggle(
         "guide.detect", Category.MENUS, false,
-        "Detect what I have", "Guides tick by themselves what the mod can see: buffs in the tab list, the mayor's perks, your Gummy Bear, items in your inventory and storage, and your Accessory Bag once you open it. The rest you tick yourself."
+        "Detect what I have", "Guides tick by themselves what the mod can see: buffs in the tab list, the mayor's perks, your Gummy Bear, items in your inventory and storage, your Accessory Bag once you open it, and the Flat Bonuses of a stat in the stats menu. The rest you tick yourself."
     )
     val guideCommunity = toggle(
         "guide.community", Category.MENUS, false,
@@ -699,6 +733,7 @@ object Config {
         cz.kloron.addons.ui.HudLayout.slayerProfit -> slayerProfitColor
         cz.kloron.addons.ui.HudLayout.helmet -> helmetPanelColor
         cz.kloron.addons.ui.HudLayout.helmetDrops -> helmetDropsColor
+        cz.kloron.addons.ui.HudLayout.dungeon -> dungeonColor
         cz.kloron.addons.ui.HudLayout.pickaxe -> pickaxeColor
         cz.kloron.addons.ui.HudLayout.forge -> forgeColor
         else -> null
@@ -781,7 +816,7 @@ object Config {
         group("Accent colour", null, menuAccent, accentEffect, accentSecond, accentSpeed)
         group("Rarity colours", itemRarity, itemRarityStyle, itemRarityOpacity)
         group("Vanilla item models", vanillaItemModels, vanillaPaperItems)
-        group("Item lock", itemLock, lockMoveInMenus)
+        group("Item lock", itemLock, lockInPlace, lockMoveInMenus)
         group("Themed menus", themedMenus, themedMenusSource)
         group("Chat translator", chatTranslate, chatTranslateTo, chatTranslateKey)
         group("Copy chat messages", chatCopy, chatCopyKey)
@@ -800,6 +835,7 @@ object Config {
         group("Slayer HUD", slayerHud, slayerPanelInfo, panelQuestTime, panelPb, panelAvgKill, panelAvgSpawn, panelAvgQuest, panelLastKill, panelTotal, panelSession, panelPerHour, panelCocoons, panelLevel, slayerPanelColor, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerBests)
         group("Slayer profit", panelProfit, profitView, panelDrops, priceSource, slayerProfitColor)
         group("Double or Nothing tracker", helmetPanel, helmetSource, helmetView, helmetDrops, helmetListShow, helmetCompact, helmetReset, helmetPanelColor, helmetDropsColor)
+        group("Dungeon tracker", null, dungeonProfit, dungeonChat, dungeonTimes, dungeonView, dungeonFloors, dungeonReset, dungeonColor)
         group("Alerts and sounds", null, slayerSpawnAlert, slayerMinibossAlert, slayerSounds, slayerTimes)
         group("Boss and miniboss highlight", null, slayerHighlightBoss, slayerBossColor, slayerHighlightMiniboss, slayerMinibossColor, slayerHighlightStyle, slayerBoxWidth, slayerBoxFill, slayerHideOthers)
         group("Line to your boss", slayerLine, slayerLineWidth)
@@ -843,6 +879,7 @@ object Config {
         CHAT("Chat", "✉"),
         WORLD("World", "☀"),
         SLAYERS("Slayers", "⚔"),
+        DUNGEONS("Dungeons", "☠"),
         MINING("Mining", "⛏"),
         ACCESS("Accessibility", "☻"),
     }

@@ -1,6 +1,7 @@
 package cz.kloron.addons.slayer
 
 import cz.kloron.addons.config.Config
+import cz.kloron.addons.dungeon.Dungeons
 import cz.kloron.addons.mining.Mining
 import cz.kloron.addons.ui.Colors
 import cz.kloron.addons.ui.Draw
@@ -17,7 +18,8 @@ import net.minecraft.sounds.SoundEvents
 /**
  * Two buttons right under the slayer panel, shown while your inventory is open and the panel is
  * shown (the mouse is free then; a hidden panel is changed from the settings or with commands): "Pause" / "Continue" and "Reset". Reset asks again on the first click, so a stray click
- * can't wipe the session. They follow the panel wherever you put it in the HUD editor.
+ * can't wipe the session. The dungeon panel has "Session | Total" and a reset for each, also in the menus of
+ * dungeon chests. They follow the panel wherever you put it in the HUD editor.
  */
 object SessionButton {
     private var armedUntil = 0L
@@ -36,7 +38,7 @@ object SessionButton {
      * the panel gets wider or narrower; null when that panel isn't shown or this isn't your inventory.
      */
     private fun under(s: AbstractContainerScreen<*>, element: HudLayout.Element, rows: Int, w: Int): IntArray? {
-        if (s !is InventoryScreen) return null
+        if (s !is InventoryScreen && !(element === HudLayout.dungeon && Dungeons.menuOpen)) return null
         val panel = SlayerHud.pieces(sample = false).firstOrNull { it.element === element } ?: return null
         val (ox, oy) = element.origin(panel.w, panel.h, s.width, s.height)
         val pw = (panel.w * element.scale).toInt()
@@ -78,6 +80,35 @@ object SessionButton {
 
 
 
+
+    private fun dungeonArea(s: AbstractContainerScreen<*>) = under(s, HudLayout.dungeon, 2, (Draw.width("Reset session") + 10) * 2 + GAP)
+    /** The dungeon reset clicked once: 0 session, 1 total. Its second click within 3 s does it. */
+    private var dungeonArmed = 0
+    private var dungeonArmedUntil = 0L
+    private fun dungeonArmed(i: Int) = dungeonArmed == i && System.currentTimeMillis() < dungeonArmedUntil
+
+    private fun drawDungeon(g: GuiGraphicsExtractor, s: AbstractContainerScreen<*>, mx: Int, my: Int) {
+        val (x, y, w) = dungeonArea(s) ?: return
+        sessionTotal(g, x, y, w, Config.dungeonView.value, mx, my)
+        val half = (w - GAP) / 2
+        for ((i, label) in listOf("Reset session", "Reset total").withIndex()) {
+            val r = intArrayOf(x + i * (half + GAP), y + H + GAP, half, H)
+            button(g, r, if (dungeonArmed(i)) "Click again" else label, inRect(mx, my, r[0], r[1], half, H), dungeonArmed(i))
+        }
+    }
+
+    private fun clickDungeon(s: AbstractContainerScreen<*>, mx: Double, my: Double): Boolean {
+        val (x, y, w) = dungeonArea(s) ?: return false
+        if (inRect(mx, my, x, y, w, H)) { dungeonArmedUntil = 0L; Config.dungeonView.set(if (mx < x + w / 2) 0 else 1); Config.save(); return true }
+        val half = (w - GAP) / 2
+        for (i in 0..1) if (inRect(mx, my, x + i * (half + GAP), y + H + GAP, half, H)) {
+            if (dungeonArmed(i)) { dungeonArmedUntil = 0L; if (i == 0) Dungeons.resetSession() else Dungeons.clearTotal() }
+            else { dungeonArmed = i; dungeonArmedUntil = System.currentTimeMillis() + 3000L }
+            return true
+        }
+        dungeonArmedUntil = 0L
+        return false
+    }
 
     // ---- click a drop in the profit panel: Edit / Remove, each confirmed --------------------
     private class Btn(val label: String, val rect: IntArray, val warn: Boolean, val run: () -> Unit)
@@ -203,8 +234,16 @@ object SessionButton {
     }
 
     /** Where our panels and their buttons are in [s] (x, y, w, h): kept free of other mods' overlays (REI). */
-    fun zones(s: InventoryScreen): List<IntArray> {
+    fun zones(s: AbstractContainerScreen<*>): List<IntArray> {
         val out = ArrayList<IntArray>()
+        dungeonArea(s)?.let { (x, y, w) ->
+            out += intArrayOf(x, y, w, H * 2 + GAP)
+            SlayerHud.pieces(sample = false).firstOrNull { it.element === HudLayout.dungeon }?.let { p ->
+                val (ox, oy) = p.element.origin(p.w, p.h, s.width, s.height)
+                out += intArrayOf(ox, oy, (p.w * p.element.scale).toInt(), (p.h * p.element.scale).toInt())
+            }
+        }
+        if (s !is InventoryScreen) return out
         for (p in SlayerHud.pieces(sample = false)) {
             val e = p.element
             if ((e === HudLayout.helmet || e === HudLayout.helmetDrops) && HelmetPanel.shown(s)) continue
@@ -222,9 +261,15 @@ object SessionButton {
 
     @JvmStatic
     fun draw(g: GuiGraphicsExtractor, s: AbstractContainerScreen<*>, mouseX: Int, mouseY: Int) {
-        if (s !is InventoryScreen) return
+        if (s !is InventoryScreen) {
+            if (!Dungeons.menuOpen) return
+            SlayerHud.drawOnScreen(g, HudLayout.dungeon)
+            Theme.useMenu()
+            return drawDungeon(g, s, mouseX, mouseY)
+        }
         SlayerHud.drawOnScreen(g)
         Theme.useMenu()
+        drawDungeon(g, s, mouseX, mouseY)
         profitArea(s)?.let { (x, y, w) -> sessionTotal(g, x, y, w, Config.profitView.value, mouseX, mouseY) }
         slayerArea(s)?.let { (x, y, w) ->
             val w1 = (w - GAP) / 2
@@ -285,6 +330,7 @@ object SessionButton {
         }
         val now = System.currentTimeMillis()
         fun click(): Boolean {
+            if (clickDungeon(s, mx, my)) return true
             if (cz.kloron.addons.ui.Music.click(mx, my)) return true
             if (HelmetPanel.mouseClicked(s, mx, my)) return true
             profitArea(s)?.let { (x, y, w) ->

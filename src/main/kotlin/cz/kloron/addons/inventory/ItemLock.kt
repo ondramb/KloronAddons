@@ -17,7 +17,7 @@ import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 
 /**
- * Item lock: locked items can't be dropped, sold to NPC shops or salvaged. Everything happens
+ * Item lock: locked items can't be dropped, sold to NPC shops or salvaged, and (optional) not moved at all. Everything happens
  * on this client before a click is sent - a blocked click is simply not sent. Nothing is ever
  * clicked or moved automatically.
  */
@@ -91,6 +91,16 @@ object ItemLock {
         val ownInventory = menu is InventoryMenu
         val intoOtherContainer = slot != null && invIndex(slot) == null
 
+        // "Keep locked items in place": every click that would take it out of its slot in your inventory
+        val held = Config.lockInPlace.value && when (input) {
+            ContainerInput.PICKUP, ContainerInput.QUICK_MOVE -> slotLocked && slot?.container === player.inventory
+            // number keys and the offhand key move the item of that slot too
+            ContainerInput.SWAP -> (slotLocked && slot?.container === player.inventory) || isLocked(player.inventory.getItem(button), button)
+            // a double click collects matching items from every slot
+            ContainerInput.PICKUP_ALL -> menu.slots.any { it.container === player.inventory && isLocked(it.item, invIndex(it)) && ItemStack.isSameItemSameComponents(it.item, carried) }
+            else -> false
+        }
+
         val reason = when {
             input == ContainerInput.THROW && slotLocked -> "can't be dropped"
             slotNum == -999 && carriedLocked -> "can't be dropped"
@@ -100,6 +110,7 @@ object ItemLock {
                     (carriedLocked && intoOtherContainer) ||
                     (swapLocked && intoOtherContainer)
                 ) -> "stays in your inventory"
+            held -> "can't be moved, unlock it first"
             else -> null
         }
         if (reason != null) {

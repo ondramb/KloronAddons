@@ -40,12 +40,19 @@ object Guides {
         val only: List<String> = emptyList(),
         /** Ticked for each variant on its own. */
         val perVariant: Boolean = false,
+        /** Only to read (a bonus the stats menu does not show): no tick, not part of the sum. */
+        val info: Boolean = false,
+        /** What the stats menu calls it, "Name" or "Category/Name". */
+        val menu: String? = null,
     )
     class Group(val name: String, val items: List<Item>)
-    class Guide(val id: String, val title: String, val area: String, val author: String, val stat: String, val groups: List<Group>, val variants: List<String> = emptyList()) {
+    class Guide(val id: String, val title: String, val area: String, val author: String, val stat: String, val groups: List<Group>, val variants: List<String> = emptyList(),
+        /** Only to read: nothing to tick. */
+        val info: Boolean = false,
+    ) {
         val allItems = groups.flatMap { it.items }
         fun counts(item: Item) = item.only.isEmpty() || variantOf(this) in item.only
-        val items get() = allItems.filter { counts(it) }
+        val items get() = allItems.filter { counts(it) && !it.info }
         /** Whether it adds up to a number, or is only a list of ticks. */
         val adds = allItems.any { it.max > 0 }
     }
@@ -68,7 +75,7 @@ object Guides {
     @Volatile var communityState = ""
         private set
     private var loadedAt = 0L
-    val all get() = own + if (Config.guideCommunity.value) community else emptyList()
+    val all get() = own + DyeRotation.guide + if (Config.guideCommunity.value) community else emptyList()
 
     /** Reads guides; ones from the internet ([trusted] false) are cut to sane sizes and can't detect anything. */
     fun parse(json: String, trusted: Boolean): List<Guide> {
@@ -83,9 +90,9 @@ object Guides {
                 Guide(o.text("id", 40), o.text("title", 60), o.text("area", 30), o.text("author", 40), o.text("stat", 30), o.getAsJsonArray("groups").take(20).map { g ->
                     Group(g.asJsonObject.text("name", 40), g.asJsonObject.getAsJsonArray("items").take(60).map { it.asJsonObject }.map { i ->
                         Item(i.text("name", 80), i.number("max"), i.number("step"), i.text("note", 200), i.get("detect")?.asString?.takeIf { trusted },
-                            i.number("percent"), i.flag("flat"), i.flag("extra"), i.names("only"), i.flag("perVariant"))
+                            i.number("percent"), i.flag("flat"), i.flag("extra"), i.names("only"), i.flag("perVariant"), i.flag("info"), i.get("menu")?.asString?.takeIf { trusted })
                     }.filter { it.name.isNotEmpty() })
-                }, o.names("variants")).takeIf { it.id.isNotEmpty() && it.title.isNotEmpty() && it.allItems.isNotEmpty() }
+                }, o.names("variants")).takeIf { it.id.isNotEmpty() && it.title.isNotEmpty() && it.allItems.any { i -> !i.info } }
             }.getOrNull()
         }.distinctBy { it.id }
     }
@@ -126,6 +133,21 @@ object Guides {
     private const val VARIANT = "@variant"
     fun variantOf(g: Guide): String = g.variants.getOrNull(have[g.id]?.get(VARIANT)?.toInt() ?: 0) ?: ""
     fun pickVariant(g: Guide, index: Int) { have.getOrPut(g.id) { HashMap() }[VARIANT] = index.toDouble(); save() }
+
+    private const val GROUP = "@group:"
+    /** The groups in the player's own order. */
+    fun groupsOf(g: Guide): List<Group> = g.groups.withIndex().sortedBy { (i, gr) -> have[g.id]?.get(GROUP + gr.name) ?: i.toDouble() }.map { it.value }
+    /** The groups of the picked variant, the ones without an item for it left out. */
+    fun shownGroups(g: Guide) = groupsOf(g).filter { gr -> gr.items.any(g::counts) }
+    /** Swaps a group with the one shown above ([by] -1) or below it (1). */
+    fun moveGroup(g: Guide, group: Group, by: Int) {
+        val shown = shownGroups(g)
+        val other = shown.getOrNull(shown.indexOf(group) + by) ?: return
+        val order = groupsOf(g).map { if (it === group) other else if (it === other) group else it }
+        val map = have.getOrPut(g.id) { HashMap() }
+        order.forEachIndexed { i, gr -> map[GROUP + gr.name] = i.toDouble() }
+        save()
+    }
     private fun key(g: Guide, item: Item) = if (item.perVariant) "${item.name}@${variantOf(g)}" else item.name
 
     private fun full(item: Item) = if (item.max > 0) item.max else 1.0
@@ -141,7 +163,7 @@ object Guides {
 
     fun toggle(guide: Guide, item: Item) = set(guide, item, if (valueOf(guide, item) > 0) 0.0 else full(item))
     fun step(guide: Guide, item: Item, by: Int) = set(guide, item, valueOf(guide, item) + by * item.step)
-    fun clear(guide: Guide) { have[guide.id]?.keys?.removeIf { it != VARIANT }; save() }
+    fun clear(guide: Guide) { have[guide.id]?.keys?.removeIf { it != VARIANT && !it.startsWith(GROUP) }; save() }
 
     private fun save() {
         try {
@@ -157,15 +179,19 @@ object Guides {
     // ---- detection ----------------------------------------------------------------------------
     /**
      * What a guide item's "detect" says about these items: "item:ID" = you own it, "stat:ID" = you own it
-     * and it adds as much as its own "Magic Find: +2" line. IDs match by their start (talisman, ring, artifact).
+     * and it adds as much as its own "+46 Magic Find" or "Magic Find: +2" line. IDs match by their start (talisman, ring, artifact), more of them with "|".
      */
     fun ownedValue(item: Item, stat: String, stacks: List<ItemStack>): Double {
         val (kind, id) = item.detect?.split(":", limit = 2)?.takeIf { it.size == 2 && it[0] in setOf("item", "stat") } ?: return 0.0
-        val mine = stacks.filter { (it.get(DataComponents.CUSTOM_DATA)?.copyTag()?.getStringOr("id", "") ?: "").startsWith(id) }
+        val mine = stacks.filter { (it.get(DataComponents.CUSTOM_DATA)?.copyTag()?.getStringOr("id", "") ?: "").let { own -> id.split("|").any(own::startsWith) } }
         if (mine.isEmpty()) return 0.0
         if (kind == "item") return full(item)
-        val line = Regex("^${Regex.escape(stat)}: \\+([\\d.]+)")
-        return mine.maxOf { s -> s.get(DataComponents.LORE)?.lines()?.firstNotNullOfOrNull { line.find(it.string.stripFormatting().trim())?.groupValues?.get(1)?.toDoubleOrNull() } ?: 0.0 }.coerceAtMost(full(item))
+        // what an ability adds up to comes first: a weapon can have both lines
+        val formats = listOf(Regex("^\\+([\\d.]+)[^\\w]*${Regex.escape(stat)}[^\\w]*$"), Regex("^${Regex.escape(stat)}: \\+([\\d.]+)"))
+        return mine.maxOf { s -> 
+            val lore = s.get(DataComponents.LORE)?.lines()?.map { it.string.stripFormatting().trim() }.orEmpty()
+            formats.firstNotNullOfOrNull { f -> lore.firstNotNullOfOrNull { f.find(it)?.groupValues?.get(1)?.toDoubleOrNull() } } ?: 0.0
+        }.coerceAtMost(full(item))
     }
 
     private fun remember(stacks: List<ItemStack>) {
@@ -176,6 +202,45 @@ object Guides {
         }
     }
 
+    /** One line of a "Magic Find ➜ Flat Bonuses" menu. */
+    class Bonus(val category: String, val name: String, val value: Double)
+    private val flatBonuses = Regex("^(.+) ➜ Flat Bonuses$")
+
+    /** Reads that menu: an item is one bonus ("Value: +5", its category in the first line) or a category with a "+2 Pulse Heirloom" line for each. */
+    fun bonuses(stacks: List<ItemStack>): List<Bonus> = stacks.flatMap { s ->
+        val name = s.hoverName.string.stripFormatting().trim()
+        val lore = s.get(DataComponents.LORE)?.lines()?.map { it.string.stripFormatting().trim() }.orEmpty()
+        fun number(line: String, regex: Regex) = regex.find(line)?.groupValues
+        val value = lore.firstNotNullOfOrNull { number(it, Regex("^Value: \\+([\\d.,]+)")) }?.get(1)?.replace(",", "")?.toDoubleOrNull()
+        when {
+            value == null -> emptyList()
+            lore.first() == "Grouped" -> lore.mapNotNull { number(it, Regex("^\\+([\\d.,]+)\\W+(\\w.*)$")) }
+                .map { Bonus(name.substringAfter("Category: "), it[2], it[1].replace(",", "").toDoubleOrNull() ?: 0.0) }
+            else -> listOf(Bonus(lore.first(), name, value))
+        }
+    }
+
+    /** What the stats menu says about an item ("menu": "Name" or "Category/Name"), 0 when it isn't in there. */
+    fun menuValue(item: Item, bonuses: List<Bonus>): Double {
+        val name = item.menu?.substringAfter('/') ?: return 0.0
+        val category = item.menu.substringBefore('/', "")
+        return bonuses.filter { name in it.name && (category.isEmpty() || it.category == category) }.sumOf { it.value }.coerceAtMost(full(item))
+    }
+
+    private fun readStats(stat: String, stacks: List<ItemStack>) {
+        // still loading, or not everything fits on this page
+        if (stacks.none { it.hoverName.string.stripFormatting() == "Close" }) return
+        val bonuses = bonuses(stacks).ifEmpty { return }
+        val whole = stacks.none { "Next Page" in it.hoverName.string }
+        for (g in own) if (g.stat == stat) for (i in g.allItems) {
+            if (i.menu == null) continue
+            val v = menuValue(i, bonuses)
+            // a buff that ran out is unticked; the rest may only be missing because you took it off
+            if (v == 0.0 && !(whole && i.detect?.startsWith("buff:") == true)) continue
+            if (v != (have[g.id]?.get(key(g, i)) ?: 0.0)) set(g, i, v)
+        }
+    }
+
     private var checkAt = 0L
     /** Once a second while a guide is open; your accessory bag much more often, so no page is missed when you flip through it. */
     fun tick() {
@@ -183,11 +248,13 @@ object Guides {
         val mc = Minecraft.getInstance()
         val screen = mc.gui.screen()
         val bag = screen is ContainerScreen && screen.title.string.contains("Accessory Bag")
-        if (!Config.guideDetect.value || !Hypixel.inSkyblock || now - checkAt < (if (bag) 100L else 1000L)) return
+        val stat = (screen as? ContainerScreen)?.let { flatBonuses.find(it.title.string.stripFormatting().trim())?.groupValues?.get(1) }
+        if (!Config.guideDetect.value || !Hypixel.inSkyblock || now - checkAt < (if (bag || stat != null) 100L else 1000L)) return
         checkAt = now
-        if (screen is ContainerScreen && bag) {
+        if (screen is ContainerScreen && (bag || stat != null)) {
             val menu = screen.menu
-            return remember(menu.slots.take((menu.slots.size - 36).coerceAtLeast(0)).map { it.item }.filter { !it.isEmpty })
+            val stacks = menu.slots.take((menu.slots.size - 36).coerceAtLeast(0)).map { it.item }.filter { !it.isEmpty }
+            return if (stat != null) readStats(stat, stacks) else remember(stacks)
         }
         if (screen !is GuideScreen) return
         Prices.ensureMayor(60 * 60_000L)
@@ -221,7 +288,13 @@ object Guides {
         check(best(g) == 184.5) { "guide with Aatrox ${best(g)}" }
         have[g.id] = hashMapOf(VARIANT to 2.0, "Extremely Real Shuriken" to 5.0)
         check(best(g) == 169.5) { "guide Sven with a shuriken ${best(g)}" }
+        have[g.id] = hashMapOf(VARIANT to 4.0)
+        val (first, second, third) = shownGroups(g)
+        moveGroup(g, first, -1); check(shownGroups(g).first() === first) { "the top group stays" }
+        moveGroup(g, first, 1); moveGroup(g, first, 1); clear(g)
+        check(shownGroups(g).take(3) == listOf(second, third, first) && groupsOf(g).toSet() == g.groups.toSet() && best(g) == 144.5) { "moved groups ${shownGroups(g).map { it.name }}" }
         if (had == null) have.remove(g.id) else have[g.id] = had
+        save()
         fun stack(id: String, vararg lore: String) = ItemStack(net.minecraft.world.item.Items.PAPER).apply {
             set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(net.minecraft.nbt.CompoundTag().apply { putString("id", id) }))
             set(DataComponents.LORE, net.minecraft.world.item.component.ItemLore(lore.map { net.minecraft.network.chat.Component.literal(it) }))
@@ -231,6 +304,21 @@ object Guides {
         check(v("Beastslayer's Codex", stack("BEASTSLAYERS_CODEX", "Strength: +5")) == 0.0 && v("Four-leaf Clover", stack("FOUR_LEAF_CLOVER")) == 4.0) { "item detection" }
         check(v("Anguish Artifact", stack("PULSE_RING", "Magic Find: +2"), stack("ANGUISH_ARTIFACT", "True Defense: +1.5", "Magic Find: +1.5")) == 1.5 &&
             v("Beastslayer's Codex", stack("BEASTSLAYERS_CODEX", "Magic Find: +1", "Tracking: +2")) == 1.0 && v("PhD Grimoire", stack("PHD_GRIMOIRE")) == 4.0) { "accessory detection" }
+        val diana = own.first { it.id == "mf-diana" }
+        val hadDiana = have[diana.id]
+        val dianaMost = diana.variants.indices.map { i -> have[diana.id] = hashMapOf(VARIANT to i.toDouble()); best(diana) }
+        if (hadDiana == null) have.remove(diana.id) else have[diana.id] = hadDiana
+        // 108.5 in the stats menu as on slayers, the rest only on Mythological mobs
+        check(dianaMost == listOf(257.5, 257.5, 251.5, 242.5)) { "Diana maximums $dianaMost" }
+        val tracking = own.first { it.id == "tracking-diana" }
+        check(sum(tracking.items.filter { !it.extra }) { full(it) } == 29.0 && tracking.allItems.filter { it.info }.sumOf { it.max } == 36.5) { "Tracking maximum ${best(tracking)}" }
+        val blade = diana.allItems.first { it.name == "Daedalus Blade" }
+        check(ownedValue(blade, "Magic Find", listOf(stack("STARRED_DAEDALUS_AXE", "Magic Find: +20", "+0.2 Magic Find on Mythological mobs", "+31.4\ue01a Magic Find"))) == 31.4) { "Daedalus detection" }
+        fun named(name: String, vararg lore: String) = stack("", *lore).apply { set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(name)) }
+        val menu = bonuses(listOf(named(" Combat Skill", "Skill", "", "Value: +20"), named("Magic Find", "Attribute", "", "Value: +4.5"), named("Magic Find", "Community Shop", "", "Value: +5"),
+            named("\ue01a Category: Potion Effect", "Grouped", "", "Value: +11", "", " +10 Magic Find Effect", " +1 Celestial Mason Jar"), named("Category: Accessory Bag", "Grouped", "", "Value: +2", "", " +2 \ue01a Pulse Heirloom"), named("Close")))
+        val read = diana.allItems.associate { it.name to menuValue(it, menu) }.filterValues { it > 0 }
+        check(read == mapOf("Combat level" to 20.0, "Magic Find account upgrade" to 5.0, "Magic Find attribute" to 4.5, "God Potion" to 10.0, "Celestial Mason Jar" to 1.0, "Pulse Heirloom" to 2.0)) { "stats menu $read" }
         val web = parse("""{"guides":[{"id":"a","title":"§cT","groups":[{"name":"G","items":[{"name":"X","max":1e999,"detect":"item:X"},{"name":"Y","max":3}]}]},{"id":"b"},5]}""", trusted = false)
         check(web.size == 1 && web[0].title == "T" && web[0].items.all { it.detect == null } && best(web[0]) == 3.0) { "community guides" }
     }

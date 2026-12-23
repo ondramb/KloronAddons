@@ -23,9 +23,10 @@ Open the settings with **`/ka`**. Almost everything starts **off**, so you turn 
 | **Item overview** | Everything you own in one grid, `Ctrl+O` |
 | **Item lock** | Press `L` on an item and it can't be dropped or sold |
 | **Slayer helper** | Boss timer, PBs, profit per hour, boss highlight, Blaze and Sven helpers |
+| **Dungeons** | Profit of every chest and average run time, by floor |
 | **Mining** | Pickaxe ability timer and a forge overlay that counts to the second |
 | **Themes** | 14 themes + your own, for menus, tooltips and the scoreboard |
-| **Guides** | Checklists that add up what you have, like the maximum Magic Find for each slayer, `/ka guide` |
+| **Guides** | Checklists that add up what you have, like the maximum Magic Find for each slayer and Diana, `/ka guide` |
 | **Event notifier** | Alerts before the SkyBlock events you pick |
 | **Chat** | Translator, custom alerts, copy, compact chat, timestamps, Guild / Party / Co-op filter buttons |
 | **Name styles** | Animated names and new level colours, seen by other users |
@@ -38,8 +39,9 @@ Open the settings with **`/ka`**. Almost everything starts **off**, so you turn 
 - **One storage window**: all Ender Chest pages and backpacks together. Click a page to open it, `Ctrl+F` to search.
 - **Page names and icons**: right-click a name to rename it, drop an item on it to set an icon. A fill bar shows how full each page is.
 - **Item overview** (`Ctrl+O`): all your items from storage, sacks and inventory, added up. Click one to open its page.
+- **Storage value** (off by default): what each page and your whole storage is worth, also in the item overview. An estimate from lowest BIN and bazaar prices, with upgrades like recombobulators, enchants, gems and master stars.
 - **Search in every menu**: `Ctrl+F` in any chest menu outlines the matching items.
-- **Item lock** (`L`): locked items can't be dropped, sold or salvaged. The mod only blocks the click and never moves items itself.
+- **Item lock** (`L`): locked items can't be dropped, sold or salvaged, and with "Keep locked items in place" not even moved to another slot. The mod only blocks the click and never moves items itself.
 - **`/ka find <item>`** tells you where an item is.
 - **Attribute Menu**: Shift + left-click an attribute to open its shard on the bazaar.
 - **Sign inputs**: a comma you type in Hypixel's price signs becomes a dot (`1,5m` → `1.5m`).
@@ -76,14 +78,19 @@ Move every panel with the **HUD editor** (`/ka hud`): drag it, scroll to resize,
 
 ![Slayer panel](docs/images/slayer-panel.png)
 
+### Dungeons
+- **Dungeon profit**: runs you started and chests you opened, by floor, with what Double or Nothing doubled or deleted, minus chest prices, Kismet Feathers and Dungeon Chest Keys. See the profit of each chest, per chest on average and in all, for this session or in total. The panel also shows in Croesus' menus, with buttons to switch and reset it.
+- **Average run time** for every floor. `/ka dungeon` lists them all.
+
 ### Mining
 - **Pickaxe ability timer**: learns your real cooldown and tells you when it's ready. Resets when you enter a Glacite Mineshaft.
 - **Fiesta Flask timer**: how long your flask has left, paused outside a Mining Fiesta.
 - **Forge overlay**: every forge slot counts down to the second, anywhere, and a chat message tells you when it's done. Gemstone Gauntlet kills take 1 second off each.
 
 ### Guides (`/ka guide`)
-- **Checklists** of what to have for a part of the game: tick what you own and see what it adds up to. The first one is the most Magic Find for every slayer.
-- **Detect what I have** (optional) ticks buffs, mayor perks and items the mod can see by itself.
+- **Checklists** of what to have for a part of the game: tick what you own and see what it adds up to. Magic Find for every slayer, Magic Find and Tracking for Diana. Move its categories up or down with the arrows.
+- **Dye rotation**: the dyes Vincent boosts this SkyBlock year (3x and 2x) and in the next 5, with the time each year starts.
+- **Detect what I have** (optional) ticks buffs, mayor perks and items the mod can see by itself. Open Flat Bonuses of Magic Find or Tracking in `/stats` and it fills in the values from there.
 - **Community guides** (optional): [submit yours](../../issues/new?template=guide.yml); it shows up in the mod once it is approved.
 
 ### Chat
@@ -138,7 +145,7 @@ Join the **[Discord](https://discord.gg/MWUa3jFdb7)** for updates (pick the Upda
 - Commands it sends (like opening a storage page) are the same ones you could type, once per click.
 - **Nothing about you is sent.** The only network use is:
   - the update check (GitHub)
-  - item prices (Hypixel bazaar, lb.tricked.pro, Coflnet), only while a profit panel needs them
+  - item prices (Hypixel bazaar, lb.tricked.pro, Coflnet), only while a profit panel or the storage value needs them
   - the current mayor (Hypixel), only with the event notifier or guide detection on
   - community guides (GitHub), only when you turn them on
   - the opt-in user list
@@ -154,13 +161,14 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.12.0**: New dungeon tracker (Dungeons): runs started and chest profit by floor, counting what Double or Nothing doubled or deleted, chest prices, Kismet Feathers and Dungeon Chest Keys, plus the average run time of each floor (`/ka dungeon`). New storage value: what each page and your whole storage is worth, upgrades included. New guides: Magic Find and Tracking for Diana, and the dye rotation for this SkyBlock year and the next 5. Guides fill in their values when you open Flat Bonuses of Magic Find or Tracking in `/stats` (with Detect on), and their categories can be moved up and down. Item lock can keep locked items in place, so they can't be moved at all.
 - **1.11.2**: The dye drop animation has a jingle, in tune with the sound Hypixel plays itself (volume in the settings, 0% = off), and `/ka dye` plays both. With "Vanilla item textures" on, bows show the drawing animation again. The translator understands languages typed in Latin letters, like Bulgarian, Russian or Greek.
 - **1.11.1**: After an update, a link in chat (or `/ka new`) opens the settings with only what that version added, so you can decide right away what to turn on. Magic Find guide: the Four-leaf Clover counts toward the maximum, the Extremely Real Shuriken only when you tick it (owning one no longer ticks it), and the Coldfused dagger is gone because it gives no Magic Find anymore. The maximum for Blaze and Enderman is now 144.5.
-- **1.11.0**: New dye drop animation: a big reveal in the dye's own colour when you drop a dye, on by default (see it with `/ka dye`). Slayer profit charges the right price for Voidgloom Seraph quests (it used the Inferno Demonlord's). The item overview sorts names from A to Z. Look fixes: long menu titles stay inside themed menus, guide checkboxes are visible on light themes, HUD panels overlap less where they start, and the Double or Nothing panel never cuts off a price.
 
 <details>
 <summary>Older versions</summary>
 
+- **1.11.0**: New dye drop animation: a big reveal in the dye's own colour when you drop a dye, on by default (see it with `/ka dye`). Slayer profit charges the right price for Voidgloom Seraph quests (it used the Inferno Demonlord's). The item overview sorts names from A to Z. Look fixes: long menu titles stay inside themed menus, guide checkboxes are visible on light themes, HUD panels overlap less where they start, and the Double or Nothing panel never cuts off a price.
 - **1.10.0**: New guides (`/ka guide`): checklists that add up what you have, starting with the maximum Magic Find for each slayer, with optional detection and guides from other players once approved. New event notifier (World) for 24 SkyBlock events, each with its own switch. New All / Guild / Party / Co-op filter buttons above the chat, movable in the HUD editor. New Gummy Bear timer (Slayers), in its own panel or in the slayer panel.
 - **1.9.3**: Blaze demon timer learns from every split, up and down (the server's timing varies), and starts at 2.3 s instead of 2.5 s. After a cocoon, the attunement and dagger helper show as soon as the next boss hatches. The slayer profit tracker counts drops, sack items and mob coins only while you slay, not while you mine or farm with a quest open. The Ragnarock timer also starts when you switch to your weapon right as the cast ends.
 - **1.9.2**: The coloured edge can be hidden on one panel only (Shift + right-click it in the HUD editor). Double or Nothing drops are edited and removed with the same Edit / Remove menu as the slayer profit. On big GUI scales every settings category fits and the HUD editor's help wraps; its "Held item..." button moved next to "Reset all", off the profit panel. The Music panel follows the panel background setting, the Double or Nothing panel in your inventory takes your panel colour and reads well on light themes, pillar and demon timers follow Colour vision, sliders below zero can be typed. Feature switches start off and their settings start at sensible values (a new Slayer helper shows its panel and alerts). Ragnarock and Fiesta Flask timers start where they don't cover other timers.

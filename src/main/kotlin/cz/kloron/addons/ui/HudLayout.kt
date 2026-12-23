@@ -46,12 +46,13 @@ object HudLayout {
     val forge = Element("mining.forge", "Forge", 0.01f, 0.05f, panel = true)
     val fiesta = Element("mining.fiesta", "Fiesta Flask", 0.01f, 0.55f, panel = true)
     val gummy = Element("slayer.gummy", "Gummy Bear", 0.01f, 0.64f, panel = true)
+    val dungeon = Element("dungeon.panel", "Dungeon tracker", 0.01f, 0.2f, panel = true)
     val ragnarock = Element("items.ragnarock", "Ragnarock", 0.5f, 0.76f)
     val music = Element("music", "Music", 0.99f, 0.75f, panel = true)
 
     val chatTabs = Element("chat.tabs", "Chat filter buttons", 0f, 0.71f, anchor = ChatTabs::aboveChat)
 
-    val all = listOf(slayerPanel, slayerProfit, alerts, pillar, demons, attunement, helmet, helmetDrops, pickaxe, forge, fiesta, gummy, ragnarock, music, chatTabs)
+    val all = listOf(slayerPanel, slayerProfit, alerts, pillar, demons, attunement, helmet, helmetDrops, pickaxe, forge, fiesta, gummy, dungeon, ragnarock, music, chatTabs)
 
     const val MIN_SCALE = 0.5f
     const val MAX_SCALE = 3f

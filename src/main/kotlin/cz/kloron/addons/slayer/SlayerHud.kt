@@ -47,15 +47,16 @@ object SlayerHud {
 
     /** From your inventory, after it is drawn: the effect list (long with a God Potion) can't cover the panels and their buttons. */
     @JvmStatic
-    fun drawOnScreen(g: GuiGraphicsExtractor) {
-        if (!Minecraft.getInstance().gui.hud.isHidden) drawPieces(g)
+    fun drawOnScreen(g: GuiGraphicsExtractor, only: HudLayout.Element? = null) {
+        if (Minecraft.getInstance().gui.hud.isHidden) return
+        if (only == null) drawPieces(g) else pieces(sample = false).firstOrNull { it.element === only }?.let { p -> HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) } }
     }
 
     private fun drawPieces(g: GuiGraphicsExtractor) {
         // in your inventory the helmet has its own panel you can click and scroll ([HelmetPanel])
         val screen = Minecraft.getInstance().gui.screen() as? net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<*>
         val helmetOwn = screen != null && HelmetPanel.shown(screen)
-        for (p in pieces(sample = false)) if (helmetOwn && (p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops)) continue else if (Slayer.active || p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops || (p.element === HudLayout.slayerProfit && Slayer.profitShown) || p.element === HudLayout.pickaxe || p.element === HudLayout.forge || p.element === HudLayout.fiesta || p.element === HudLayout.gummy || p.element === HudLayout.ragnarock || p.element === HudLayout.music) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
+        for (p in pieces(sample = false)) if (helmetOwn && (p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops)) continue else if (Slayer.active || p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops || (p.element === HudLayout.slayerProfit && Slayer.profitShown) || p.element === HudLayout.pickaxe || p.element === HudLayout.forge || p.element === HudLayout.fiesta || p.element === HudLayout.gummy || p.element === HudLayout.dungeon || p.element === HudLayout.ragnarock || p.element === HudLayout.music) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
     }
 
     private var cached: List<Piece> = emptyList()
@@ -114,6 +115,7 @@ object SlayerHud {
 
         out += cz.kloron.addons.mining.Mining.pieces(sample)
         out += GummyBear.pieces(sample)
+        out += cz.kloron.addons.dungeon.Dungeons.pieces(sample)
         out += cz.kloron.addons.ui.Music.pieces(sample)
         out += cz.kloron.addons.ui.Ragnarock.pieces(sample)
         if (sample) out += cz.kloron.addons.ui.ChatTabs.piece() // in game it belongs to the open chat, not the HUD

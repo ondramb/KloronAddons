@@ -96,6 +96,9 @@ object Texts {
         return (if ('.' in s) s.trimEnd('0').trimEnd('.') else s) + unit
     }
 
+    /** [short], but whole coins below 1,000. */
+    fun coins(v: Double) = if (v < 1000) "%.0f".format(java.util.Locale.ROOT, v) else short(v)
+
     /** Self-check of [short] (dev runs). */
     fun checkShort() {
         val cases = mapOf(520_393_485.0 to "520M", 100_000_000.0 to "100M", 200_000.0 to "200k", 1_250_000.0 to "1.25M",
