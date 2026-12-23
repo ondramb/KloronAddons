@@ -668,19 +668,23 @@ object Config {
     val helmetDropsColor = panelColor("helmet.dropsColor", Category.SLAYERS, "Double or Nothing drops", "Drops panel colour")
     val dungeonProfit = toggle(
         "dungeon.profit", Category.DUNGEONS, false,
-        "Dungeon profit", "A panel in dungeons and the Dungeon Hub with the runs you started on this floor and what its reward chests bring: the items, what Double or Nothing doubled or deleted, minus the chest prices, Kismet Feathers and Dungeon Chest Keys, per chest and in all. Works for chests opened after the run and at Croesus. Values use public prices (\"Bazaar prices\" in Slayers), so they are estimates. Move it with \"Edit HUD\"."
+        "Dungeon tracker", "The switch for the whole tracker: off = no panel and nothing is counted. A panel with the runs you started on this floor and what its reward chests bring: the items, what Double or Nothing doubled or deleted, minus the chest prices, Kismet Feathers and Dungeon Chest Keys, per chest and in all. Works for chests opened after the run and at Croesus. Values use public prices (\"Bazaar prices\" in Slayers), so they are estimates. Move it with \"Edit HUD\"."
     )
     val dungeonChat = toggle(
         "dungeon.chat", Category.DUNGEONS, true,
         "Profit of each chest", "Writes in your chat what a dungeon chest you opened was worth after its costs. Only you see it."
-    ).apply { enabledWhen = { dungeonProfit.value }; disabledHint = "Turn on \"Dungeon profit\" first." }
+    ).apply { enabledWhen = { dungeonProfit.value }; disabledHint = "Turn on \"Dungeon tracker\" first." }
+    val dungeonWhere = choice(
+        "dungeon.where", Category.DUNGEONS, 0, listOf("Dungeons & menus", "Chest menus only"),
+        "Show panel in", "Dungeons & menus: in dungeons, the Dungeon Hub and the menus of dungeon chests. Chest menus only: just while Croesus' menu or a dungeon chest is open. Runs and chests are counted either way."
+    )
     val dungeonTimes = toggle(
         "dungeon.times", Category.DUNGEONS, false,
-        "Average run time", "Adds the average time of your finished runs on this floor to the dungeon panel, from the time Hypixel shows at the end of a run. Also works without \"Dungeon profit\". Every floor in chat: /ka dungeon."
-    )
+        "Average run time", "Adds the average time of your finished runs on this floor to the dungeon panel, from the time Hypixel shows at the end of a run. Every floor in chat: /ka dungeon."
+    ).apply { enabledWhen = { dungeonProfit.value }; disabledHint = "Turn on \"Dungeon tracker\" first." }
     val dungeonView = choice(
         "dungeon.view", Category.DUNGEONS, 0, listOf("Session", "Total"),
-        "Session or total", "Session: since you started the game or your last reset. Total: everything since you have used the tracker, saved between games. Reset the total with the button under the panel (open your inventory or Croesus' menu) or /ka dungeon resettotal."
+        "Session or total", "Session: since you started the game or your last reset. Total: everything since you have used the tracker, saved between games. Reset the total with the button under the panel (in Croesus' menu, or your inventory while the panel shows) or /ka dungeon resettotal."
     )
     val dungeonFloors = choice(
         "dungeon.floors", Category.DUNGEONS, 0, listOf("This floor", "All floors"),
@@ -835,7 +839,7 @@ object Config {
         group("Slayer HUD", slayerHud, slayerPanelInfo, panelQuestTime, panelPb, panelAvgKill, panelAvgSpawn, panelAvgQuest, panelLastKill, panelTotal, panelSession, panelPerHour, panelCocoons, panelLevel, slayerPanelColor, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerBests)
         group("Slayer profit", panelProfit, profitView, panelDrops, priceSource, slayerProfitColor)
         group("Double or Nothing tracker", helmetPanel, helmetSource, helmetView, helmetDrops, helmetListShow, helmetCompact, helmetReset, helmetPanelColor, helmetDropsColor)
-        group("Dungeon tracker", null, dungeonProfit, dungeonChat, dungeonTimes, dungeonView, dungeonFloors, dungeonReset, dungeonColor)
+        group("Dungeon tracker", dungeonProfit, dungeonWhere, dungeonChat, dungeonTimes, dungeonView, dungeonFloors, dungeonReset, dungeonColor)
         group("Alerts and sounds", null, slayerSpawnAlert, slayerMinibossAlert, slayerSounds, slayerTimes)
         group("Boss and miniboss highlight", null, slayerHighlightBoss, slayerBossColor, slayerHighlightMiniboss, slayerMinibossColor, slayerHighlightStyle, slayerBoxWidth, slayerBoxFill, slayerHideOthers)
         group("Line to your boss", slayerLine, slayerLineWidth)

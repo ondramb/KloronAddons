@@ -58,7 +58,7 @@ object Dungeons {
     private val session = HashMap<String, Tally>()
     private val file = FabricLoader.getInstance().configDir.resolve("kloronaddons/dungeons.json")
     private val total: HashMap<String, Tally> by lazy { load() }
-    private val on get() = Config.dungeonProfit.value || Config.dungeonTimes.value
+    private val on get() = Config.dungeonProfit.value
 
     private val petPrice = Regex("^(.+) Pet \\((\\w+)\\)$")
     private fun price(name: String): Double = petPrice.matchEntire(name)?.let { (_, pet, tier) -> Prices.pet(pet, tier) }
@@ -222,7 +222,7 @@ object Dungeons {
         t.kismets = kismets
         kismets = 0
         Prices.ensure()
-        if (Config.dungeonProfit.value && Config.dungeonChat.value) announce(c)
+        if (Config.dungeonChat.value) announce(c)
     }
 
     private fun announce(c: Claim) {
@@ -251,7 +251,6 @@ object Dungeons {
         out += Slayer.Row.Title(if (floor == ALL) ALL else "Dungeon $floor", 0xFFFF5555.toInt(), ItemStack(Items.WITHER_SKELETON_SKULL))
         out += Slayer.Row.Stat("Runs started", "${t.runs}  $view", 0)
         if (Config.dungeonTimes.value) out += Slayer.Row.Stat("Average time", if (t.finished > 0) "${time(t.seconds / t.finished)}  (${t.finished})" else "-")
-        if (!Config.dungeonProfit.value) return out
         out += Slayer.Row.Stat("Chests opened", "${t.chests}")
         if (t.chests == 0 && t.kismets == 0) return out
         if (!Prices.loaded) return out + Slayer.Row.Note("Loading prices...", 0xFF9CA3AF.toInt())
@@ -270,7 +269,7 @@ object Dungeons {
 
     fun pieces(sample: Boolean): List<SlayerHud.Piece> {
         if (sample) return listOf(SlayerHud.panel(rows("M7", "Session", Tally().apply { runs = 12; finished = 11; seconds = 3400; chests = 14; coins = 20_000_000; kismets = 1; keys = 2; items["Recombobulator 3000"] = 4 }), HudLayout.dungeon))
-        if (!on || !(visible || menuOpen)) return emptyList()
+        if (!on || !(menuOpen || visible && Config.dungeonWhere.value == 0)) return emptyList()
         val floor = if (Config.dungeonFloors.value == 1) ALL else here ?: lastFloor ?: ALL
         val rows = rows(floor, Config.dungeonView.label, tallyOf(tallies(), floor))
         // with its buttons shown, as tall as the longer of session and total: they stay put when you switch
@@ -283,7 +282,7 @@ object Dungeons {
     /** /ka dungeon: a line per floor. */
     fun print() {
         val m = tallies()
-        if (m.isEmpty()) return Msg.chat(if (on) "No dungeon runs yet (${Config.dungeonView.label.lowercase()})." else "Turn on the dungeon trackers in /ka > Dungeons first.")
+        if (m.isEmpty()) return Msg.chat(if (on) "No dungeon runs yet (${Config.dungeonView.label.lowercase()})." else "Turn on the dungeon tracker in /ka > Dungeons first.")
         Prices.ensure()
         Msg.chat("Dungeons, ${Config.dungeonView.label.lowercase()}:")
         for ((floor, t) in m.toSortedMap()) Msg.chat(listOfNotNull(

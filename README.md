@@ -79,7 +79,7 @@ Move every panel with the **HUD editor** (`/ka hud`): drag it, scroll to resize,
 ![Slayer panel](docs/images/slayer-panel.png)
 
 ### Dungeons
-- **Dungeon profit**: runs you started and chests you opened, by floor, with what Double or Nothing doubled or deleted, minus chest prices, Kismet Feathers and Dungeon Chest Keys. See the profit of each chest, per chest on average and in all, for this session or in total. The panel also shows in Croesus' menus, with buttons to switch and reset it.
+- **Dungeon tracker**: runs you started and chests you opened, by floor, with what Double or Nothing doubled or deleted, minus chest prices, Kismet Feathers and Dungeon Chest Keys. See the profit of each chest, per chest on average and in all, for this session or in total. The panel also shows in Croesus' menus (or only there, if you like), with buttons to switch and reset it.
 - **Average run time** for every floor. `/ka dungeon` lists them all.
 
 ### Mining
@@ -161,13 +161,14 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.12.1**: Fixed: the dungeon panel stayed on screen with "Dungeon profit" off when "Average run time" was on. That switch is now called "Dungeon tracker" and turns the whole tracker on or off. New "Show panel in" setting: show it in dungeons and menus, or only while a dungeon chest menu is open.
 - **1.12.0**: New dungeon tracker (Dungeons): runs started and chest profit by floor, counting what Double or Nothing doubled or deleted, chest prices, Kismet Feathers and Dungeon Chest Keys, plus the average run time of each floor (`/ka dungeon`). New storage value: what each page and your whole storage is worth, upgrades included. New guides: Magic Find and Tracking for Diana, and the dye rotation for this SkyBlock year and the next 5. Guides fill in their values when you open Flat Bonuses of Magic Find or Tracking in `/stats` (with Detect on), and their categories can be moved up and down. Item lock can keep locked items in place, so they can't be moved at all.
 - **1.11.2**: The dye drop animation has a jingle, in tune with the sound Hypixel plays itself (volume in the settings, 0% = off), and `/ka dye` plays both. With "Vanilla item textures" on, bows show the drawing animation again. The translator understands languages typed in Latin letters, like Bulgarian, Russian or Greek.
-- **1.11.1**: After an update, a link in chat (or `/ka new`) opens the settings with only what that version added, so you can decide right away what to turn on. Magic Find guide: the Four-leaf Clover counts toward the maximum, the Extremely Real Shuriken only when you tick it (owning one no longer ticks it), and the Coldfused dagger is gone because it gives no Magic Find anymore. The maximum for Blaze and Enderman is now 144.5.
 
 <details>
 <summary>Older versions</summary>
 
+- **1.11.1**: After an update, a link in chat (or `/ka new`) opens the settings with only what that version added, so you can decide right away what to turn on. Magic Find guide: the Four-leaf Clover counts toward the maximum, the Extremely Real Shuriken only when you tick it (owning one no longer ticks it), and the Coldfused dagger is gone because it gives no Magic Find anymore. The maximum for Blaze and Enderman is now 144.5.
 - **1.11.0**: New dye drop animation: a big reveal in the dye's own colour when you drop a dye, on by default (see it with `/ka dye`). Slayer profit charges the right price for Voidgloom Seraph quests (it used the Inferno Demonlord's). The item overview sorts names from A to Z. Look fixes: long menu titles stay inside themed menus, guide checkboxes are visible on light themes, HUD panels overlap less where they start, and the Double or Nothing panel never cuts off a price.
 - **1.10.0**: New guides (`/ka guide`): checklists that add up what you have, starting with the maximum Magic Find for each slayer, with optional detection and guides from other players once approved. New event notifier (World) for 24 SkyBlock events, each with its own switch. New All / Guild / Party / Co-op filter buttons above the chat, movable in the HUD editor. New Gummy Bear timer (Slayers), in its own panel or in the slayer panel.
 - **1.9.3**: Blaze demon timer learns from every split, up and down (the server's timing varies), and starts at 2.3 s instead of 2.5 s. After a cocoon, the attunement and dagger helper show as soon as the next boss hatches. The slayer profit tracker counts drops, sack items and mob coins only while you slay, not while you mine or farm with a quest open. The Ragnarock timer also starts when you switch to your weapon right as the cast ends.
