@@ -26,7 +26,8 @@ object ChatTranslator {
         "Hungarian" to "hu", "Turkish" to "tr", "Swedish" to "sv", "Finnish" to "fi", "Romanian" to "ro", "Chinese" to "zh-CN",
         "Japanese" to "ja", "Korean" to "ko",
     )
-    private const val SERVICE = "https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=auto&tl="
+    // dt=qca: reads Bulgarian, Russian, Greek... typed in Latin letters, which otherwise comes back untranslated
+    private const val SERVICE = "https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&dt=qca&sl=auto&tl="
     private const val MAX_CHARS = 600
     // HTTP/2 gets "429 Too Many Requests" from this endpoint, HTTP/1.1 is answered
     private val client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(8)).build()

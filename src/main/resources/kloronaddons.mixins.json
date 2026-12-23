@@ -33,7 +33,8 @@
     "ReiTrackerLayerMixin",
     "ScreenEffectRendererMixin",
     "SkyblockerPlayerElementMixin",
-    "TooltipRenderUtilMixin"
+    "TooltipRenderUtilMixin",
+    "UseItemPropertyMixin"
   ],
   "injectors": {
     "defaultRequire": 1

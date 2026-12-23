@@ -13,20 +13,27 @@ import net.minecraft.client.gui.render.TextureSetup
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState
 import net.minecraft.client.renderer.texture.DynamicTexture
+import net.minecraft.client.resources.sounds.SimpleSoundInstance
+import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
+import net.minecraft.sounds.SoundEvent
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.sounds.SoundSource
 import org.joml.Matrix3x2f
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
  * A big reveal when you drop a dye: a plate in the dye's colour turns white, bursts into the spinning dye with
- * a ring and shards, then "YOU FOUND" and its name. Only your own dyes, only drawing (Hypixel plays its own sound).
+ * a ring and shards, then "YOU FOUND" and its name. Only your own dyes. The jingle is
+ * in tune and in time with the sound Hypixel plays itself (D, E, then F# major at 3.5 s).
  */
 object DyeDrop {
     private const val LENGTH = 6.7f
@@ -35,6 +42,18 @@ object DyeDrop {
 
     // "WOW! [MVP+] Player found a Necron Dye!" goes to the whole lobby, so the name decides whose it is
     private val wow = Regex("^WOW! (?:\\[[^]]+] )?(\\w+) found an? ((?:[A-Z]\\w* )+Dye)\\b.*$")
+
+    private val jingle = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("kloronaddons", "dye_drop"))
+    private var playing: SimpleSoundInstance? = null
+
+    /** Hypixel's own dye sound, for the preview only: tick to pling notes (0-24). Three runs, each into a chord. */
+    private val hypixel: Map<Int, List<Int>> = buildList {
+        for (k in 0..11) { add(k to k); add(k to 12 + k); add(23 + k to 12 - k); add(23 + k to 24 - k) }
+        for (k in 0..24) { add(47 + k to k); add(47 + k to 24 - k) }
+        for (k in listOf(0, 3, 6)) { for (n in listOf(8, 12, 15)) add(13 + k to n); for (n in listOf(10, 14, 17)) add(36 + k to n) }
+        for (k in listOf(0, 3, 5, 7, 11)) for (n in listOf(0, 4, 7, 16, 19, 24)) add(71 + k to n)
+    }.groupBy({ it.first }, { it.second })
+    private var previewTick = -1
 
     private var name = ""
     private var startedAt = 0L
@@ -52,11 +71,34 @@ object DyeDrop {
         play(dyeIn(text.stripFormatting().trim(), Minecraft.getInstance().user.name) ?: return)
     }
 
+    /** The animation the way it is on Hypixel, with the notes the server plays on a real drop. */
+    fun preview() {
+        play("Celadon Dye")
+        previewTick = 0
+    }
+
+    fun tick() {
+        if (previewTick < 0) return
+        for (note in hypixel[previewTick].orEmpty())
+            Minecraft.getInstance().soundManager.play(sound(SoundEvents.NOTE_BLOCK_PLING.value(), 2f.pow((note - 12) / 12f), 0.5f))
+        if (++previewTick > hypixel.keys.max()) previewTick = -1
+    }
+
+    /** Like forUI, but only the master volume counts: many players keep the "UI" sounds very low. */
+    private fun sound(event: SoundEvent, pitch: Float, volume: Float) = SimpleSoundInstance(
+        event.location(), SoundSource.MASTER, volume, pitch, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0.0, 0.0, 0.0, true
+    )
+
     fun play(dye: String) {
+        previewTick = -1
         name = dye
         startedAt = System.currentTimeMillis()
         texture = null
         color = WHITE
+        val sounds = Minecraft.getInstance().soundManager
+        playing?.let(sounds::stop)
+        playing = null
+        if (Config.dyeDropVolume.value > 0) playing = sound(jingle, 1f, Config.dyeDropVolume.value / 100f).also { sounds.play(it) }
         val id = dye.uppercase().replace(' ', '_')
         val profile = VanillaItems.head("DYE_" + id.removeSuffix("_DYE")) ?: VanillaItems.head(id) ?: return
         Minecraft.getInstance().playerSkinRenderCache().lookup(profile).thenAcceptAsync({ info ->

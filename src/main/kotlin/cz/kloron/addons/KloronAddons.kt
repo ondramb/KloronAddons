@@ -66,7 +66,7 @@ object KloronAddons : ClientModInitializer {
                         .then(ClientCommands.literal("hud").executes { pendingHud = true; 1 })
                         .then(ClientCommands.literal("guide").executes { pendingGuide = true; 1 })
                         .then(ClientCommands.literal("new").executes { pendingNew = true; 1 })
-                        .then(ClientCommands.literal("dye").executes { cz.kloron.addons.ui.DyeDrop.play("Celadon Dye"); 1 })
+                        .then(ClientCommands.literal("dye").executes { cz.kloron.addons.ui.DyeDrop.preview(); 1 })
                         .then(ClientCommands.literal("helditem").executes { pendingHeld = true; 1 })
                         .then(ClientCommands.literal("alert")
                             .then(ClientCommands.literal("add").then(
@@ -166,6 +166,7 @@ object KloronAddons : ClientModInitializer {
             cz.kloron.addons.mining.Mining.tick()
             cz.kloron.addons.util.BuffWarnings.tick()
             cz.kloron.addons.util.SkyBlockEvents.tick()
+            cz.kloron.addons.ui.DyeDrop.tick()
             cz.kloron.addons.guide.Guides.tick()
         }
 

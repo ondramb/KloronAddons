@@ -256,12 +256,16 @@ object Config {
         "items.dyeDrop", Category.ITEMS, true,
         "Dye drop animation", "A big reveal when you drop a dye: the dye bursts out in its own colour, with its name. Only for your own dyes, not for the ones others find. See it any time with /ka dye."
     )
+    val dyeDropVolume = slider(
+        "items.dyeDropVolume", Category.ITEMS, 100, 0, 100,
+        "Jingle volume", "A jingle that plays with the animation, tuned to fit Hypixel's own dye sound. 0% turns it off.", "%"
+    ).apply { enabledWhen = { dyeDrop.value }; disabledHint = "Turn on \"Dye drop animation\" first." }
     val dyeDropTry = action(
         "items.dyeDropTry", Category.ITEMS, "See the animation", "Play",
-        "Closes the menu and plays it with a Celadon Dye. Also: /ka dye."
+        "Closes the menu and plays it with a Celadon Dye and the notes Hypixel plays. Also: /ka dye."
     ) {
         net.minecraft.client.Minecraft.getInstance().gui.setScreen(null)
-        cz.kloron.addons.ui.DyeDrop.play("Celadon Dye")
+        cz.kloron.addons.ui.DyeDrop.preview()
     }
     val vanillaItemModels = toggle(
         "items.vanillaModels", Category.ITEMS, false,
@@ -788,7 +792,7 @@ object Config {
         group("Name style", null, nameStyle, nameFont, nameColor1, nameColor2, styleRank)
         group("Enchanted books", itemBookTier, itemBookName)
         group("Buff ending warning", buffWarn, buffWarnMinutes)
-        group("Dye drop animation", dyeDrop, dyeDropTry)
+        group("Dye drop animation", dyeDrop, dyeDropVolume, dyeDropTry)
         group("Guides", null, guideOpen, guideDetect, guideCommunity)
         group("Event notifier", eventNotify, eventNotifyMinutes, eventNotifyStart, *eventToggles.values.toTypedArray())
         group("Fullbright", fullbright, fullbrightStrength)
