@@ -50,10 +50,4 @@ public abstract class HudMixin {
         Integer inv = index >= 0 && index <= 8 && player.getInventory().getItem(index) == stack ? index : null;
         ItemLock.drawMark(g, stack, inv, x, y);
     }
-
-    /** Titles: Hypixel announces a dagger's new attunement as a title. */
-    @Inject(method = "setTitle", at = @At("HEAD"))
-    private void kloron$title(net.minecraft.network.chat.Component title, CallbackInfo ci) {
-        cz.kloron.addons.slayer.SlayerWorld.onTitle(title);
-    }
 }

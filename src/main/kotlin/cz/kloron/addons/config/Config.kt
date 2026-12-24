@@ -261,7 +261,7 @@ object Config {
     ).apply { enabledWhen = { buffWarn.value }; disabledHint = "Turn on \"Buff ending warning\" first." }
     val dyeDrop = toggle(
         "items.dyeDrop", true,
-        "Dye drop animation", "A big reveal when you drop a dye: the dye bursts out in its own colour, with its name. Only for your own dyes, not for the ones others find. See it any time with /ka dye."
+        "Dye drop animation", "A big reveal when you drop a dye: the dye bursts out in its own colour, with its name. Only for your own dyes, not for the ones others find. Chat stays hidden until it is over, and it goes on when Double or Nothing doubles or deletes the dye. See it any time with /ka dye."
     )
     val dyeDropVolume = slider(
         "items.dyeDropVolume", 100, 0, 100,

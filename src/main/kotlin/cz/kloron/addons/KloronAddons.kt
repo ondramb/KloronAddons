@@ -69,7 +69,9 @@ object KloronAddons : ClientModInitializer {
                         .then(ClientCommands.literal("guide").executes { pendingGuide = true; 1 })
                         .then(ClientCommands.literal("drops").executes { pendingDrops = true; 1 })
                         .then(ClientCommands.literal("new").executes { pendingNew = true; 1 })
-                        .then(ClientCommands.literal("dye").executes { cz.kloron.addons.ui.DyeDrop.preview(); 1 })
+                        .then(ClientCommands.literal("dye").executes { cz.kloron.addons.ui.DyeDrop.preview(); 1 }
+                            .then(ClientCommands.literal("double").executes { cz.kloron.addons.ui.DyeDrop.preview(true); 1 })
+                            .then(ClientCommands.literal("nothing").executes { cz.kloron.addons.ui.DyeDrop.preview(false); 1 }))
                         .then(ClientCommands.literal("rng").also { rng ->
                             for (k in cz.kloron.addons.ui.RngDrop.Kind.entries) rng.then(ClientCommands.literal(k.name.lowercase()).executes { cz.kloron.addons.ui.RngDrop.preview(k); 1 }
                                 .then(ClientCommands.literal("double").executes { cz.kloron.addons.ui.RngDrop.preview(k, true); 1 })

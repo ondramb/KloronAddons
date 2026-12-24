@@ -4,6 +4,7 @@ import cz.kloron.addons.config.Config
 import cz.kloron.addons.drops.DropLog
 import cz.kloron.addons.dungeon.Dungeons
 import cz.kloron.addons.slayer.DoubleOrNothing
+import cz.kloron.addons.slayer.Slayer
 import cz.kloron.addons.ui.DyeDrop.ramp
 import cz.kloron.addons.ui.DyeDrop.rnd
 import cz.kloron.addons.util.Hypixel
@@ -127,17 +128,33 @@ object RngDrop {
     private val seconds get() = show?.let { if (it.startedAt == 0L) 0f else (System.currentTimeMillis() - it.startedAt) / 1000f } ?: LENGTH
 
     /** Playing, or about to (the helmet can speak before the drop): chat and the mod's panels stay hidden. */
-    @JvmStatic val running get() = show?.let { seconds < it.length } == true || said?.let { System.currentTimeMillis() - it.at < 1500L && it.big } == true
+    @JvmStatic val running get() = show?.let { seconds < it.length } == true || said?.let { System.currentTimeMillis() - it.at < 1500L && it.big } == true || DyeDrop.running
+
+    /** A dye takes over: its own reveal plays instead. */
+    fun stop() {
+        playing?.let(Minecraft.getInstance().soundManager::stop)
+        playing = null; show = null; said = null
+    }
 
     private class Said(val at: Long, val doubled: Boolean, val name: String, val big: Boolean)
     private var said: Said? = null
     /** Pets and books have more after the name in the drop's own line. */
     private fun Said.about(drop: String) = drop.startsWith(name) && System.currentTimeMillis() - at < 3000L
 
+    /** A full RNG meter names the slayer drop 1-2 s before its own line: play it then, or you would read it in chat first. */
+    private val meter = Regex("^RNG METER! Reselected the (.+) for \\w+ Slayer!.*")
+    /** Started by the meter: the drop's own line still has to bring the amount and the boss count. */
+    private var early: Show? = null
+
     /** "JACKPOT! ..." or "WOMP WOMP! ...", right before the drop's line or right after it. Chat draws later, so it can't tell first. */
     fun onChat(text: String) {
         if (!Config.rngDrop.value) return
-        val (doubled, name, n) = DoubleOrNothing.parse(text.stripFormatting().trim()) ?: return
+        val plain = text.stripFormatting().trim()
+        meter.matchEntire(plain)?.let { m ->
+            if (Slayer.slayingNow) { val before = show; onDrop(Kind.SLAYER, m.groupValues[1], 1, Slayer.questName ?: return); if (show !== before) early = show }
+            return
+        }
+        val (doubled, name, n) = DoubleOrNothing.parse(plain) ?: return
         val now = Said(System.currentTimeMillis(), doubled, name, special(name, Dungeons.price(name) * n))
         val s = show
         if (s != null && s.helmet == null && s.name.startsWith(name) && seconds < TWIST - 0.2f && now.at - s.askedAt < 8000L) s.helmet = doubled else said = now
@@ -171,14 +188,16 @@ object RngDrop {
 
     /** Call it before the drop goes into the history: it tells how many bosses or runs came since the last one. */
     fun onDrop(kind: Kind, name: String, amount: Int, source: String, shownSource: String = source) {
-        if (!on(kind)) return
+        if (!on(kind) || DyeDrop.running) return
         val value = Dungeons.price(name) * amount
+        val begun = show?.takeIf { it === early && plain(it.name) == plain(name) }
         // two in one chest: the better one
-        if (!special(name, value) && !(roll(kind, shownSource) && value > 0) || show?.let { seconds < it.length && value <= it.value } == true) return
+        if (begun == null && (!special(name, value) && !(roll(kind, shownSource) && value > 0) || show?.let { seconds < it.length && value <= it.value } == true)) return
         val n = DropLog.since(name, source)
         val title = plain(name).replace(petTier, " Pet") + if (amount > 1) " x$amount" else ""
         val helmet = said?.takeIf { it.about(name) }?.also { said = null }?.doubled
-        play(Show(kind, name, title.uppercase(), listOfNotNull(shownSource, if (n > 0) "after $n ${DropLog.unit(source, n)}" else null).joinToString("  ·  "), stackOf(name), value, bossOf(source), helmet))
+        val next = Show(kind, name, title.uppercase(), listOfNotNull(shownSource, if (n > 0) "after $n ${DropLog.unit(source, n)}" else null).joinToString("  ·  "), stackOf(name), value, bossOf(source), helmet)
+        if (begun != null) show = next.also { it.startedAt = begun.startedAt; it.twisted = begun.twisted; it.helmet = helmet ?: begun.helmet } else play(next)
     }
 
     private val petTier = Regex(" Pet \\(\\w+\\)$")
@@ -198,6 +217,7 @@ object RngDrop {
     }
 
     private fun play(s: Show) {
+        DyeDrop.stop()
         playing?.let(Minecraft.getInstance().soundManager::stop)
         playing = null
         show = s
@@ -549,9 +569,9 @@ object RngDrop {
     }
 
     // ---- Double or Nothing: a second act once the helmet doubled or deleted the drop ----------------
-    private const val TWIST = 4.5f
-    private const val VERDICT = 6f
-    private const val TWIST_LENGTH = 9.6f
+    const val TWIST = 4.5f
+    const val VERDICT = 6f
+    const val TWIST_LENGTH = 9.6f
     private val lucky = 0xFF4DFF88.toInt()
     /** The scene's own words make room for the question. */
     private fun Show.ink(t: Float) = if (helmet == null) 1f else 1 - ramp(t, TWIST, TWIST + 0.2f)
@@ -601,6 +621,27 @@ object RngDrop {
     private fun DyeDrop.Mesh.shock(v: Float, x: Float, y: Float, c: Int, r: Float = 0.8f) { val q = ramp(v, 0f, 0.7f); if (v > 0 && q < 1) ring(x, y, 0.04f + r * out(q, 0f, 1f), 0.04f + r * out(q, 0f, 1f), 0.024f * (1 - q) + 0.003f, al(c, 1 - q)) }
     private fun DyeDrop.Mesh.burst(v: Float, x: Float, y: Float, cs: IntArray, n: Int, power: Float) { if (v !in 0f..1.5f) return
         for (i in 0 until n) { val b = rnd(i, 1) * TAU; val sp = power * (0.3f + 0.7f * rnd(i, 2)); diamond(x + cos(b) * sp * v, y + sin(b) * sp * v - 0.2f * v + 0.95f * v * v, (0.004f + 0.009f * rnd(i, 3)) * (1 - ramp(v, 0.6f, 1.5f)), cs[i % cs.size], 1.5f) } }
+
+    /** A dye, for [DyeDrop] (which draws the block itself: x, y, width, height, size, turn): it splits in two, or melts away. */
+    fun dyeTwist(g: GuiGraphicsExtractor, dye: String, helmet: Boolean, t: Float, cy: Float, color: Int, fade: Float, cube: (Float, Float, Float, Float, Float, Float) -> Unit) = Canvas(g).run {
+        val show = Show(Kind.NUCLEUS, dye, dye.uppercase(), "Dye drop", ItemStack.EMPTY, Dungeons.price(dye), bosses.last(), helmet)
+        val v = t - VERDICT; val q = tension(t); val size = 0.127f; val u = t - TWIST; val pale = Colors.lerp(color, WHITE, 0.6f)
+        dim(0.6f * ease(t, TWIST, TWIST + 0.4f) * fade)
+        val turn = (PI / 4).toFloat() + (if (Config.reduceMotion.value) 0f else if (v < 0) 2.5f * u * u else 5.6f + (2 * TAU - 5.6f) * out(v, 0f, 1.6f))
+        mesh { disc(0f, cy, 0.26f, 0.26f, al(show.tint(t, color), 0.45f * q * show.left(t) * fade), al(color, 0f)); if (show.won(t)) rays(0f, cy, 0.5f, t * 0.2f, al(GOLD, 0.3f * ramp(v, 0f, 0.5f) * fade), 12) }
+        if (v < 0) cube(quiet(0.008f) * q * sin(t * 57f), cy + quiet(0.006f) * q * cos(t * 49f), 1f, 1f, size * (1 + 0.15f * q), turn)
+        else if (helmet) { val apart = 0.15f * out(v, 0f, 0.55f); for (e in listOf(-1f, 1f)) cube(e * apart, cy + 0.006f * sin(t * 2.2f + e), 1f, 1f, size * 1.1f, e * turn) }
+        else { val m = ease(v, 0.05f, 1.1f); if (m < 1) cube(0f, cy + size * 0.55f * m, 1 + 0.7f * m, 1 - m, size * 1.15f * (1 - 0.2f * m), turn) }
+        mesh {
+            shock(v, 0f, cy, if (helmet) GOLD else color, 0.6f)
+            burst(v, 0f, cy, if (helmet) intArrayOf(GOLD, color, pale) else intArrayOf(color, Colors.lerp(color, BLACK, 0.4f)), if (helmet) 60 else 24, if (helmet) 0.8f else 0.35f)
+            // the paint runs down
+            if (!helmet && v > 0) for (i in 0 until 14) { val s = v - 0.1f - 0.7f * rnd(i, 1); if (s !in 0f..0.9f) continue
+                val r = (0.006f + 0.009f * rnd(i, 3)) * (1 - ramp(s, 0.5f, 0.9f)); disc((rnd(i, 2) - 0.5f) * 0.17f, cy + 0.07f + 0.35f * s * s, r, r * 1.5f, al(color, fade), al(Colors.lerp(color, BLACK, 0.25f), fade), 14) }
+        }
+        question(show, t, 0.45f, fade)
+        flash(if (helmet) 0xFFFFF0B8.toInt() else color, 0.4f * kick(t, VERDICT, 0.35f))
+    }
 
     /** Dungeons: a second beam brings a second one, or the circle opens and swallows it. [y] and [floor]: the item and the circle. */
     private fun Canvas.dungeonTwist(show: Show, t: Float, y: Float, floor: Float, fade: Float) {

@@ -85,8 +85,6 @@ object SlayerWorld {
         private set
     private var lastPillarPing = -1
 
-    /** Last attunement Hypixel announced for each dagger (title shown when you switch it). */
-    private val daggerState = HashMap<String, Attunement>()
 
     var soulChief: Entity? = null
         private set
@@ -426,15 +424,6 @@ object SlayerWorld {
     private fun bossColor() = attunement?.takeIf { Slayer.type == Slayer.Type.BLAZE && Slayer.phase == Slayer.Phase.BOSS }?.color
         ?: cz.kloron.addons.ui.Colors.live(Config.slayerBossColor.value)
 
-    /** Hypixel shows the new attunement as a title when you switch a dagger. */
-    @JvmStatic
-    fun onTitle(title: Component) {
-        val word = attunementRegex.find(title.string.stripFormatting())?.groupValues?.get(1) ?: return
-        val held = Minecraft.getInstance().player?.mainHandItem ?: return
-        val dagger = daggerName(held) ?: return
-        daggerState[dagger] = Attunement.valueOf(word)
-    }
-
     private fun daggerName(stack: ItemStack): String? {
         if (stack.isEmpty) return null
         val name = stack.hoverName.string
@@ -447,8 +436,15 @@ object SlayerWorld {
         if (need == Attunement.IMMUNE) return "Immune - wait"
         val player = Minecraft.getInstance().player ?: return null
         val inv = player.inventory
-        val dagger = (0..8).mapNotNull { daggerName(inv.getItem(it)) }.firstOrNull { it in need.daggers } ?: return null
-        val state = daggerState[dagger]
+        val stack = (0..8).map { inv.getItem(it) }.firstOrNull { daggerName(it) in need.daggers } ?: return null
+        val dagger = daggerName(stack)
+        val state = when (cz.kloron.addons.ui.VanillaItems.attuneMode(stack)) {
+            0 -> Attunement.ASHEN
+            1 -> Attunement.AURIC
+            2 -> Attunement.SPIRIT
+            3 -> Attunement.CRYSTAL
+            else -> null
+        }
         return when {
             state == null -> dagger
             state == need -> "$dagger - ready"
@@ -587,6 +583,6 @@ object SlayerWorld {
     }
 
     fun reset() {
-        glow.clear(); hidden.clear(); marks.clear(); daggerState.clear(); svenReset(); lastBossId = -1
+        glow.clear(); hidden.clear(); marks.clear(); svenReset(); lastBossId = -1
     }
 }

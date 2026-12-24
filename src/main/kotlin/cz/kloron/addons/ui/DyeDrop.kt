@@ -2,6 +2,7 @@ package cz.kloron.addons.ui
 
 import com.mojang.blaze3d.vertex.VertexConsumer
 import cz.kloron.addons.config.Config
+import cz.kloron.addons.slayer.DoubleOrNothing
 import cz.kloron.addons.util.Hypixel
 import cz.kloron.addons.util.Hypixel.stripFormatting
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
@@ -34,6 +35,7 @@ import kotlin.math.sqrt
  * A big reveal when you drop a dye: a plate in the dye's colour turns white, bursts into the spinning dye with
  * a ring and shards, then "YOU FOUND" and its name. Only your own dyes. The jingle is
  * in tune and in time with the sound Hypixel plays itself (D, E, then F# major at 3.5 s).
+ * It replaces an RNG drop's reveal, and has a second act too when Double or Nothing doubled or deleted the dye.
  */
 object DyeDrop {
     private const val LENGTH = 6.7f
@@ -59,6 +61,21 @@ object DyeDrop {
     private var startedAt = 0L
     private var texture: Identifier? = null
     private var color = WHITE
+    /** True when Double or Nothing doubled it, false when it deleted it. */
+    private var helmet: Boolean? = null
+    private var twisted = false
+    /** What the helmet said about a dye whose own line isn't here yet: when, doubled, name. */
+    private var said: Triple<Long, Boolean, String>? = null
+    private val seconds get() = (System.currentTimeMillis() - startedAt) / 1000f
+    private val length get() = if (helmet == null) LENGTH else RngDrop.TWIST_LENGTH
+
+    /** Playing, or about to: chat and the mod's panels stay hidden. */
+    val running get() = name.isNotEmpty() && seconds < length || said?.let { System.currentTimeMillis() - it.first < 1500L } == true
+
+    fun stop() {
+        playing?.let(Minecraft.getInstance().soundManager::stop)
+        playing = null; name = ""; previewTick = -1
+    }
 
     /** The dye in a chat line when [player] dropped it, else null. */
     fun dyeIn(text: String, player: String): String? {
@@ -68,16 +85,28 @@ object DyeDrop {
 
     fun onChat(text: String) {
         if (!Config.dyeDrop.value || !Hypixel.inSkyblock) return
-        play(dyeIn(text.stripFormatting().trim(), Minecraft.getInstance().user.name) ?: return)
+        val plain = text.stripFormatting().trim()
+        val now = System.currentTimeMillis()
+        DoubleOrNothing.parse(plain)?.let { (doubled, dye, _) ->
+            if (dye == name && helmet == null && seconds < RngDrop.TWIST - 0.2f) helmet = doubled
+            else if (dye.endsWith(" Dye")) said = Triple(now, doubled, dye)
+            return
+        }
+        val dye = dyeIn(plain, Minecraft.getInstance().user.name) ?: return
+        play(dye, said?.takeIf { it.third == dye && now - it.first < 3000L }?.second)
     }
 
     /** The animation the way it is on Hypixel, with the notes the server plays on a real drop. */
-    fun preview() {
-        play("Celadon Dye")
+    fun preview(helmet: Boolean? = null) {
+        play("Celadon Dye", helmet)
         previewTick = 0
     }
 
     fun tick() {
+        if (name.isNotEmpty() && helmet != null && !twisted && seconds >= RngDrop.TWIST) {
+            twisted = true
+            jingle(RngDrop.Kind.NUCLEUS.let { if (helmet == true) it.doubled else it.deleted })
+        }
         if (previewTick < 0) return
         for (note in hypixel[previewTick].orEmpty())
             Minecraft.getInstance().soundManager.play(sound(SoundEvents.NOTE_BLOCK_PLING.value(), 2f.pow((note - 12) / 12f), 0.5f))
@@ -89,16 +118,23 @@ object DyeDrop {
         event.location(), SoundSource.MASTER, volume, pitch, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0.0, 0.0, 0.0, true
     )
 
-    fun play(dye: String) {
+    private fun jingle(event: SoundEvent) {
+        val sounds = Minecraft.getInstance().soundManager
+        playing?.let(sounds::stop)
+        playing = if (Config.dyeDropVolume.value > 0) sound(event, 1f, Config.dyeDropVolume.value / 100f).also { sounds.play(it) } else null
+    }
+
+    private fun play(dye: String, doubled: Boolean?) {
+        RngDrop.stop()
         previewTick = -1
         name = dye
+        helmet = doubled
+        twisted = false
+        said = null
         startedAt = System.currentTimeMillis()
         texture = null
         color = WHITE
-        val sounds = Minecraft.getInstance().soundManager
-        playing?.let(sounds::stop)
-        playing = null
-        if (Config.dyeDropVolume.value > 0) playing = sound(jingle, 1f, Config.dyeDropVolume.value / 100f).also { sounds.play(it) }
+        jingle(jingle)
         val id = dye.uppercase().replace(' ', '_')
         val profile = VanillaItems.head("DYE_" + id.removeSuffix("_DYE")) ?: VanillaItems.head(id) ?: return
         Minecraft.getInstance().playerSkinRenderCache().lookup(profile).thenAcceptAsync({ info ->
@@ -164,16 +200,18 @@ object DyeDrop {
 
     private fun draw(g: GuiGraphicsExtractor) {
         if (name.isEmpty()) return
-        val t = (System.currentTimeMillis() - startedAt) / 1000f
-        if (t >= LENGTH) return
-        val fade = 1 - ramp(t, LENGTH - 0.2f, LENGTH)
+        val t = seconds
+        if (t >= length) return
+        val twist = helmet?.takeIf { t >= RngDrop.TWIST }
+        // the words make room for the second act
+        val fade = 1 - (if (helmet == null) ramp(t, LENGTH - 0.2f, LENGTH) else ramp(t, RngDrop.TWIST, RngDrop.TWIST + 0.2f))
         val h = g.guiHeight().toFloat()
         val screen = ScreenRectangle(0, 0, g.guiWidth(), g.guiHeight())
         val pose = g.pose()
         pose.pushMatrix()
         pose.translate(g.guiWidth() / 2f, 0f)
         // once everything was read it shrinks towards the top, out of the way
-        val zoom = 1 - 0.32f * smooth(t, 4.1f, 4.7f)
+        val zoom = if (helmet == null) 1 - 0.32f * smooth(t, 4.1f, 4.7f) else 1f
         pose.scale(h * zoom, h * zoom)
         fun mesh(build: Mesh.() -> Unit) = Mesh(Matrix3x2f(pose), screen).apply(build).submit(g)
 
@@ -188,12 +226,18 @@ object DyeDrop {
             val size = 0.127f * (0.25f + 0.75f * pop(t, BURST, BURST + 0.22f))
             // spins fast out of the burst and comes to rest with a corner to the front
             val spin = 1 - ramp(t, BURST, BURST + 1.1f)
-            cube(g, cy, size, (PI / 4).toFloat() + (if (calm) 0f else 7f * spin * spin * spin), fade)
+            if (twist == null) cube(g, cy, size, (PI / 4).toFloat() + (if (calm) 0f else 7f * spin * spin * spin), fade)
             mesh { sparkles(t, cy, fade) }
             band(t, fade, ::mesh)
             texts(g, t, fade)
-            mesh { ornaments(t, pale, fade) }
+            if (helmet == null) mesh { ornaments(t, pale, fade) }
             if (!calm) mesh { ring(t, cy, pale); shards(t, cy, pale) }
+            if (twist != null) {
+                val end = 1 - ramp(t, length - 0.45f, length)
+                RngDrop.dyeTwist(g, name, twist, t, cy, color, end) { x, y, wide, tall, s, turn ->
+                    pose.pushMatrix(); pose.translate(x, y); pose.scale(wide, max(0.01f, tall)); cube(g, 0f, s, turn, end); pose.popMatrix()
+                }
+            }
         }
         pose.popMatrix()
     }
