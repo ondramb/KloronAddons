@@ -85,7 +85,7 @@ object DyeDrop {
     }
 
     /** Like forUI, but only the master volume counts: many players keep the "UI" sounds very low. */
-    private fun sound(event: SoundEvent, pitch: Float, volume: Float) = SimpleSoundInstance(
+    fun sound(event: SoundEvent, pitch: Float, volume: Float) = SimpleSoundInstance(
         event.location(), SoundSource.MASTER, volume, pitch, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0.0, 0.0, 0.0, true
     )
 
@@ -128,15 +128,15 @@ object DyeDrop {
 
     // ---- drawing: 1 unit = the screen's height, x = 0 is the middle -----------------------------
 
-    private fun ramp(t: Float, from: Float, to: Float) = ((t - from) / (to - from)).coerceIn(0f, 1f)
+    fun ramp(t: Float, from: Float, to: Float) = ((t - from) / (to - from)).coerceIn(0f, 1f)
     private fun smooth(t: Float, from: Float, to: Float) = ramp(t, from, to).let { it * it * (3 - 2 * it) }
     /** 0 to 1, a bit over, back to 1. */
     private fun pop(t: Float, from: Float, to: Float) = ramp(t, from, to).let { val u = it - 1; 1 + 2.7f * u * u * u + 1.7f * u * u }
     /** A fixed "random" number 0..1, so every frame draws the same shards. */
-    private fun rnd(i: Int, salt: Int): Float { val v = sin(i * 127.1 + salt * 311.7) * 43758.5453; return (v - kotlin.math.floor(v)).toFloat() }
+    fun rnd(i: Int, salt: Int): Float { val v = sin(i * 127.1 + salt * 311.7) * 43758.5453; return (v - kotlin.math.floor(v)).toFloat() }
 
     /** Free quads with a colour per corner; the vanilla helpers only draw upright rectangles. */
-    private class Mesh(val pose: Matrix3x2f, val screen: ScreenRectangle) : GuiElementRenderState {
+    class Mesh(val pose: Matrix3x2f, val screen: ScreenRectangle) : GuiElementRenderState {
         private val xy = ArrayList<Float>()
         private val colors = ArrayList<Int>()
         fun quad(x0: Float, y0: Float, x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float, c0: Int, c1: Int = c0, c2: Int = c0, c3: Int = c0) {

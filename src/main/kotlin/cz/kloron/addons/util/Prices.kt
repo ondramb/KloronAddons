@@ -14,7 +14,7 @@ import java.time.Duration
 
 /**
  * Public item prices for the Double or Nothing tracker and the slayer profit, only once you get
- * such a drop, and for the storage value and the dungeon tracker when they are on: Hypixel's bazaar (instant buy or sell price, your choice), lowest BIN for auction items, and Coflnet's
+ * such a drop, and for the storage value, the dungeon tracker and the RNG drop animations when they are on: Hypixel's bazaar (instant buy or sell price, your choice), lowest BIN for auction items, and Coflnet's
  * item list to turn names (also enchanted books like "Duplex I") into ids, and the current mayor
  * (Aatrox's Slashed Pricing halves slayer costs). No key, nothing about
  * you is sent. Reloaded every 10 minutes while needed.
@@ -123,6 +123,9 @@ object Prices {
         val id = (if (plain != name) book else ids[name.lowercase()] ?: book) ?: name.uppercase().replace(' ', '_')
         return byId(id)
     }
+
+    /** The SkyBlock id of an item by its name, a guess when the list doesn't have it. */
+    fun idOf(name: String) = ids[name.lowercase()] ?: name.uppercase().replace(' ', '_')
 
     /** A level 1 pet, by its name and rarity. */
     fun pet(name: String, tier: String): Double? = bins["PET-${name.uppercase().replace(' ', '_')}-$tier"]

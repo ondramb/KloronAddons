@@ -1,3 +1,15 @@
 {
-  "dye_drop": { "sounds": ["kloronaddons:dye_drop"] }
+  "dye_drop": { "sounds": ["kloronaddons:dye_drop"] },
+  "rng_dungeon": { "sounds": ["kloronaddons:rng_dungeon"] },
+  "rng_dungeon_double": { "sounds": ["kloronaddons:rng_dungeon_double"] },
+  "rng_dungeon_nothing": { "sounds": ["kloronaddons:rng_dungeon_nothing"] },
+  "rng_slayer": { "sounds": ["kloronaddons:rng_slayer"] },
+  "rng_slayer_double": { "sounds": ["kloronaddons:rng_slayer_double"] },
+  "rng_slayer_nothing": { "sounds": ["kloronaddons:rng_slayer_nothing"] },
+  "rng_corpse": { "sounds": ["kloronaddons:rng_corpse"] },
+  "rng_corpse_double": { "sounds": ["kloronaddons:rng_corpse_double"] },
+  "rng_corpse_nothing": { "sounds": ["kloronaddons:rng_corpse_nothing"] },
+  "rng_nucleus": { "sounds": ["kloronaddons:rng_nucleus"] },
+  "rng_nucleus_double": { "sounds": ["kloronaddons:rng_nucleus_double"] },
+  "rng_nucleus_nothing": { "sounds": ["kloronaddons:rng_nucleus_nothing"] }
 }

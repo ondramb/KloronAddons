@@ -30,6 +30,7 @@ class ConfigScreen(private val parent: Screen?, private var onlyNew: Boolean = f
         const val CHOICE_W = 104
         private val modifierKeys = setOf(InputConstants.KEY_LSHIFT, InputConstants.KEY_RSHIFT, InputConstants.KEY_LCONTROL, InputConstants.KEY_RCONTROL, InputConstants.KEY_LALT, InputConstants.KEY_RALT)
         const val PREVIEW_H = 96
+        const val SECTION_H = 14
         const val CONFIRM_MS = 3000L
         const val MAX_DESC_LINES = 2
         var lastCategory = Config.Category.GENERAL
@@ -104,7 +105,7 @@ class ConfigScreen(private val parent: Screen?, private var onlyNew: Boolean = f
 
     /** A flat list from all categories: search results or the new settings. */
     private val searching get() = onlyNew || search.value.isNotBlank()
-    private val previewCategories = setOf(Config.Category.STORAGE_STYLE, Config.Category.CUSTOM_THEME, Config.Category.ITEMS, Config.Category.TAB)
+    private val previewCategories = setOf(Config.Category.LOOK, Config.Category.STORAGE, Config.Category.ITEMS, Config.Category.NAMES)
     private val showPreview get() = !searching && category in previewCategories
 
     /** Sidebar rows shrink a little on small screens so every category and "Reset all" fit. */
@@ -120,7 +121,7 @@ class ConfigScreen(private val parent: Screen?, private var onlyNew: Boolean = f
     }
 
     /** A row of the list: a setting, or a feature's header ([group] set; [option] is then its master switch, if any). */
-    private class Entry(val option: Config.Option<*>?, val group: Config.Group?, val member: Boolean)
+    private class Entry(val option: Config.Option<*>?, val group: Config.Group?, val member: Boolean, val section: String? = null)
 
     private fun isOpen(g: Config.Group) = g.title in openGroups
 
@@ -129,7 +130,9 @@ class ConfigScreen(private val parent: Screen?, private var onlyNew: Boolean = f
         val opts = visibleOptions()
         if (search.value.isNotBlank()) return opts.map { Entry(it, null, false) }
         val out = ArrayList<Entry>()
+        var section: String? = null
         for (o in opts) {
+            if (!onlyNew && o.section != section) { section = o.section; out += Entry(null, null, false, section) }
             val g = o.group
             // a new setting of a feature you already had is listed on its own
             if (g == null || onlyNew && Config.newOptions.none { it === g.master }) { out += Entry(o, null, false); continue }
@@ -145,6 +148,7 @@ class ConfigScreen(private val parent: Screen?, private var onlyNew: Boolean = f
 
     private fun entryHeight(e: Entry): Int {
         indent = if (e.member) 10 else 0
+        if (e.section != null) return SECTION_H
         return if (headerOnly(e)) 20 else rowHeight(e.option!!)
     }
 
@@ -241,7 +245,7 @@ class ConfigScreen(private val parent: Screen?, private var onlyNew: Boolean = f
 
         g.enableScissor(listX, listY, listX + listW, listY + listH)
         if (showPreview) {
-            if (category == Config.Category.TAB) drawLevelPreview(g, cardX, listY + 8 - off, cardW)
+            if (category == Config.Category.NAMES) drawLevelPreview(g, cardX, listY + 8 - off, cardW)
             else drawStoragePreview(g, cardX, listY + 8 - off, cardW)
         }
         var y = firstRowY - off
@@ -255,6 +259,13 @@ class ConfigScreen(private val parent: Screen?, private var onlyNew: Boolean = f
             val rh = entryHeight(e)
             if (y + rh >= listY && y <= listY + listH) {
                 val hovered = mouseInList && inRect(mouseX, mouseY, cardX, y, cardW, rh)
+                if (e.section != null) {
+                    Draw.text(g, e.section, cardX + 2, y + 5, Theme.accent)
+                    val lx = cardX + 8 + Draw.width(e.section)
+                    g.fill(lx, y + 9, cardX + cardW, y + 10, Theme.SURFACE_BORDER)
+                    y += rh + 4
+                    continue
+                }
                 if (e.member) g.fill(cardX - 6, y - 6, cardX - 5, y + rh, Theme.SURFACE_BORDER)
                 val t = if (headerOnly(e)) drawHeader(g, e.group!!, y, rh, hovered)
                 else drawCard(g, e.option!!, y, rh, hovered, mouseX, mouseY, arrow = e.group != null)
@@ -541,11 +552,12 @@ class ConfigScreen(private val parent: Screen?, private var onlyNew: Boolean = f
     private fun drawStoragePreview(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int) {
         Draw.roundBordered(g, x, y, w, PREVIEW_H, Theme.SURFACE, Theme.SURFACE_BORDER)
         Draw.text(g, "PREVIEW", x + 10, y + 8, Colors.alpha(Theme.accent, 0.9f))
-        Draw.text(g, Draw.ellipsize("Open your Ender Chest to see it for real", w - Draw.width("PREVIEW") - 26),
+        Draw.text(g, Draw.ellipsize(if (category != Config.Category.LOOK) "Open your Ender Chest to see it for real" else if (Config.CUSTOM_THEME in openGroups) "Your custom theme" else "Your menu theme", w - Draw.width("PREVIEW") - 26),
             x + 10 + Draw.width("PREVIEW") + 6, y + 8, Theme.TEXT_MUTED)
 
-        Theme.useStorage()
-        if (category == Config.Category.CUSTOM_THEME) Theme.useCustomPreview()
+        // Look: the menu's own colours, or the custom theme while its settings are unfolded
+        if (category != Config.Category.LOOK) Theme.useStorage()
+        else if (Config.CUSTOM_THEME in openGroups) Theme.useCustomPreview()
         val cardW = 9 * 18 + 10
         val cards = ((w - 20 + 7) / (cardW + 7)).coerceIn(1, 2)
         val panelW = cards * cardW + (cards - 1) * 7 + 12
@@ -653,6 +665,7 @@ class ConfigScreen(private val parent: Screen?, private var onlyNew: Boolean = f
         for (e in entries()) {
             val rh = entryHeight(e)
             if (inRect(mx, my, cardX, oy, cardW, rh)) try {
+                if (e.section != null) return true
                 if (e.group != null) {
                     val m = e.group.master
                     val nameY = oy + ROW_PAD + if (searching) 10 else 0

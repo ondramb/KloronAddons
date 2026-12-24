@@ -9,14 +9,14 @@ import java.util.zip.Deflater
 import java.util.zip.Inflater
 
 /**
- * Share a look as a short text code: General, Custom Theme and Storage Style settings.
+ * Share a look as a short text code: KloronAddons windows, custom theme and storage look.
  * The code only ever contains these settings - no page names, locks or anything personal.
  */
 object ThemeCodes {
     private const val PREFIX = "KA1-"
-    private val categories = setOf(Config.Category.GENERAL, Config.Category.CUSTOM_THEME, Config.Category.STORAGE_STYLE)
-    // looks only: behaviour settings in the same categories (the update check) never come from a shared code
-    private val options get() = Config.options.filter { it.category in categories && it !== Config.updateCheck }
+    private val prefixes = listOf("general.", "customTheme.", "storageStyle.")
+    // looks only: behaviour settings with the same prefix (the update check) never come from a shared code
+    private val options get() = Config.options.filter { o -> prefixes.any { o.key.startsWith(it) } && o !== Config.updateCheck }
 
     fun export(): String {
         val root = JsonObject()

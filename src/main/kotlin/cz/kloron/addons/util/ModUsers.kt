@@ -116,7 +116,7 @@ object ModUsers {
 
     fun reload() {
         if (!isOwner()) return
-        if (!Config.modUsers.value) { Msg.chat("Turn on \"KloronAddons users\" in Tab List first.", ChatFormatting.YELLOW); return }
+        if (!Config.modUsers.value) { Msg.chat("Turn on \"KloronAddons users\" in Names & Tab first.", ChatFormatting.YELLOW); return }
         if (loading) { Msg.chat("The KloronAddons user list is already loading.", ChatFormatting.GRAY); return }
         ensureLoaded(force = true)
     }

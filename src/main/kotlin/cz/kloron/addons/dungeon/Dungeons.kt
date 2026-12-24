@@ -5,9 +5,12 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import cz.kloron.addons.KloronAddons
 import cz.kloron.addons.config.Config
+import cz.kloron.addons.drops.DropLog
+import cz.kloron.addons.ui.RngDrop
 import cz.kloron.addons.slayer.DoubleOrNothing
 import cz.kloron.addons.slayer.Slayer
 import cz.kloron.addons.slayer.SlayerHud
+import cz.kloron.addons.slayer.SlayerProfit
 import cz.kloron.addons.ui.Access
 import cz.kloron.addons.ui.HudLayout
 import cz.kloron.addons.util.Hypixel
@@ -51,8 +54,9 @@ object Dungeons {
     }
 
     /** An opened chest still being announced. */
-    private class Claim(val floor: String, val chest: String, val tally: Tally, val at: Long)
-    private class Offer(val coins: Long, val key: Boolean)
+    private class Claim(val floor: String, val chest: String, val tally: Tally, val at: Long) {
+        val rare = HashSet<String>(); val colors = HashMap<String, Int>()
+    }
 
     private const val ALL = "All floors"
     private val session = HashMap<String, Tally>()
@@ -61,8 +65,9 @@ object Dungeons {
     private val on get() = Config.dungeonProfit.value
 
     private val petPrice = Regex("^(.+) Pet \\((\\w+)\\)$")
-    private fun price(name: String): Double = petPrice.matchEntire(name)?.let { (_, pet, tier) -> Prices.pet(pet, tier) }
-        ?: Prices.of(name) ?: Prices.of(name.removePrefix("Shiny ")) ?: 0.0
+    fun priceOrNull(name: String): Double? = petPrice.matchEntire(name)?.let { (_, pet, tier) -> Prices.pet(pet, tier) }
+        ?: Prices.of(name) ?: Prices.of(name.removePrefix("Shiny "))
+    fun price(name: String): Double = priceOrNull(name) ?: 0.0
     private operator fun MatchResult.component1() = groupValues[0]
     private operator fun MatchResult.component2() = groupValues[1]
     private operator fun MatchResult.component3() = groupValues[2]
@@ -95,16 +100,13 @@ object Dungeons {
 
     // ---- the chest menu -----------------------------------------------------------------------
     private val chestName = Regex("^(Wood|Gold|Diamond|Emerald|Obsidian|Bedrock)(?: Chest)?$")
-    private val coinLine = Regex("^([\\d,]+) Coins$")
     /** What each chest of the run you look at costs. */
-    private val offers = HashMap<String, Offer>()
+    private val offers = HashMap<String, Croesus.Offer>()
     /** The last reward chest you had open was a dungeon one (Kuudra chests can be rerolled too). */
     private var inDungeonChest = false
     /** Croesus, a run's chests or one dungeon chest is open: the panel and its buttons show there too. */
     var menuOpen = false
         private set
-
-    private fun lore(s: ItemStack) = s.get(DataComponents.LORE)?.lines()?.map { it.string.stripFormatting().trim() }.orEmpty()
 
     /** Reads what opening costs, from the run's menu (one item per chest) or the chest itself (its "Open Reward Chest" button). */
     fun readMenu(title: String, stacks: List<ItemStack>) {
@@ -112,29 +114,30 @@ object Dungeons {
         menuOpen = name.endsWith("Croesus") || menuFloor.containsMatchIn(name)
         menuFloor.find(name)?.let { m ->
             floorOf("Master" in name || "MM " in name, m.groupValues[1])?.let { if (it != croesus) { croesus = it; offers.clear() } }
-            for (s in stacks) chestName.matchEntire(s.hoverName.string.stripFormatting().trim())?.let { offer(it.groupValues[1], lore(s)) }
+            val chests = stacks.mapNotNull { s -> chestName.matchEntire(s.hoverName.string.stripFormatting().trim())?.let { it.groupValues[1] to s } }
+            for ((chest, s) in chests) offer(chest, s)
+            Croesus.readChests(chests.map { it.second })
             return
         }
+        if (name.endsWith("Croesus")) return Croesus.readList(stacks)
+        Croesus.clear()
         val open = stacks.firstOrNull { it.hoverName.string.stripFormatting().trim() == "Open Reward Chest" } ?: return
         val chest = chestName.matchEntire(name)
         inDungeonChest = chest != null
         menuOpen = inDungeonChest
-        if (chest != null) offer(chest.groupValues[1], lore(open))
+        if (chest != null) { offer(chest.groupValues[1], open); Croesus.readChests(listOf(open)) }
     }
 
-    private fun offer(chest: String, lore: List<String>) {
-        // opened already: its price is gone, keep the one seen before
-        if (lore.any { it.startsWith("Already opened") }) return
-        offers[chest] = Offer(lore.firstNotNullOfOrNull { coinLine.find(it)?.groupValues?.get(1)?.replace(",", "")?.toLongOrNull() } ?: 0L, lore.any { "Dungeon Chest Key" in it })
-    }
+    /** Opened already: its price is gone, keep the one seen before. */
+    private fun offer(chest: String, s: ItemStack) { offers[chest] = Croesus.offer(s) ?: return }
 
     fun tick() {
-        if (!on || !Hypixel.inSkyblock) { visible = false; menuOpen = false; return }
+        if (!on || !Hypixel.inSkyblock) { visible = false; menuOpen = false; Croesus.clear(); return }
         val screen = Minecraft.getInstance().gui.screen()
         if (screen is ContainerScreen) {
             val slots = screen.menu.slots
             readMenu(screen.title.string, slots.take((slots.size - 36).coerceAtLeast(0)).map { it.item }.filter { !it.isEmpty })
-        } else menuOpen = false
+        } else { menuOpen = false; Croesus.clear() }
         claim?.let { if (System.currentTimeMillis() - it.at > 1000L) finish(it) }
         if (ticks++ % 20 != 0) return
         val lines = Slayer.sidebarLines()
@@ -147,8 +150,32 @@ object Dungeons {
     private const val STARTED = "[NPC] Mort: Here, I found this map when I first entered the dungeon."
     private val rewards = Regex("^\\s*(WOOD|GOLD|DIAMOND|EMERALD|OBSIDIAN|BEDROCK) CHEST REWARDS$")
     private val rewardLine = Regex("^ {4}(\\S.*?)(?: x([\\d,]+))?$")
-    private val endFloor = Regex("(?:Master Mode|Catacombs) - (E\\b|[FM][1-7]|Floor [IVX]+|Entrance)")
-    private val endTime = Regex("Defeated .+ in (?:(\\d+)h )?(\\d+)m (\\d+)s")
+    private val endFloor = Regex("^(?:Master Mode|(?:Master Mode )?(?:The )?Catacombs) - (E|[FM][1-7]|Floor [IVX]+|Entrance)(?: Stats)?$")
+    private val endTime = Regex("^\\W*Defeated .+ in (?:(\\d+)h )?(?:(\\d+)m )?(\\d+)s\\b.*$")
+    private var ended: String? = null
+    /** The run's end was counted: the extra stats repeat it. */
+    private var counted = false
+
+    /**
+     * The summary at the end of a run, read where chat is shown: Hypixel sends it line by line, but other mods
+     * (Odin's "Extra Stats") hide those lines and show one message of their own instead.
+     */
+    @JvmStatic
+    fun onShown(message: Component) {
+        if (!on) return
+        val text = message.string
+        if ("Catacombs" !in text && "Defeated" !in text) return
+        for (raw in text.stripFormatting().split('\n')) {
+            val line = raw.trim()
+            endFloor.matchEntire(line)?.groupValues?.get(1)?.let { ended = if (it == "Entrance") "E" else floorOf("Master" in line, it) ?: it }
+            val (h, m, s) = endTime.matchEntire(line)?.groupValues?.drop(1)?.map { it.toLongOrNull() ?: 0L } ?: continue
+            val floor = ended ?: here ?: continue
+            ended = null
+            if (counted) continue
+            counted = true
+            record(floor) { it.finished++; it.seconds += h * 3600 + m * 60 + s }
+        }
+    }
 
     private var claim: Claim? = null
     /** Kismet Feathers used since the last chest you opened. */
@@ -159,15 +186,7 @@ object Dungeons {
     fun onChat(message: Component) {
         if (!on) return
         val now = System.currentTimeMillis()
-        val text = message.string.stripFormatting()
-        // the summary at the end: one message between two lines, with the floor and the time in it
-        if (text.startsWith("---")) endTime.find(text)?.let { t ->
-            val floor = endFloor.find(text)?.groupValues?.get(1) ?: return@let
-            val (h, m, s) = t.groupValues.drop(1).map { it.toLongOrNull() ?: 0L }
-            record(if (floor == "Entrance") "E" else floorOf("Master" in text, floor) ?: floor) { it.finished++; it.seconds += h * 3600 + m * 60 + s }
-            return
-        }
-        for (line in text.split('\n')) onLine(line, message, now)
+        for (line in message.string.stripFormatting().split('\n')) onLine(line, message, now)
     }
 
     private fun onLine(line: String, message: Component, now: Long) {
@@ -175,8 +194,8 @@ object Dungeons {
         enteredRegex.matchEntire(plain)?.let { entered = floorOf(it.groupValues[1].isNotEmpty(), it.groupValues[2]); return }
         if (plain == STARTED) {
             // the sidebar can still show the last run
-            (entered ?: here)?.let { f -> record(f) { it.runs++ } }
-            entered = null
+            (entered ?: here)?.let { f -> record(f) { it.runs++ }; DropLog.count(f) }
+            entered = null; ended = null; counted = false
             return
         }
         if (plain == "You used a Kismet Feather!") {
@@ -195,13 +214,18 @@ object Dungeons {
         val c = claim ?: return
         val m = rewardLine.matchEntire(line)
         if (m != null) {
-            val name = Prices.clean(m.groupValues[1].removePrefix("RARE REWARD! "))
-            c.tally.items.merge(petName(name, message), m.groupValues[2].replace(",", "").toIntOrNull() ?: 1, Int::plus)
+            val shown = Prices.clean(m.groupValues[1].removePrefix("RARE REWARD! "))
+            val name = petName(shown, message)
+            RngDrop.onDrop(RngDrop.Kind.DUNGEON, name, m.groupValues[2].replace(",", "").toIntOrNull() ?: 1, c.floor, "${c.floor} ${c.chest} Chest".removePrefix("? "))
+            c.tally.items.merge(name, m.groupValues[2].replace(",", "").toIntOrNull() ?: 1, Int::plus)
+            if (m.groupValues[1].startsWith("RARE REWARD!")) c.rare += name
+            SlayerProfit.learnColor(message, shown)
+            c.colors[name] = SlayerProfit.colorOf(shown)
         } else if (plain.isEmpty() && c.tally.items.isNotEmpty()) finish(c)
     }
 
     /** The one pet in dungeon chests is only called "Spirit": its colour tells epic from legendary. */
-    private fun petName(name: String, message: Component): String {
+    fun petName(name: String, message: Component): String {
         if (name.removePrefix("[Lvl 1] ").removePrefix("Lvl 1] ") != "Spirit") return name
         val gold = "§6Spirit" in message.string || message.toFlatList().any { "Spirit" in it.string && it.style.color?.value == 0xFFAA00 }
         return "Spirit Pet (${if (gold) "LEGENDARY" else "EPIC"})"
@@ -218,6 +242,7 @@ object Dungeons {
         }
         helmet.clear()
         record(c.floor) { it.add(t) }
+        for ((name, n) in t.items) DropLog.add(name, n, c.floor, name in c.rare, c.colors[name] ?: 0, if (name in t.doubled) "doubled" else if (name in t.deleted) "deleted" else "")
         // counted for the floor when you used them, shown with the chest they were for
         t.kismets = kismets
         kismets = 0
@@ -241,7 +266,7 @@ object Dungeons {
     }
 
     // ---- shown --------------------------------------------------------------------------------
-    private fun signed(v: Double) = (if (v >= 0) "+" else "-") + DoubleOrNothing.coins(kotlin.math.abs(v))
+    fun signed(v: Double) = (if (v >= 0) "+" else "-") + DoubleOrNothing.coins(kotlin.math.abs(v))
     private fun time(seconds: Long) = if (seconds >= 3600) "%dh %02dm %02ds".format(Locale.ROOT, seconds / 3600, seconds / 60 % 60, seconds % 60) else "%dm %02ds".format(Locale.ROOT, seconds / 60, seconds % 60)
     private fun tallies() = if (Config.dungeonView.value == 1) total else session
 
@@ -313,27 +338,34 @@ object Dungeons {
 
     /** Self-check (dev runs), with lines as Hypixel sends them. */
     fun check() {
-        val hadSession = HashMap(session); val hadTotal = HashMap(total); val profit = Config.dungeonProfit.value; val chat = Config.dungeonChat.value
-        session.clear(); total.clear(); Config.dungeonProfit.set(true); Config.dungeonChat.set(false)
+        val hadSession = HashMap(session); val hadTotal = HashMap(total); val profit = Config.dungeonProfit.value; val chat = Config.dungeonChat.value; val drops = Config.dropLog.value
+        Config.dropLog.set(false); session.clear(); total.clear(); Config.dungeonProfit.set(true); Config.dungeonChat.set(false)
         fun say(vararg lines: String) = lines.forEach { onChat(Component.literal(it)) }
         fun item(name: String, vararg lore: String) = ItemStack(Items.PAPER).apply {
             set(DataComponents.CUSTOM_NAME, Component.literal(name)); set(DataComponents.LORE, net.minecraft.world.item.component.ItemLore(lore.map { Component.literal(it) }))
         }
         try {
             say("---------\n[MVP++] Someone entered MM The Catacombs, Floor IV!\n---------", STARTED, "---------\n[MVP++] Someone entered The Catacombs, Entrance!\n---------")
-            say("§9§m---------\n\n     §cMaster Mode §r- §eM4\n\n   §aDefeated §cThorn §ain §e02m 15s §d§l(NEW RECORD!)\n §aScore: §6303")
-            say("§9§m---------\n\n     §cMaster Mode §r- §eM4\n\n   §aDefeated §cThorn §ain §e02m 09s\n §aScore: §6303", "Guild > Someone: Catacombs - F7 Defeated Thorn in 09m 09s")
+            fun shown(vararg lines: String) = lines.forEach { onShown(Component.literal(it)) }
+            // Odin's summary, then Hypixel's own with the extra stats after it
+            shown("§9§m---------\n\n     §cMaster Mode §r- §eM4\n\n   §aDefeated §cThorn §ain §e02m 15s §d§l(NEW RECORD!)\n §aScore: §6303", "Guild > Someone: ☠ Defeated Thorn in 09m 09s")
+            say(STARTED.also { entered = "M4" })
+            shown("            Master Mode The Catacombs - Floor IV", "        Team Score: 303 (S+)", "      ☠ Defeated Thorn in 02m 09s", "     Master Mode The Catacombs - Floor IV Stats", "   ☠ Defeated Thorn in 02m 09s")
+            say(STARTED.also { entered = "F7" }); shown("   The Catacombs - Floor VII", "  ☠ Defeated Maxor, Storm, Goldor, and Necron in 05m 09s (NEW RECORD!)")
+            check(session["F7"]?.let { it.finished == 1 && it.seconds == 309L } == true) { "F7 end ${session["F7"]?.seconds}" }
             readMenu("Master Catacombs - Floor IV", listOf(item("Obsidian", "Contents", "Cost", "1,000,000 Coins"), item("Bedrock", "Cost", "2,000,000 Coins", "Dungeon Chest Key")))
             readMenu("Bedrock", listOf(item("Open Reward Chest", "Cost", "2,000,000 Coins", "Dungeon Chest Key")))
             say("You used a Kismet Feather!", "JACKPOT! You just DOUBLED a Second Master Star!", "WOMP WOMP! You just DELETED a Thorn Shard!", "JACKPOT! You just DOUBLED a Wolf Tooth x4!", "",
                 "  BEDROCK CHEST REWARDS", "    Second Master Star", "    RARE REWARD! Spirit Wing", "Guild > Someone joined.", "    Thorn Shard", "    §6Spirit", "    Wither Essence x72", "")
             readMenu("Paid Chest", listOf(item("Open Reward Chest", "Cost", "Kuudra Key"))); say("You used a Kismet Feather!")
             val t = session.getValue("M4")
-            check(session.size == 1 && t.runs == 1 && t.finished == 2 && t.seconds == 264L && t.chests == 1 && t.coins == 2_000_000L && t.keys == 1 && t.kismets == 1) { "dungeon counts ${session.keys} ${t.runs} ${t.finished} ${t.seconds} ${t.chests} ${t.coins} ${t.keys} ${t.kismets}" }
+            check(session.size == 2 && t.runs == 2 && t.finished == 2 && t.seconds == 264L && t.chests == 1 && t.coins == 2_000_000L && t.keys == 1 && t.kismets == 1) { "dungeon counts ${session.keys} ${t.runs} ${t.finished} ${t.seconds} ${t.chests} ${t.coins} ${t.keys} ${t.kismets}" }
             check(t.items == mapOf("Second Master Star" to 1, "Spirit Wing" to 1, "Thorn Shard" to 1, "Spirit Pet (LEGENDARY)" to 1, "Wither Essence" to 72) && t.doubled == mapOf("Second Master Star" to 1) && t.deleted == mapOf("Thorn Shard" to 1)) { "dungeon chest ${t.items} ${t.doubled} ${t.deleted}" }
+            val w = Croesus.worth(item("Bedrock", "Contents", "Undead Essence x139", "Nothing Like This", "", "Cost", "2,000,000 Coins", "Dungeon Chest Key", "", "Click to open!"))!!
+            check(w.offer.coins == 2_000_000L && w.offer.key && "Nothing Like This" in w.unknown && Croesus.worth(item("Wood", "Contents", "Undead Essence x9", "", "Already opened!")) == null) { "chest worth ${w.offer.coins} ${w.offer.key} ${w.unknown}" }
             check(load().getValue("M4").let { it.items == t.items && it.seconds == 264L && it.doubled == t.doubled }) { "saved dungeon stats" }
         } finally {
-            session.clear(); session.putAll(hadSession); total.clear(); total.putAll(hadTotal); Config.dungeonProfit.set(profit); Config.dungeonChat.set(chat)
+            session.clear(); session.putAll(hadSession); total.clear(); total.putAll(hadTotal); Config.dungeonProfit.set(profit); Config.dungeonChat.set(chat); Config.dropLog.set(drops); counted = false; ended = null
             croesus = null; inDungeonChest = false; menuOpen = false; lastFloor = null; entered = null; offers.clear(); save()
         }
     }

@@ -57,7 +57,6 @@ Open the settings with **`/ka`**. Almost everything starts **off**, so you turn 
 - **Vanilla item textures**: SkyBlock items look like they did before the resource pack (8,400+ items built in).
 - **Short numbers**: `1,250,000` → `1.25M`.
 - **Music panel** (Windows): cover, title, artist and time of whatever plays on your PC (Spotify, a browser, ...), with previous, play / pause, next and that app's volume. Click it in your inventory or set keys in Controls.
-- **Dye drop animation**: a big reveal in the dye's own colour when you drop a dye, on by default, with a jingle that fits Hypixel's own sound (its volume is a setting). Only for your own; see it with `/ka dye`.
 - **Share your theme** with `/ka theme export` and `import`.
 
 ![Settings menu](docs/images/settings.jpg)
@@ -69,23 +68,34 @@ Turn on **Slayer helper** in the Slayers category.
 - **Alerts**: BOSS SPAWNED, MINIBOSS, QUEST FAILED, plus your kill time in chat and **`/ka pb`** for every PB.
 - **Boss highlight**: outline or box, never through walls, optionally Rainbow. A line from your crosshair leads to your boss.
 - **Inferno Demonlord**: which attunement and dagger to use, written right on the boss, a fire pillar countdown and a demon landing timer.
-- **Gummy Bear timer**: how long your Re-heated Gummy Polar Bear lasts, in its own panel or as a line in the slayer panel. Eating another adds its hour.
 - **Sven T5**: marks the chief wolf that holds the soul.
-- **Double or Nothing tracker**: what your helmet doubled and deleted, and its worth. Click a drop in your inventory to edit or remove it.
 - **Pause, Reset and idle pause**, so AFK time doesn't spoil your averages.
 
 Move every panel with the **HUD editor** (`/ka hud`): drag it, scroll to resize, Shift+scroll to make a panel see-through, Shift+right-click to hide its coloured edge.
 
 ![Slayer panel](docs/images/slayer-panel.png)
 
+### Drops
+- **RNG drop animations** (off by default): a big reveal with its own look and jingle for drops worth 50M or more (you pick the limit, the rarest ones always play) from dungeon chests, slayers, frozen corpses and nucleus runs. Now and then (1 in 20, you can change it) it also plays for the best item of an ordinary corpse or nucleus run. Chat stays hidden until it is over, so it doesn't spoil the drop. If your Double or Nothing helmet doubled or deleted the drop, the animation goes on and shows which. See them with `/ka rng`.
+- **Drop history** (`/ka drops`): your rare drops from slayers, dungeon chests, frozen corpses and nucleus runs, how many bosses or runs each one took, and how long since the last one.
+- **Double or Nothing tracker**: what your helmet doubled and deleted, and its worth. Click a drop in your inventory to edit or remove it.
+- **Dye drop animation**: a big reveal in the dye's own colour when you drop a dye, on by default, with a jingle that fits Hypixel's own sound (its volume is a setting). Only for your own; see it with `/ka dye`.
+
 ### Dungeons
 - **Dungeon tracker**: runs you started and chests you opened, by floor, with what Double or Nothing doubled or deleted, minus chest prices, Kismet Feathers and Dungeon Chest Keys. See the profit of each chest, per chest on average and in all, for this session or in total. The panel also shows in Croesus' menus (or only there, if you like), with buttons to switch and reset it.
 - **Average run time** for every floor. `/ka dungeon` lists them all.
+- **Best chest** at Croesus: the profit on every chest of a run before you open it, with the best one framed, and the runs that still have chests to open marked in the list.
 
 ### Mining
 - **Pickaxe ability timer**: learns your real cooldown and tells you when it's ready. Resets when you enter a Glacite Mineshaft.
 - **Fiesta Flask timer**: how long your flask has left, paused outside a Mining Fiesta.
 - **Forge overlay**: every forge slot counts down to the second, anywhere, and a chat message tells you when it's done. Gemstone Gauntlet kills take 1 second off each.
+
+### Timers & warnings
+- **Event notifier**: an alert before 24 SkyBlock events (Dark Auction, Spooky Festival, Traveling Zoo, elections, ...), including those of certain mayors. You pick which ones and how many minutes ahead.
+- **Buff ending warning**: a title before your God Potion, Cookie Buff or a mixin runs out.
+- **Ragnarock timer**: how long the Ragnarock Axe's strength lasts.
+- **Gummy Bear timer**: how long your Re-heated Gummy Polar Bear lasts, in its own panel or as a line in the slayer panel. Eating another adds its hour.
 
 ### Guides (`/ka guide`)
 - **Checklists** of what to have for a part of the game: tick what you own and see what it adds up to. Magic Find for every slayer, Magic Find and Tracking for Diana. Move its categories up or down with the arrows.
@@ -100,8 +110,8 @@ Move every panel with the **HUD editor** (`/ka hud`): drag it, scroll to resize,
 - **Right-click to copy**, **compact chat** `(x3)`, **timestamps**, **infinite chat history**, and hiding server switch messages.
 
 ### World
-- **Event notifier**: an alert before 24 SkyBlock events (Dark Auction, Spooky Festival, Traveling Zoo, elections, ...), including those of certain mayors. You pick which ones and how many minutes ahead.
 - **Fullbright** with a toggle key.
+- **`/praytorng`** spins a blue Star of David on your screen for 10 seconds, to Hava Nagila on note blocks. Only you see and hear it.
 - **Held item size and position** (`/ka helditem`), slower hit animation, your size in third person.
 - **Hide the fire** on your screen.
 
@@ -128,8 +138,6 @@ The list service is a small Cloudflare Worker; its code is in [`worker/`](worker
 - **Command keys** for `/storage`, `/pets`, `/wardrobe`, `/sacks` and `/equipment` (set them in Controls).
 - **Hide HUD while Tab is held**.
 - **Update check**: tells you in chat when a new version is out. After you update, a link in chat (or `/ka new`) shows only the settings that version added.
-- **Buff ending warning**: a title before your God Potion, Cookie Buff or a mixin runs out.
-- **Ragnarock timer**: how long the Ragnarock Axe's strength lasts.
 
 ---
 
@@ -161,13 +169,14 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.13.0**: New RNG drop animations (Drops, off by default): the rarest drops from dungeon chests, slayers, frozen corpses and nucleus runs get a big reveal, each place with its own look and sound, and a second act when your Double or Nothing helmet doubles or deletes the drop (try them with `/ka rng`). New drop history (`/ka drops`). New best chest at Croesus: the profit on every chest before you open it. The settings menu is sorted anew, with 12 categories. New `/praytorng`. Fixed: finished dungeon runs weren't counted when another mod replaced the summary at the end.
 - **1.12.1**: Fixed: the dungeon panel stayed on screen with "Dungeon profit" off when "Average run time" was on. That switch is now called "Dungeon tracker" and turns the whole tracker on or off. New "Show panel in" setting: show it in dungeons and menus, or only while a dungeon chest menu is open.
 - **1.12.0**: New dungeon tracker (Dungeons): runs started and chest profit by floor, counting what Double or Nothing doubled or deleted, chest prices, Kismet Feathers and Dungeon Chest Keys, plus the average run time of each floor (`/ka dungeon`). New storage value: what each page and your whole storage is worth, upgrades included. New guides: Magic Find and Tracking for Diana, and the dye rotation for this SkyBlock year and the next 5. Guides fill in their values when you open Flat Bonuses of Magic Find or Tracking in `/stats` (with Detect on), and their categories can be moved up and down. Item lock can keep locked items in place, so they can't be moved at all.
-- **1.11.2**: The dye drop animation has a jingle, in tune with the sound Hypixel plays itself (volume in the settings, 0% = off), and `/ka dye` plays both. With "Vanilla item textures" on, bows show the drawing animation again. The translator understands languages typed in Latin letters, like Bulgarian, Russian or Greek.
 
 <details>
 <summary>Older versions</summary>
 
+- **1.11.2**: The dye drop animation has a jingle, in tune with the sound Hypixel plays itself (volume in the settings, 0% = off), and `/ka dye` plays both. With "Vanilla item textures" on, bows show the drawing animation again. The translator understands languages typed in Latin letters, like Bulgarian, Russian or Greek.
 - **1.11.1**: After an update, a link in chat (or `/ka new`) opens the settings with only what that version added, so you can decide right away what to turn on. Magic Find guide: the Four-leaf Clover counts toward the maximum, the Extremely Real Shuriken only when you tick it (owning one no longer ticks it), and the Coldfused dagger is gone because it gives no Magic Find anymore. The maximum for Blaze and Enderman is now 144.5.
 - **1.11.0**: New dye drop animation: a big reveal in the dye's own colour when you drop a dye, on by default (see it with `/ka dye`). Slayer profit charges the right price for Voidgloom Seraph quests (it used the Inferno Demonlord's). The item overview sorts names from A to Z. Look fixes: long menu titles stay inside themed menus, guide checkboxes are visible on light themes, HUD panels overlap less where they start, and the Double or Nothing panel never cuts off a price.
 - **1.10.0**: New guides (`/ka guide`): checklists that add up what you have, starting with the maximum Magic Find for each slayer, with optional detection and guides from other players once approved. New event notifier (World) for 24 SkyBlock events, each with its own switch. New All / Guild / Party / Co-op filter buttons above the chat, movable in the HUD editor. New Gummy Bear timer (Slayers), in its own panel or in the slayer panel.

@@ -109,11 +109,13 @@ public abstract class AbstractContainerScreenMixin extends Screen {
     @Inject(method = "extractSlot", at = @At("HEAD"))
     private void kloron$slotBehind(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
         ItemExtras.drawBehind(graphics, slot.getItem(), slot.x, slot.y, false);
+        cz.kloron.addons.dungeon.Croesus.drawBehind(graphics, slot.getItem(), slot.x, slot.y);
     }
 
     @Inject(method = "extractSlot", at = @At("TAIL"))
     private void kloron$slotFront(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
         ItemExtras.drawFront(graphics, slot.getItem(), slot.x, slot.y, false);
+        cz.kloron.addons.dungeon.Croesus.drawFront(graphics, slot.getItem(), slot.x, slot.y);
         ItemLock.drawMark(graphics, slot.getItem(), ItemLock.invIndex(slot), slot.x, slot.y);
         MenuSearch.drawSlot(graphics, this, slot.getItem(), slot.x, slot.y);
     }

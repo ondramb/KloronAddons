@@ -43,6 +43,7 @@ object KloronAddons : ClientModInitializer {
     private var pendingHud = false
     private var pendingGuide = false
     private var pendingHeld = false
+    private var pendingDrops = false
 
     override fun onInitializeClient() {
         Config.load()
@@ -54,6 +55,7 @@ object KloronAddons : ClientModInitializer {
             net.minecraft.world.InteractionResult.PASS
         }
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
+            dispatcher.register(ClientCommands.literal("praytorng").executes { cz.kloron.addons.ui.Pray.start(); 1 })
             for (name in listOf("ka", "kloronaddons")) {
                 dispatcher.register(
                     ClientCommands.literal(name)
@@ -65,8 +67,14 @@ object KloronAddons : ClientModInitializer {
                         .then(ClientCommands.literal("items").executes { pendingOverview = true; 1 })
                         .then(ClientCommands.literal("hud").executes { pendingHud = true; 1 })
                         .then(ClientCommands.literal("guide").executes { pendingGuide = true; 1 })
+                        .then(ClientCommands.literal("drops").executes { pendingDrops = true; 1 })
                         .then(ClientCommands.literal("new").executes { pendingNew = true; 1 })
                         .then(ClientCommands.literal("dye").executes { cz.kloron.addons.ui.DyeDrop.preview(); 1 })
+                        .then(ClientCommands.literal("rng").also { rng ->
+                            for (k in cz.kloron.addons.ui.RngDrop.Kind.entries) rng.then(ClientCommands.literal(k.name.lowercase()).executes { cz.kloron.addons.ui.RngDrop.preview(k); 1 }
+                                .then(ClientCommands.literal("double").executes { cz.kloron.addons.ui.RngDrop.preview(k, true); 1 })
+                                .then(ClientCommands.literal("nothing").executes { cz.kloron.addons.ui.RngDrop.preview(k, false); 1 }))
+                        }.executes { Msg.chat("Usage: /ka rng <dungeon|slayer|corpse|nucleus> [double|nothing]"); 1 })
                         .then(ClientCommands.literal("helditem").executes { pendingHeld = true; 1 })
                         .then(ClientCommands.literal("alert")
                             .then(ClientCommands.literal("add").then(
@@ -113,12 +121,15 @@ object KloronAddons : ClientModInitializer {
         cz.kloron.addons.slayer.SlayerHud.init()
         cz.kloron.addons.util.ChatAlerts.init()
         cz.kloron.addons.ui.DyeDrop.init()
+        cz.kloron.addons.ui.Pray.init()
+        cz.kloron.addons.ui.RngDrop.init()
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_EXTRACTION.register { ctx ->
             cz.kloron.addons.slayer.SlayerWorld.drawLine(ctx.camera(), ctx.deltaTracker().getGameTimeDeltaPartialTick(false))
         }
 
         // tooltips: short numbers (only how the text is shown)
-        ItemTooltipCallback.EVENT.register { _, _, _, lines ->
+        ItemTooltipCallback.EVENT.register { stack, _, _, lines ->
+            cz.kloron.addons.dungeon.Croesus.tooltip(stack, lines)
             if (Config.shortNumbers.value >= 2) for (i in lines.indices) lines[i] = HudTheme.tooltipLine(lines[i])
         }
         // abilities without mana cost start their cooldown on right-click
@@ -142,6 +153,10 @@ object KloronAddons : ClientModInitializer {
                 pendingNew = false
                 mc.gui.setScreen(ConfigScreen(null, onlyNew = true))
             }
+            if (pendingDrops) {
+                pendingDrops = false
+                mc.gui.setScreen(cz.kloron.addons.drops.DropScreen())
+            }
             if (pendingHeld) {
                 pendingHeld = false
                 cz.kloron.addons.ui.HeldItemScreen.open()
@@ -156,7 +171,7 @@ object KloronAddons : ClientModInitializer {
             }
             if (pendingOverview) {
                 pendingOverview = false
-                if (Config.itemOverview.value) ItemOverview.open() else Msg.chat("Turn on \"Item overview\" in /ka > Inventory first.")
+                if (Config.itemOverview.value) ItemOverview.open() else Msg.chat("Turn on \"Item overview\" in /ka > Storage first.")
             }
             StorageOverlay.tick(mc)
             Keys.tick(mc)
@@ -171,6 +186,8 @@ object KloronAddons : ClientModInitializer {
             cz.kloron.addons.util.BuffWarnings.tick()
             cz.kloron.addons.util.SkyBlockEvents.tick()
             cz.kloron.addons.ui.DyeDrop.tick()
+            cz.kloron.addons.ui.Pray.tick()
+            cz.kloron.addons.ui.RngDrop.tick()
             cz.kloron.addons.dungeon.Dungeons.tick()
             cz.kloron.addons.guide.Guides.tick()
         }
@@ -194,9 +211,11 @@ object KloronAddons : ClientModInitializer {
                 cz.kloron.addons.util.ChatAlerts.onChat(message.string)
                 cz.kloron.addons.slayer.Slayer.onChat(message.string)
                 cz.kloron.addons.slayer.DoubleOrNothing.onChat(message)
+                cz.kloron.addons.ui.RngDrop.onChat(message.string)
                 cz.kloron.addons.slayer.SlayerProfit.onChat(message)
                 cz.kloron.addons.mining.Mining.onChat(message)
                 cz.kloron.addons.dungeon.Dungeons.onChat(message)
+                cz.kloron.addons.drops.DropLog.onChat(message)
                 cz.kloron.addons.slayer.GummyBear.onChat(message.string)
                 cz.kloron.addons.ui.DyeDrop.onChat(message.string)
                 cz.kloron.addons.util.SkyBlockEvents.onChat(message.string)

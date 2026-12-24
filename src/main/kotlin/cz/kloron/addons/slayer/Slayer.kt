@@ -95,6 +95,8 @@ object Slayer {
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), pitch, 1f))
     }
 
+    /** "Inferno Demonlord IV" */
+    val questName get() = type?.let { "${it.boss} ${romanOf(tier)}" }
     val active get() = Config.slayers.value && Hypixel.inSkyblock && type != null
 
     /** Where each slayer's mobs live, by the area on the sidebar ("⏣ Graveyard"). */
@@ -351,6 +353,7 @@ object Slayer {
             val s = stats.getOrPut(key) { Stat() }
             val best = s.best == 0L || kill < s.best
             s.count++; s.killMs += kill; s.spawnMs += spawn
+            cz.kloron.addons.drops.DropLog.count("${t.boss} ${romanOf(tier)}")
             if (best) s.best = kill
             sessionKills++; sessionKillMs += kill
             lastKillMs[key] = kill

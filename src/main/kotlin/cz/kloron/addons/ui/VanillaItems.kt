@@ -67,6 +67,9 @@ object VanillaItems {
     /** The head look of a SkyBlock item, null when the list has none. */
     fun head(id: String): ResolvableProfile? = looks[id]?.profile
 
+    /** The item as it looks in the game, by its SkyBlock ID; null when the list has none. */
+    fun stack(id: String): ItemStack? = looks[id]?.let { l -> ItemStack(l.item).also { s -> l.profile?.let { s.set(DataComponents.PROFILE, it) } } }
+
     private fun usesPackModel(stack: ItemStack): Boolean {
         val model = stack.get(DataComponents.ITEM_MODEL) ?: return false
         return model.namespace != Identifier.DEFAULT_NAMESPACE

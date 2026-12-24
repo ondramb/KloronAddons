@@ -26,11 +26,11 @@ object SlayerHud {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("kloronaddons", "slayer")) { g, _ -> draw(g) }
     }
 
-    /** "Hide HUD while Tab is held": the player list key is down in game. */
+    /** "Hide HUD while Tab is held": the player list key is down in game. Also while an RNG drop is revealed. */
     @JvmStatic
     fun hiddenByTab(): Boolean {
         val mc = Minecraft.getInstance()
-        return Config.hideHudOnTab.value && mc.gui.screen() == null && mc.options.keyPlayerList.isDown
+        return cz.kloron.addons.ui.RngDrop.running || Config.hideHudOnTab.value && mc.gui.screen() == null && mc.options.keyPlayerList.isDown
     }
 
     private fun draw(g: GuiGraphicsExtractor) {

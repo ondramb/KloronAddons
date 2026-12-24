@@ -96,9 +96,11 @@ object SlayerProfit {
             Regex("^(\\d+)x (.+)$").matchEntire(name)?.let { n = it.groupValues[1].toInt(); name = it.groupValues[2] }
             add(name, n, announce = true)
             learnColor(message, name)
+            cz.kloron.addons.drops.DropLog.onSlayerDrop(text, name, n, Slayer.questName ?: return, colorOf(name))
             return
         }
         DoubleOrNothing.parse(text)?.let { (doubled, name, n) ->
+            cz.kloron.addons.drops.DropLog.onHelmet(doubled, name)
             // only drops a drop line counted: other drops show up (doubled, or not at all) in the sacks message.
             // A doubled copy goes to your sacks too; a deleted one never arrives.
             if ((announced[name] ?: 0) > 0) add(name, if (doubled) n else -n, announce = true)

@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-/** Compact chat and timestamps: only the local chat window changes. */
+/** Compact chat, timestamps and hiding chat during a drop reveal: only the local chat window changes. */
 @Mixin(ChatComponent.class)
 public abstract class ChatComponentMixin {
     @Shadow @Final private List<GuiMessage> allMessages;
@@ -25,7 +25,14 @@ public abstract class ChatComponentMixin {
 
     @ModifyVariable(method = "addMessage", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private Component kloron$tweak(Component message) {
+        cz.kloron.addons.dungeon.Dungeons.onShown(message);
         return ChatTweaks.process(message, allMessages, removed -> trimmedMessages.removeIf(line -> line.parent() == removed));
+    }
+
+    /** An RNG drop is being revealed: chat would tell it first. */
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V", at = @At("HEAD"), cancellable = true)
+    private void kloron$hide(CallbackInfo ci) {
+        if (cz.kloron.addons.ui.RngDrop.getRunning()) ci.cancel();
     }
 
     // not vanilla's visibleMessageFilter: that one drops new messages from the history too
