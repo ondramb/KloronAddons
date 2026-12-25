@@ -7,6 +7,7 @@ import cz.kloron.addons.KloronAddons
 import cz.kloron.addons.config.Config
 import cz.kloron.addons.util.Hypixel.stripFormatting
 import cz.kloron.addons.util.Prices
+import cz.kloron.addons.session.Sessions
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.fabricmc.loader.api.FabricLoader
@@ -39,6 +40,7 @@ object SlayerProfit {
     val shown get() = if (Config.profitView.value == 1) total else session
     /** Items a drop line already counted that will show up again in the next "[Sacks]" message. */
     private val announced = HashMap<String, Int>()
+    private val announcedAt = HashMap<String, Long>()
     private var spawnCost = 0L
     /** This quest's boss was already paid for (one charge per quest, also for a quest started before you joined). */
     private var charged = false
@@ -77,6 +79,7 @@ object SlayerProfit {
         if (lastPurse >= 0 && delta in 1..100_000 && Slayer.slayingNow && net.minecraft.client.Minecraft.getInstance().gui.screen() == null) {
             for (d in listOf(session, total)) d.mobCoins += delta
             dirty = true
+            Slayer.sessionKey?.let { Sessions.coins(it, delta.toDouble(), next = Slayer.phase == Slayer.Phase.BOSS) }
         }
         lastPurse = purse
     }
@@ -88,7 +91,7 @@ object SlayerProfit {
     val sackRegex = Regex("^\\s*\\+([\\d,]+) (.+) \\(([^()]+)\\)\\s*$")
 
     fun onChat(message: Component) {
-        if (!Config.slayers.value || !Slayer.slayingNow) return
+        if (!Slayer.tracked || !Slayer.slayingNow) return
         val text = message.string.stripFormatting().trim()
         dropRegex.matchEntire(text)?.let { m ->
             var name = Prices.clean(m.groupValues[1].removeSurrounding("(", ")"))
@@ -103,7 +106,7 @@ object SlayerProfit {
             cz.kloron.addons.drops.DropLog.onHelmet(doubled, name)
             // only drops a drop line counted: other drops show up (doubled, or not at all) in the sacks message.
             // A doubled copy goes to your sacks too; a deleted one never arrives.
-            if ((announced[name] ?: 0) > 0) add(name, if (doubled) n else -n, announce = true)
+            announced.entries.firstOrNull { it.value > 0 && DoubleOrNothing.same(it.key, name) }?.key?.let { add(it, if (doubled) n else -n, announce = true) }
             return
         }
         if (text.startsWith("[Sacks] +")) {
@@ -120,8 +123,9 @@ object SlayerProfit {
                     add(name, (got - already).coerceAtLeast(0), announce = false)
                     learnColor(hover.value(), name)
                 }
-                // drops that went to your inventory instead must not lower later sack counts
-                announced.clear()
+                // drops that went to your inventory instead must not lower later sack counts;
+                // one from just now still waits for the helmet's line and its own sacks message
+                announced.keys.removeIf { System.currentTimeMillis() - (announcedAt[it] ?: 0L) > 2000L }
                 break
             }
         }
@@ -130,7 +134,10 @@ object SlayerProfit {
     private fun add(name: String, n: Int, announce: Boolean) {
         if (n == 0) return
         for (d in listOf(session, total)) d.items[name] = (d.items[name] ?: 0) + n
+        // while a boss is up it belongs to that one, else to the last one you killed
+        Slayer.sessionKey?.let { key -> val next = Slayer.phase == Slayer.Phase.BOSS; Sessions.priced { Sessions.coins(key, (Prices.of(name) ?: 0.0) * n, next) } }
         dirty = true
+        if (announce) announcedAt[name] = System.currentTimeMillis()
         if (announce) announced[name] = ((announced[name] ?: 0) + n).coerceAtLeast(0)
         Prices.ensure()
     }
@@ -147,7 +154,9 @@ object SlayerProfit {
             else -> listOf(2_000L, 7_500L, 20_000L, 50_000L, 100_000L)
         }
         val cost = costs[(tier - 1).coerceIn(0, costs.lastIndex)]
-        for (d in listOf(session, total)) d.spawnCost += if (Prices.slashedPricing) cost / 2 else cost
+        val paid = if (Prices.slashedPricing) cost / 2 else cost
+        for (d in listOf(session, total)) d.spawnCost += paid
+        Slayer.sessionKey?.let { Sessions.coins(it, -paid.toDouble(), next = true) }
         dirty = true
     }
 
@@ -166,7 +175,7 @@ object SlayerProfit {
     /** Every tick: slaying time for the total's profit per hour, and saving now and then. */
     fun tick(slaying: Boolean) {
         val now = System.currentTimeMillis()
-        if (slaying && lastTick > 0) total.activeMs += (now - lastTick).coerceAtMost(1000L)
+        if (slaying && lastTick > 0) (now - lastTick).coerceAtMost(1000L).let { ms -> total.activeMs += ms; Slayer.sessionKey?.let { Sessions.active(it, ms) } }
         lastTick = now
         if (dirty && now - lastSave > 30_000L) save()
     }

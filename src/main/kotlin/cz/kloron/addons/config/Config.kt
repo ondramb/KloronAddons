@@ -671,7 +671,7 @@ object Config {
     val helmetDropsColor = panelColor("helmet.dropsColor", "Double or Nothing drops", "Drops panel colour")
     val dungeonProfit = toggle(
         "dungeon.profit", false,
-        "Dungeon tracker", "The switch for the whole tracker: off = no panel and nothing is counted. A panel with the runs you started on this floor and what its reward chests bring: the items, what Double or Nothing doubled or deleted, minus the chest prices, Kismet Feathers and Dungeon Chest Keys, per chest and in all. Works for chests opened after the run and at Croesus. Values use public prices (\"Bazaar prices\" in Drops), so they are estimates. Move it with \"Edit HUD\"."
+        "Dungeon tracker", "A panel with the runs you started on this floor and what its reward chests bring: the items, what Double or Nothing doubled or deleted, minus the chest prices, Kismet Feathers and Dungeon Chest Keys, per chest and in all. Works for chests opened after the run and at Croesus. Values use public prices (\"Bazaar prices\" in Drops), so they are estimates. Move it with \"Edit HUD\"."
     )
     val dungeonChat = toggle(
         "dungeon.chat", true,
@@ -713,6 +713,24 @@ object Config {
     val dropLogOpen = action(
         "drops.open", "Your drops", "Open", "Opens the drop history. Also /ka drops."
     ) { net.minecraft.client.Minecraft.getInstance().gui.setScreen(cz.kloron.addons.drops.DropScreen()) }
+    val sessions = toggle(
+        "sessions.on", true,
+        "Sessions and graphs", "Keeps every session you play: how many slayer bosses, dungeon runs, frozen corpses and nucleus runs, how long they took and what they brought. Look back at them, merge, edit or remove them, and see your times and profit in graphs. A session ends when you close the game, reset a tracker or do nothing of it for 30 minutes. Works without the trackers' own panels. Saved only on your PC. Also /ka sessions and /ka times."
+    )
+    val sessionsOpen = action(
+        "sessions.open", "Your sessions", "Open", "Opens the list of your sessions. Also /ka sessions."
+    ) { net.minecraft.client.Minecraft.getInstance().gui.setScreen(cz.kloron.addons.session.SessionScreen()) }
+    val timesOpen = action(
+        "sessions.graphs", "Your graphs", "Open", "Opens the graphs of your times and profit. Also /ka times."
+    ) { net.minecraft.client.Minecraft.getInstance().gui.setScreen(cz.kloron.addons.session.SessionScreen(graph = true)) }
+    val goal = toggle(
+        "goal.panel", true,
+        "Item goal", "A panel with the item you save for, shown once you pick one: how much you have, what is missing and how long it takes at your averages. Set the item, your starting coins and what you do for it with /ka goal. What your trackers count is added by itself; coins from anywhere else are not, so type your starting coins again after big trades."
+    ).apply { enabledWhen = { sessions.value }; disabledHint = "Turn on \"Sessions and graphs\" first." }
+    val goalOpen = action(
+        "goal.open", "Your goal", "Open", "Choose the item, your coins and how you earn. Also /ka goal."
+    ) { net.minecraft.client.Minecraft.getInstance().gui.setScreen(cz.kloron.addons.session.GoalScreen()) }
+    val goalColor = panelColor("goal.panelColor", "item goal")
     val rngDrop = toggle(
         "drops.rng", false,
         "RNG drop animations", "A big reveal with its own look and jingle when you get a drop worth a lot from a dungeon chest, a slayer boss, a frozen corpse or a nucleus run. Chat and the KloronAddons panels hide until it is over, so they don't tell you first. If your Double or Nothing helmet doubled or deleted the drop, the animation goes on and shows it. Slayer drops need the \"Slayer helper\" on, dungeon chests the \"Dungeon tracker\". Values use public prices; nothing about you is sent."
@@ -742,6 +760,19 @@ object Config {
     }
     val pickaxeColor = panelColor("mining.abilityColor", "pickaxe ability")
     val forgeColor = panelColor("mining.forgeColor", "forge")
+    val corpseProfit = toggle(
+        "mining.corpseProfit", false,
+        "Corpse profit", "A panel with the frozen corpses you opened (Vanguard, Tungsten, Umber, Lapis) and what each kind brought, minus the key it took. A key saved by the Resourceful perk costs nothing, and what Double or Nothing doubled or deleted counts too. Shows in Glacite Mineshafts, and in the Dwarven Mines once you have opened one. Values use public prices, so they are estimates. Every kind in chat: /ka mining."
+    )
+    val nucleusProfit = toggle(
+        "mining.nucleusProfit", false,
+        "Nucleus run profit", "A panel in the Crystal Hollows with your nucleus runs: what the loot bundles brought, minus the Jungle Key, the Precursor Apparatus (or its parts) and the Goblin Egg you handed in, your average run time and profit per hour. The egg counts as the cheapest kind."
+    )
+    val miningView = choice(
+        "mining.view", 0, listOf("Session", "Total"),
+        "Session or total", "Session: since you started the game or your last reset. Total: everything since you have used the trackers, saved between games. Switch and reset them with the buttons under the panel in your inventory, or /ka mining reset and /ka mining resettotal."
+    )
+    val miningProfitColor = panelColor("mining.profitColor", "corpse and nucleus profit")
     val miningFiesta = toggle(
         "mining.fiesta", false,
         "Fiesta Flask timer", "How long your Fiesta Flask has left, read from the \"Active Effects\" at the bottom of the tab list. Hypixel counts it down only during a Mining Fiesta, so it shows \"paused\" otherwise. Move it with \"Edit HUD\"."
@@ -785,6 +816,8 @@ object Config {
         cz.kloron.addons.ui.HudLayout.dungeon -> dungeonColor
         cz.kloron.addons.ui.HudLayout.pickaxe -> pickaxeColor
         cz.kloron.addons.ui.HudLayout.forge -> forgeColor
+        cz.kloron.addons.ui.HudLayout.miningProfit -> miningProfitColor
+        cz.kloron.addons.ui.HudLayout.goal -> goalColor
         else -> null
     }?.value?.takeIf { it != AUTO_COLOR }?.let { cz.kloron.addons.ui.Colors.live(it) }
 
@@ -808,6 +841,14 @@ object Config {
         "slayer.gummyBearPlace", 0, listOf("Own panel", "Slayer panel"),
         "Gummy Bear timer place", "Its own small panel, or one more line in the slayer panel (then it shows only when that panel does)."
     ).apply { enabledWhen = { gummyBear.value }; disabledHint = "Turn on \"Gummy Bear timer\" first." }
+    val rngMeter = toggle(
+        "slayer.rngMeter", false,
+        "RNG Meter", "The drop picked in your slayer's RNG Meter, how full the meter is and after how many bosses the drop is guaranteed (it can come sooner). Counts with the XP your last boss gave. Open the RNG Meter menu of each slayer once, so the mod knows your pick. Move it with \"Edit HUD\"."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val rngMeterPlace = choice(
+        "slayer.rngMeterPlace", 0, listOf("Own panel", "Slayer panel"),
+        "RNG Meter place", "Its own small panel, or lines in the slayer panel."
+    ).apply { enabledWhen = { slayers.value && rngMeter.value }; disabledHint = "Turn on \"RNG Meter\" first." }
     val blazeHideDaggerWarnings = toggle(
         "slayer.blazeHideWarnings", false,
         "Hide dagger warnings", "Hides \"Strike using the ... attunement on your dagger!\" and \"Your hit was reduced by Hellion Shield!\" in chat."
@@ -921,6 +962,8 @@ object Config {
         page(Category.DROPS,
             priceSource,
             group("Drop history", dropLog, dropLogMin, dropLogOpen),
+            group("Sessions and graphs", sessions, sessionsOpen, timesOpen),
+            group("Item goal", goal, goalOpen, goalColor),
             group("Double or Nothing tracker", helmetPanel, helmetSource, helmetView, helmetDrops, helmetListShow, helmetCompact, helmetReset, helmetPanelColor, helmetDropsColor),
             group("RNG drop animations", rngDrop, rngDropMin, rngDropRandom, rngDropDungeons, rngDropSlayers, rngDropMining, rngDropVolume, rngDropTry),
             group("Dye drop animation", dyeDrop, dyeDropVolume, dyeDropTry),
@@ -930,6 +973,7 @@ object Config {
             section("Panel"),
             group("Slayer HUD", slayerHud, slayerPanelInfo, panelQuestTime, panelPb, panelAvgKill, panelAvgSpawn, panelAvgQuest, panelLastKill, panelTotal, panelSession, panelPerHour, panelCocoons, panelLevel, slayerPanelColor),
             group("Slayer profit", panelProfit, profitView, panelDrops, slayerProfitColor),
+            group("RNG Meter", rngMeter, rngMeterPlace),
             group("Session and bests", null, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerBests),
             section("In the fight"),
             group("Alerts and sounds", null, slayerSpawnAlert, slayerMinibossAlert, slayerSounds, slayerTimes),
@@ -946,6 +990,8 @@ object Config {
         page(Category.MINING,
             group("Pickaxe ability", miningAbility, miningAbilityAlert, pickaxeColor), miningFiesta,
             group("Forge", miningForge, miningForgeNotify, forgeColor),
+            section("Profit"), corpseProfit, nucleusProfit,
+            group("Profit panel", null, miningView, miningProfitColor),
         )
         check(defined.size == options.size) { "not in the menu: ${(defined - options.toSet()).map { it.key }}" }
     }
@@ -1128,6 +1174,7 @@ object Config {
                 cz.kloron.addons.util.ChatAlerts.rules += cz.kloron.addons.util.ChatAlerts.Rule(o.get("match").asString, o.get("title")?.asString ?: "")
             }
             cz.kloron.addons.slayer.GummyBear.endsAt = root.get("gummyEnd")?.asLong ?: 0L
+            cz.kloron.addons.slayer.RngMeter.load(root.getAsJsonObject("rngMeters"))
             listedAs = root.get("listedAs")?.takeIf { it.isJsonPrimitive }?.asString
             listedStyle = root.get("listedStyle")?.takeIf { it.isJsonPrimitive }?.asString
             // turns the update check on once for everyone (new players got it off); turning it off later stays off
@@ -1160,6 +1207,7 @@ object Config {
                 cz.kloron.addons.util.ChatAlerts.rules.forEach { r -> add(JsonObject().apply { addProperty("match", r.match); addProperty("title", r.title) }) }
             })
             root.addProperty("gummyEnd", cz.kloron.addons.slayer.GummyBear.endsAt)
+            root.add("rngMeters", cz.kloron.addons.slayer.RngMeter.save())
             listedAs?.let { root.addProperty("listedAs", it) }
             root.addProperty("updateCheckOnce", true)
             root.addProperty("version", KloronAddons.VERSION)

@@ -65,6 +65,7 @@ Open the settings with **`/ka`**. Almost everything starts **off**, so you turn 
 Turn on **Slayer helper** in the Slayers category.
 - **Slayer panel**: progress bar, boss timer against your PB, averages, bosses per hour. You pick the lines.
 - **Slayer profit**: drops, sack items and Double or Nothing results minus spawn costs, per session or in total. Click a drop to edit it.
+- **RNG Meter** (off by default): the drop you picked, how full the meter is and after how many bosses it is guaranteed, in its own panel or in the slayer panel.
 - **Alerts**: BOSS SPAWNED, MINIBOSS, QUEST FAILED, plus your kill time in chat and **`/ka pb`** for every PB.
 - **Boss highlight**: outline or box, never through walls, optionally Rainbow. A line from your crosshair leads to your boss.
 - **Inferno Demonlord**: which attunement and dagger to use, written right on the boss, a fire pillar countdown and a demon landing timer.
@@ -78,6 +79,9 @@ Move every panel with the **HUD editor** (`/ka hud`): drag it, scroll to resize,
 ### Drops
 - **RNG drop animations** (off by default): a big reveal with its own look and jingle for drops worth 50M or more (you pick the limit, the rarest ones always play) from dungeon chests, slayers, frozen corpses and nucleus runs. Now and then (1 in 20, you can change it) it also plays for the best item of an ordinary corpse or nucleus run. Chat stays hidden until it is over, so it doesn't spoil the drop. If your Double or Nothing helmet doubled or deleted the drop, the animation goes on and shows which. See them with `/ka rng`.
 - **Drop history** (`/ka drops`): your rare drops from slayers, dungeon chests, frozen corpses and nucleus runs, how many bosses or runs each one took, and how long since the last one.
+- **Sessions** (`/ka sessions`, on by default): every session of slayers, dungeons, corpses and nucleus runs is kept on your PC with its counts, time and profit. Filter by boss, floor or corpse, see the total of everything, and merge, edit or remove sessions, or a single boss or floor from one or from everything (with undo).
+- **Graphs** (`/ka times`): the time and profit of each boss, run or corpse, for one session or all of them, the last 50 or everything.
+- **Item goal** (`/ka goal`, then type any item): how much you have, what is missing and how long it takes with each thing you do, from your own averages or numbers you type in.
 - **Double or Nothing tracker**: what your helmet doubled and deleted, and its worth. Click a drop in your inventory to edit or remove it.
 - **Dye drop animation**: a big reveal in the dye's own colour when you drop a dye, on by default, with a jingle that fits Hypixel's own sound (its volume is a setting). Only for your own. Like the RNG drops it hides chat until it is over and has a second act for the Double or Nothing helmet; see it with `/ka dye` (or `/ka dye double`, `/ka dye nothing`).
 
@@ -87,6 +91,8 @@ Move every panel with the **HUD editor** (`/ka hud`): drag it, scroll to resize,
 - **Best chest** at Croesus: the profit on every chest of a run before you open it, with the best one framed, and the runs that still have chests to open marked in the list.
 
 ### Mining
+- **Corpse profit** (off by default): what your Vanguard, Tungsten, Umber and Lapis corpses brought, minus the keys. A key saved by the Resourceful perk costs nothing.
+- **Nucleus run profit** (off by default): the loot of your Crystal Nucleus runs minus the Jungle Key, Precursor Apparatus and Goblin Egg, with your average run and profit per hour. `/ka mining` lists both.
 - **Pickaxe ability timer**: learns your real cooldown and tells you when it's ready. Resets when you enter a Glacite Mineshaft.
 - **Fiesta Flask timer**: how long your flask has left, paused outside a Mining Fiesta.
 - **Forge overlay**: every forge slot counts down to the second, anywhere, and a chat message tells you when it's done. Gemstone Gauntlet kills take 1 second off each.
@@ -153,7 +159,7 @@ Join the **[Discord](https://discord.gg/MWUa3jFdb7)** for updates (pick the Upda
 - Commands it sends (like opening a storage page) are the same ones you could type, once per click.
 - **Nothing about you is sent.** The only network use is:
   - the update check (GitHub)
-  - item prices (Hypixel bazaar, lb.tricked.pro, Coflnet), only while a profit panel or the storage value needs them
+  - item prices (Hypixel bazaar, lb.tricked.pro, Coflnet), only while sessions, a profit panel, the item goal or the storage value need them
   - the current mayor (Hypixel), only with the event notifier or guide detection on
   - community guides (GitHub), only when you turn them on
   - the opt-in user list
@@ -169,13 +175,14 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.13.2**: New sessions (`/ka sessions`, on by default, saved only on your PC): every session of slayers, dungeons, corpses and nucleus runs with its counts, time and profit, and the total of everything. Merge, edit or remove them, with undo. New graphs of your times and profit (`/ka times`). New item goal (`/ka goal`): what you still need for an item and how long it takes at your own averages. New RNG Meter panel (Slayers): how full it is and after how many bosses the drop is guaranteed. New profit trackers for frozen corpses and nucleus runs (Mining). Fixed: Aatrox's half price for slayer quests wasn't recognised. Fixed: a slayer drop could count for the next boss, and a spawn could be charged twice. Fixed: Double or Nothing missed some books, pets and stacks over 999 in the dungeon tracker and drop history.
 - **1.13.1**: A dye now takes over from any other drop animation, hides chat until it is over and has a second act when your Double or Nothing helmet doubles or deletes it (`/ka dye double`, `/ka dye nothing`). Slayer RNG drops from your RNG meter start their animation 1-2 seconds earlier, before chat can name the drop. Fixed: with "Vanilla item textures" on, fragged Blaze daggers didn't change with their attunement and 26 other fragged items could have the wrong look. Fixed: the attunement helper never said "ready" or "switch to ...".
 - **1.13.0**: New RNG drop animations (Drops, off by default): the rarest drops from dungeon chests, slayers, frozen corpses and nucleus runs get a big reveal, each place with its own look and sound, and a second act when your Double or Nothing helmet doubles or deletes the drop (try them with `/ka rng`). New drop history (`/ka drops`). New best chest at Croesus: the profit on every chest before you open it. The settings menu is sorted anew, with 12 categories. New `/praytorng`. Fixed: finished dungeon runs weren't counted when another mod replaced the summary at the end.
-- **1.12.1**: Fixed: the dungeon panel stayed on screen with "Dungeon profit" off when "Average run time" was on. That switch is now called "Dungeon tracker" and turns the whole tracker on or off. New "Show panel in" setting: show it in dungeons and menus, or only while a dungeon chest menu is open.
 
 <details>
 <summary>Older versions</summary>
 
+- **1.12.1**: Fixed: the dungeon panel stayed on screen with "Dungeon profit" off when "Average run time" was on. That switch is now called "Dungeon tracker" and turns the whole tracker on or off. New "Show panel in" setting: show it in dungeons and menus, or only while a dungeon chest menu is open.
 - **1.12.0**: New dungeon tracker (Dungeons): runs started and chest profit by floor, counting what Double or Nothing doubled or deleted, chest prices, Kismet Feathers and Dungeon Chest Keys, plus the average run time of each floor (`/ka dungeon`). New storage value: what each page and your whole storage is worth, upgrades included. New guides: Magic Find and Tracking for Diana, and the dye rotation for this SkyBlock year and the next 5. Guides fill in their values when you open Flat Bonuses of Magic Find or Tracking in `/stats` (with Detect on), and their categories can be moved up and down. Item lock can keep locked items in place, so they can't be moved at all.
 - **1.11.2**: The dye drop animation has a jingle, in tune with the sound Hypixel plays itself (volume in the settings, 0% = off), and `/ka dye` plays both. With "Vanilla item textures" on, bows show the drawing animation again. The translator understands languages typed in Latin letters, like Bulgarian, Russian or Greek.
 - **1.11.1**: After an update, a link in chat (or `/ka new`) opens the settings with only what that version added, so you can decide right away what to turn on. Magic Find guide: the Four-leaf Clover counts toward the maximum, the Extremely Real Shuriken only when you tick it (owning one no longer ticks it), and the Coldfused dagger is gone because it gives no Magic Find anymore. The maximum for Blaze and Enderman is now 144.5.

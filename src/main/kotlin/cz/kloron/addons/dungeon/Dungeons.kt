@@ -26,6 +26,7 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import cz.kloron.addons.session.Sessions
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.Locale
@@ -62,7 +63,8 @@ object Dungeons {
     private val session = HashMap<String, Tally>()
     private val file = FabricLoader.getInstance().configDir.resolve("kloronaddons/dungeons.json")
     private val total: HashMap<String, Tally> by lazy { load() }
-    private val on get() = Config.dungeonProfit.value
+    /** Sessions need the counts without the panel too. */
+    private val on get() = Config.dungeonProfit.value || Config.sessions.value
 
     private val petPrice = Regex("^(.+) Pet \\((\\w+)\\)$")
     fun priceOrNull(name: String): Double? = petPrice.matchEntire(name)?.let { (_, pet, tier) -> Prices.pet(pet, tier) }
@@ -174,6 +176,7 @@ object Dungeons {
             if (counted) continue
             counted = true
             record(floor) { it.finished++; it.seconds += h * 3600 + m * 60 + s }
+            Sessions.finished(floor, (h * 3600 + m * 60 + s) * 1000); Sessions.passed(floor)
         }
     }
 
@@ -194,7 +197,7 @@ object Dungeons {
         enteredRegex.matchEntire(plain)?.let { entered = floorOf(it.groupValues[1].isNotEmpty(), it.groupValues[2]); return }
         if (plain == STARTED) {
             // the sidebar can still show the last run
-            (entered ?: here)?.let { f -> record(f) { it.runs++ }; DropLog.count(f) }
+            (entered ?: here)?.let { f -> record(f) { it.runs++ }; DropLog.count(f); Sessions.one(f); Sessions.passed(f) }
             entered = null; ended = null; counted = false
             return
         }
@@ -237,7 +240,7 @@ object Dungeons {
         // only what was in this chest: the helmet works on other drops too
         for ((at, what) in helmet) {
             val (doubled, name, n) = what
-            val key = t.items.keys.firstOrNull { it == name || it.startsWith("$name Pet (") }
+            val key = t.items.keys.firstOrNull { DoubleOrNothing.same(it, name) }
             if (c.at - at < 3000L && key != null) (if (doubled) t.doubled else t.deleted).merge(key, n, Int::plus)
         }
         helmet.clear()
@@ -246,8 +249,9 @@ object Dungeons {
         // counted for the floor when you used them, shown with the chest they were for
         t.kismets = kismets
         kismets = 0
+        if (c.floor != "?") Sessions.priced { Sessions.coins(c.floor, t.profit, alone = true); Sessions.passed(c.floor) }
         Prices.ensure()
-        if (Config.dungeonChat.value) announce(c)
+        if (Config.dungeonProfit.value && Config.dungeonChat.value) announce(c)
     }
 
     private fun announce(c: Claim) {
@@ -294,7 +298,7 @@ object Dungeons {
 
     fun pieces(sample: Boolean): List<SlayerHud.Piece> {
         if (sample) return listOf(SlayerHud.panel(rows("M7", "Session", Tally().apply { runs = 12; finished = 11; seconds = 3400; chests = 14; coins = 20_000_000; kismets = 1; keys = 2; items["Recombobulator 3000"] = 4 }), HudLayout.dungeon))
-        if (!on || !(menuOpen || visible && Config.dungeonWhere.value == 0)) return emptyList()
+        if (!Config.dungeonProfit.value || !(menuOpen || visible && Config.dungeonWhere.value == 0)) return emptyList()
         val floor = if (Config.dungeonFloors.value == 1) ALL else here ?: lastFloor ?: ALL
         val rows = rows(floor, Config.dungeonView.label, tallyOf(tallies(), floor))
         // with its buttons shown, as tall as the longer of session and total: they stay put when you switch
@@ -317,7 +321,9 @@ object Dungeons {
         ).joinToString(", "))
     }
 
-    fun resetSession() { session.clear(); Msg.chat("Dungeon session reset.") }
+    fun copyTotal() = total.mapValues { (_, t) -> Tally().apply { add(t) } }
+
+    fun resetSession() { session.clear(); Sessions.end(); Msg.chat("Dungeon session reset.") }
 
     private var resetAskedAt = 0L
     /** Needs the command twice within 10 seconds: the total can't be brought back. */

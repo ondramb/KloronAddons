@@ -35,10 +35,12 @@ object Prices {
     private var loadedAt = 0L
 
     /** Aatrox's "Slashed Pricing" is on (as mayor or minister): slayer quests cost half. */
-    val slashedPricing get() = mayor?.perks?.containsKey("Slashed Pricing") == true
+    val slashedPricing get() = SkyBlockEvents.dayAt(System.currentTimeMillis()).perk("Slashed Pricing") != null
 
-    /** Who is in office since Late Spring 27 of [year]: perks of the mayor and the minister, name -> description. */
-    class Mayor(val year: Int, val perks: Map<String, String>)
+    /** Who is in office since Late Spring 27 of [year]: perks of the mayor and the minister, name -> description (Hypixel changes their capitals: "SLASHED Pricing"). */
+    class Mayor(val year: Int, perks: Map<String, String>) {
+        val perks: Map<String, String> = java.util.TreeMap<String, String>(String.CASE_INSENSITIVE_ORDER).apply { putAll(perks) }
+    }
     @Volatile var mayor: Mayor? = null
         private set
     @Volatile private var mayorAt = 0L
@@ -60,6 +62,22 @@ object Prices {
     }
 
     val loaded get() = bazaar.isNotEmpty() || bins.isNotEmpty()
+    /** Everything is in, not only the bazaar. */
+    val ready get() = loaded && !loading
+
+    private var asked = ""; private var found = emptyList<String>()
+    /** The items that have a price and fit what you typed ("hype" -> "Hyperion"), the most expensive first. */
+    fun search(text: String): List<String> {
+        val q = text.trim().lowercase()
+        if (q.length < 2 || !ready) return emptyList()
+        if (q != asked) {
+            asked = q
+            found = ids.keys.filter { q in it && (of(it) ?: 0.0) > 0 }.sortedWith(compareBy({ it != q }, { !it.startsWith(q) }, { -(of(it) ?: 0.0) })).take(6)
+                .map { n -> n.split(' ').joinToString(" ") { w -> if (w in small) w else w.replaceFirstChar(Char::uppercase) } }
+        }
+        return found
+    }
+    private val small = setOf("of", "the", "a", "to", "in")
 
     private val client by lazy { HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build() }
 

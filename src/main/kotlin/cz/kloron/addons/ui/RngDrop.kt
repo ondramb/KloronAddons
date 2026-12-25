@@ -139,7 +139,7 @@ object RngDrop {
     private class Said(val at: Long, val doubled: Boolean, val name: String, val big: Boolean)
     private var said: Said? = null
     /** Pets and books have more after the name in the drop's own line. */
-    private fun Said.about(drop: String) = drop.startsWith(name) && System.currentTimeMillis() - at < 3000L
+    private fun Said.about(drop: String) = (drop.startsWith(name) || DoubleOrNothing.same(drop, name)) && System.currentTimeMillis() - at < 3000L
 
     /** A full RNG meter names the slayer drop 1-2 s before its own line: play it then, or you would read it in chat first. */
     private val meter = Regex("^RNG METER! Reselected the (.+) for \\w+ Slayer!.*")
@@ -157,7 +157,7 @@ object RngDrop {
         val (doubled, name, n) = DoubleOrNothing.parse(plain) ?: return
         val now = Said(System.currentTimeMillis(), doubled, name, special(name, Dungeons.price(name) * n))
         val s = show
-        if (s != null && s.helmet == null && s.name.startsWith(name) && seconds < TWIST - 0.2f && now.at - s.askedAt < 8000L) s.helmet = doubled else said = now
+        if (s != null && s.helmet == null && (s.name.startsWith(name) || DoubleOrNothing.same(s.name, name)) && seconds < TWIST - 0.2f && now.at - s.askedAt < 8000L) s.helmet = doubled else said = now
     }
 
     private val minimum = listOf(25e6, 50e6, 100e6, 250e6)

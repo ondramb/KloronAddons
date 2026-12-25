@@ -123,7 +123,8 @@ object SlayerWorld {
         val player = mc.player ?: return
         glow.clear(); hidden.clear(); marks.clear()
         ownBoss = null; owned.clear(); attunement = null; attunementLabels = emptyList(); pillarSeconds = null; demonHurt = false; soulChief = null; soulChiefName = null; lineTarget = null
-        if (!Config.slayers.value || !Hypixel.inSkyblock) { svenReset(); return }
+        val shown = Config.slayers.value
+        if (!shown && (!Config.sessions.value || Slayer.type == null) || !Hypixel.inSkyblock) { svenReset(); return }
 
         val me = player.gameProfile.name
         val stands = ArrayList<ArmorStand>()
@@ -193,6 +194,9 @@ object SlayerWorld {
                 if (body.id !in hidden) mark(body, cz.kloron.addons.ui.Colors.live(Config.slayerMinibossColor.value), player)
             }
         }
+
+        // sessions only need to know when your boss showed up
+        if (!shown) { glow.clear(); hidden.clear(); marks.clear(); svenReset(); return }
 
         if (type == Slayer.Type.BLAZE) {
             demonTarget()

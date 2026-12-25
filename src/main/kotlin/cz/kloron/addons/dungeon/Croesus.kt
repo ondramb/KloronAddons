@@ -67,7 +67,7 @@ object Croesus {
     /** Croesus' list: green = no chest opened yet, yellow = one more can be opened with a key. */
     fun readList(stacks: List<ItemStack>) {
         val out = IdentityHashMap<ItemStack, Mark>()
-        if (Config.dungeonBest.value) for (s in stacks) {
+        if (Config.dungeonProfit.value && Config.dungeonBest.value) for (s in stacks) {
             if (!s.hoverName.string.stripFormatting().trim().endsWith("The Catacombs")) continue
             val lines = lore(s).map(::plain)
             if (lines.any { it.startsWith("No more chests", true) }) continue
@@ -79,7 +79,7 @@ object Croesus {
 
     /** A run's chests, or the button of the one chest you opened. */
     fun readChests(chests: List<ItemStack>) {
-        if (!Config.dungeonBest.value) return clear()
+        if (!Config.dungeonProfit.value || !Config.dungeonBest.value) return clear()
         Prices.ensure()
         if (!Prices.loaded) return clear()
         val worths = chests.mapNotNull { s -> worth(s)?.let { s to it } }

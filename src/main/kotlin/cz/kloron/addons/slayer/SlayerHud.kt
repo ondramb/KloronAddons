@@ -56,7 +56,7 @@ object SlayerHud {
         // in your inventory the helmet has its own panel you can click and scroll ([HelmetPanel])
         val screen = Minecraft.getInstance().gui.screen() as? net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<*>
         val helmetOwn = screen != null && HelmetPanel.shown(screen)
-        for (p in pieces(sample = false)) if (helmetOwn && (p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops)) continue else if (Slayer.active || p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops || (p.element === HudLayout.slayerProfit && Slayer.profitShown) || p.element === HudLayout.pickaxe || p.element === HudLayout.forge || p.element === HudLayout.fiesta || p.element === HudLayout.gummy || p.element === HudLayout.dungeon || p.element === HudLayout.ragnarock || p.element === HudLayout.music) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
+        for (p in pieces(sample = false)) if (helmetOwn && (p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops)) continue else if (Slayer.active || p.element === HudLayout.helmet || p.element === HudLayout.helmetDrops || (p.element === HudLayout.slayerProfit && Slayer.profitShown) || p.element === HudLayout.pickaxe || p.element === HudLayout.forge || p.element === HudLayout.fiesta || p.element === HudLayout.miningProfit || p.element === HudLayout.goal || p.element === HudLayout.gummy || p.element === HudLayout.dungeon || p.element === HudLayout.ragnarock || p.element === HudLayout.music) HudLayout.place(g, p.element, p.w, p.h) { p.draw(g) }
     }
 
     private var cached: List<Piece> = emptyList()
@@ -114,7 +114,10 @@ object SlayerHud {
         if (drops.isNotEmpty()) out += panel(drops, HudLayout.helmetDrops)
 
         out += cz.kloron.addons.mining.Mining.pieces(sample)
+        out += cz.kloron.addons.mining.MiningProfit.pieces(sample)
+        out += cz.kloron.addons.session.Goal.pieces(sample)
         out += GummyBear.pieces(sample)
+        out += RngMeter.pieces(sample)
         out += cz.kloron.addons.dungeon.Dungeons.pieces(sample)
         out += cz.kloron.addons.ui.Music.pieces(sample)
         out += cz.kloron.addons.ui.Ragnarock.pieces(sample)

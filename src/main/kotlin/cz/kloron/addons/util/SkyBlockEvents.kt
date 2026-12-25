@@ -147,6 +147,8 @@ object SkyBlockEvents {
         check("spooky" in keys(extraDay, foxy) && "fishingFestival" !in keys(extraDay, foxy) && "spooky" !in keys(extraDay, null)) { "extra event" }
         val diana = Prices.Mayor(533, mapOf("Mythological Ritual" to "", "Grand Feast" to ""))
         check(keys(532 * YEAR_DAYS + TERM_DAY, diana).containsAll(listOf("mythological", "grandFeast", "electionOver")) && "harvestFeast" !in keys(532 * YEAR_DAYS + 6 * 31, diana)) { "term events" }
+        val aatrox = Prices.Mayor(533, mapOf("SLASHED Pricing" to "Starting slayer quests is half price."))
+        check(Day(532 * YEAR_DAYS + TERM_DAY, aatrox).perk("Slashed Pricing") != null && Day(533 * YEAR_DAYS + TERM_DAY, aatrox).perk("Slashed Pricing") == null) { "slayer discount" }
         val now = java.time.Instant.parse("2026-10-24T20:15:01Z").toEpochMilli()
         check(announcement("FISHING FESTIVAL The event starts in 3 days!", now)?.let { it.first.key == "fishingFestival" && Day(it.second, null).run { year == 522 && month == 0 && date == 23 } } == true) { "announcement" }
         check(announcement("Guild > A: FISHING FESTIVAL The event starts in 3 days!", now) == null)

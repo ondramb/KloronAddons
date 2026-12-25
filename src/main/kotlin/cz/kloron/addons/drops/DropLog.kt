@@ -7,6 +7,8 @@ import com.google.gson.JsonParser
 import cz.kloron.addons.KloronAddons
 import cz.kloron.addons.config.Config
 import cz.kloron.addons.dungeon.Dungeons
+import cz.kloron.addons.mining.MiningProfit
+import cz.kloron.addons.slayer.DoubleOrNothing
 import cz.kloron.addons.slayer.SlayerProfit
 import cz.kloron.addons.ui.RngDrop
 import cz.kloron.addons.util.Hypixel.stripFormatting
@@ -56,7 +58,7 @@ object DropLog {
     fun since(name: String, source: String) =
         if (Config.dropLog.value) done(source) - (data.drops.lastOrNull { it.name == name && it.source == source }?.count ?: 0) else 0
 
-    private const val NUCLEUS = "Crystal Nucleus"
+    private const val NUCLEUS = MiningProfit.NUCLEUS
     private val lootTitle = Regex("^(?:(LAPIS|UMBER|TUNGSTEN|VANGUARD) CORPSE LOOT!|CRYSTAL NUCLEUS LOOT BUNDLE)$")
     private val lootLine = Regex("^ {4}\\s*(\\S.*?)(?: x([\\d,]+))?$")
     /** Whose rewards chat is listing right now. */
@@ -65,18 +67,20 @@ object DropLog {
 
     /** The rewards of a frozen corpse or a nucleus run: a title, then a line per item, up to the closing line. */
     fun onChat(message: Component) {
-        if (!Config.dropLog.value && !Config.rngDrop.value) return
+        if (!Config.dropLog.value && !Config.rngDrop.value && !Config.corpseProfit.value && !Config.nucleusProfit.value && !Config.sessions.value) return
         for (line in message.string.stripFormatting().split('\n')) {
             val plain = line.trim()
             lootTitle.matchEntire(plain)?.let { m ->
                 loot = m.groupValues[1].let { if (it.isEmpty()) NUCLEUS else it.lowercase().replaceFirstChar(Char::uppercase) + " Corpse" }
                 lootAt = System.currentTimeMillis()
                 count(loot!!)
+                MiningProfit.onTitle(loot!!)
             }
             val source = loot ?: continue
             if (plain.startsWith("▬") || System.currentTimeMillis() - lootAt > 3000L) { loot = null; continue }
             val m = lootLine.matchEntire(line) ?: continue
             val name = Prices.clean(m.groupValues[1]); val n = m.groupValues[2].replace(",", "").toIntOrNull() ?: 1
+            MiningProfit.onItem(source, name, n)
             SlayerProfit.learnColor(message, name)
             RngDrop.onDrop(if (source == NUCLEUS) RngDrop.Kind.NUCLEUS else RngDrop.Kind.CORPSE, name, n, source)
             add(name, n, source, false, SlayerProfit.colorOf(name))
@@ -103,7 +107,7 @@ object DropLog {
     /** Double or Nothing says what it did right after the drop's own line. */
     fun onHelmet(doubled: Boolean, name: String) {
         if (!Config.dropLog.value) return
-        val d = data.drops.lastOrNull { it.name == name && it.from == 1 && it.helmet.isEmpty() && System.currentTimeMillis() - it.at < 3000L } ?: return
+        val d = data.drops.lastOrNull { DoubleOrNothing.same(it.name, name) && it.from == 1 && it.helmet.isEmpty() && System.currentTimeMillis() - it.at < 3000L } ?: return
         d.helmet = if (doubled) "doubled" else "deleted"
         save()
     }

@@ -28,7 +28,7 @@ object DoubleOrNothing {
     class Tally(var doubled: Int = 0, var deleted: Int = 0)
 
     // "JACKPOT! You just DOUBLED a Enchanted Blaze Powder!", "WOMP WOMP! You just DELETED a Tungsten Key x4!"
-    private val regex = Regex("^(?:JACKPOT! You just (DOUBLED)|WOMP WOMP! You just DELETED) an? (.+?)(?: x(\\d+))?!$")
+    private val regex = Regex("^(?:JACKPOT! You just (DOUBLED)|WOMP WOMP! You just DELETED) an? (.+?)(?: x([\\d,]+))?!$")
 
     /** Where a drop came from, as the helmet's lore lists them. OTHER: counted before sources were kept. */
     enum class Source { SLAYER, MOBS, DUNGEON, KUUDRA, EXPERIMENTS, CORPSES, DYES, OTHER }
@@ -102,8 +102,15 @@ object DoubleOrNothing {
     /** (doubled, item name, count) of a helmet message, null for any other line. */
     fun parse(text: String): Triple<Boolean, String, Int>? {
         val m = regex.matchEntire(text) ?: return null
-        return Triple(m.groupValues[1].isNotEmpty(), Prices.clean(m.groupValues[2]), m.groupValues[3].toIntOrNull() ?: 1)
+        return Triple(m.groupValues[1].isNotEmpty(), Prices.clean(m.groupValues[2]), m.groupValues[3].replace(",", "").toIntOrNull() ?: 1)
     }
+
+    private val petEnd = Regex(" Pet(?: \\(\\w+\\))?$")
+    /** "Enchanted Book (Critical VI)" -> "Critical VI", "Lvl 1] Hound" and "Hound Pet (EPIC)" -> "Hound". */
+    private fun core(name: String) = name.removePrefix("[").removePrefix("Lvl 1] ").replace(petEnd, "")
+        .let { if (it.startsWith("Enchanted Book (")) it.removePrefix("Enchanted Book (").removeSuffix(")") else it }
+    /** The helmet's line and the drop's own line can name the same thing differently. */
+    fun same(a: String, b: String) = core(a) == core(b)
 
     /** Takes [name]'s doubled (or deleted) count out of every source, in the session and the total (counted by mistake). */
     fun removeDrop(name: String, doubled: Boolean) {

@@ -97,6 +97,10 @@ object Slayer {
 
     /** "Inferno Demonlord IV" */
     val questName get() = type?.let { "${it.boss} ${romanOf(tier)}" }
+    /** "Blaze IV", "Sven V": how players call it. */
+    val sessionKey get() = type?.let { "${it.boss.substringBefore(' ').let { b -> when (it) { Type.BLAZE -> "Blaze"; Type.ATONED -> "Revenant"; Type.CONJOINED -> "Tarantula"; Type.VAMPIRE -> "Vampire"; else -> b } }} ${romanOf(tier)}" }
+    /** Sessions follow your bosses without the slayer helper too: nothing is shown or played then. */
+    val tracked get() = Config.slayers.value || Config.sessions.value
     val active get() = Config.slayers.value && Hypixel.inSkyblock && type != null
 
     /** Where each slayer's mobs live, by the area on the sidebar ("⏣ Graveyard"). */
@@ -215,12 +219,12 @@ object Slayer {
 
     /** You hit a mob: during a quest that counts as slaying (and ends a pause). */
     fun onAttack(e: net.minecraft.world.entity.Entity) {
-        if (!Config.slayers.value || type == null || !isQuestMob(e)) return
+        if (!tracked || type == null || !isQuestMob(e)) return
         if (manuallyPaused) continueSession() else activity()
     }
 
     fun tick(mc: Minecraft) {
-        if (!Config.slayers.value || mc.player == null) { SlayerWorld.tick(mc); return }
+        if (!tracked || mc.player == null) { SlayerWorld.tick(mc); return }
         if (lastActivity == 0L) lastActivity = System.currentTimeMillis()
         if (mc.level !== lastLevel) { if (lastLevel != null) away = true; lastLevel = mc.level }
         if (++tickCounter % 5 == 0) readScoreboard()
@@ -271,6 +275,7 @@ object Slayer {
     // and after a cocoon it can come only when the next boss is already up
     private var completeOwed = false
     private var lateCompleteAt = 0L
+    private var slainAt = 0L
 
     private fun onBossSpawn() {
         activity()
@@ -279,7 +284,7 @@ object Slayer {
         // the boss already seen in the world (the sidebar can lag): its kill timer started then
         bossSpawn = SlayerWorld.bossSeenAt.takeIf { now - it in 0L..3000L } ?: now
         SlayerProfit.onSpawn(type, tier)
-        if (Config.slayerSpawnAlert.value) showAlert("BOSS SPAWNED", Access.badColor(), pitch = 1.5f)
+        if (Config.slayers.value && Config.slayerSpawnAlert.value) showAlert("BOSS SPAWNED", Access.badColor(), pitch = 1.5f)
     }
 
     /**
@@ -297,8 +302,9 @@ object Slayer {
     // ---- chat -----------------------------------------------------------------------------------
     /** Your boss is in the world while the quest still counts as grinding (after a cocoon the quest line comes late). */
     fun onBossVisible() {
-        // after a cocoon the quest can still read as slain while its next boss hatches: a body first seen after the kill is that boss
-        if (phase != Phase.GRINDING && !(phase == Phase.SLAIN && SlayerWorld.bossSeenAt > endedAt)) return
+        // after a cocoon the quest can still read as slain while its next boss hatches, 6-7 s after the kill. Anything seen sooner
+        // is a mob under the dead boss's name tag: as a boss it would be charged for and get the dead one's loot
+        if (phase != Phase.GRINDING && phase != Phase.SLAIN || SlayerWorld.bossSeenAt < slainAt + 3000L) return
         onBossSpawn()
         bossSpawn = SlayerWorld.bossSeenAt
     }
@@ -307,7 +313,7 @@ object Slayer {
     private val levelRegex = Regex("^\\s*(Wolf|Zombie|Spider|Enderman|Blaze|Vampire) Slayer LVL ([0-9]) - (?:Next LVL in ([\\d,]+) XP!|LVL MAXED OUT!)\\s*$")
 
     fun onChat(raw: String) {
-        if (!Config.slayers.value) return
+        if (!tracked) return
         val text = raw.stripFormatting().trim()
         when {
             // the quest line right after a late "QUEST COMPLETE" while the next boss is already up
@@ -331,11 +337,11 @@ object Slayer {
             text == "NICE! SLAYER BOSS SLAIN!" || text == "YOU COCOONED YOUR SLAYER BOSS" || text.startsWith("Your Slayer Kill gave you") ->
                 { if (text == "YOU COCOONED YOUR SLAYER BOSS") cocoonBosses++; if (phase == Phase.BOSS) onBossSlain(); completeOwed = true }
             text == "SLAYER QUEST FAILED!" || text == "Your Slayer Quest has been cancelled!" -> {
-                if (text == "SLAYER QUEST FAILED!" && Config.slayerSpawnAlert.value) showAlert("QUEST FAILED", Access.badColor(), sound = false)
+                if (text == "SLAYER QUEST FAILED!" && Config.slayers.value && Config.slayerSpawnAlert.value) showAlert("QUEST FAILED", Access.badColor(), sound = false)
                 clear()
             }
             text.startsWith("SLAYER MINI-BOSS") -> {
-                if (Config.slayerMinibossAlert.value) showAlert("MINIBOSS", 0xFFFFAA00.toInt(), 1500, pitch = 1.2f)
+                if (Config.slayers.value && Config.slayerMinibossAlert.value) showAlert("MINIBOSS", 0xFFFFAA00.toInt(), 1500, pitch = 1.2f)
             }
             else -> levelRegex.matchEntire(text)?.let { levelLine = text }
         }
@@ -356,9 +362,10 @@ object Slayer {
             cz.kloron.addons.drops.DropLog.count("${t.boss} ${romanOf(tier)}")
             if (best) s.best = kill
             sessionKills++; sessionKillMs += kill
+            sessionKey?.let { cz.kloron.addons.session.Sessions.one(it, kill) }
             lastKillMs[key] = kill
             saveStats()
-            if (Config.slayerTimes.value) {
+            if (Config.slayers.value && Config.slayerTimes.value) {
                 val msg = Component.literal("${t.boss} ${romanOf(tier)} slain in ").withStyle(ChatFormatting.GRAY)
                     .append(Component.literal(seconds(kill)).withStyle(ChatFormatting.WHITE))
                     .append(Component.literal(if (best) " (new PB!)" else " (PB ${seconds(s.best)})").withStyle(if (best) ChatFormatting.GOLD else ChatFormatting.DARK_GRAY))
@@ -369,7 +376,7 @@ object Slayer {
         phase = Phase.SLAIN
         bossSpawn = 0L
         questStart = 0L
-        endedAt = now
+        endedAt = now; slainAt = now
     }
 
     // ---- stats ------------------------------------------------------------------------------------
@@ -483,6 +490,7 @@ object Slayer {
             val m = levelRegex.matchEntire(line)
             if (m != null) out += Row.Stat("${t.slayer} level", m.groupValues[2] + (m.groupValues[3].takeIf { it.isNotEmpty() }?.let { " - $it XP to next" } ?: " (max)"))
         }
+        out += RngMeter.slayerRows()
         GummyBear.slayerRow()?.let { out += it }
         return out
     }
@@ -579,6 +587,7 @@ object Slayer {
         // (not during a boss fight: the kill would get a spawn time of zero)
         if (questStart > 0L && phase != Phase.BOSS) { questStart = now; questPaused = 0L }
         SlayerProfit.reset()
+        cz.kloron.addons.session.Sessions.end()
         Msg.chat("Slayer session reset.", ChatFormatting.GRAY)
     }
 

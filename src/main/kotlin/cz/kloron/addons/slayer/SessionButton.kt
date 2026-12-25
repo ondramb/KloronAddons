@@ -2,6 +2,7 @@ package cz.kloron.addons.slayer
 
 import cz.kloron.addons.config.Config
 import cz.kloron.addons.dungeon.Dungeons
+import cz.kloron.addons.mining.MiningProfit
 import cz.kloron.addons.mining.Mining
 import cz.kloron.addons.ui.Colors
 import cz.kloron.addons.ui.Draw
@@ -81,32 +82,42 @@ object SessionButton {
 
 
 
-    private fun dungeonArea(s: AbstractContainerScreen<*>) = under(s, HudLayout.dungeon, 2, (Draw.width("Reset session") + 10) * 2 + GAP)
-    /** The dungeon reset clicked once: 0 session, 1 total. Its second click within 3 s does it. */
-    private var dungeonArmed = 0
-    private var dungeonArmedUntil = 0L
-    private fun dungeonArmed(i: Int) = dungeonArmed == i && System.currentTimeMillis() < dungeonArmedUntil
+    /** Dungeon and mining panels: "Session | Total" and a reset for each. */
+    private class Panel(val element: HudLayout.Element, val view: Config.Choice, val resets: List<() -> Unit>)
+    private val panels = listOf(
+        Panel(HudLayout.dungeon, Config.dungeonView, listOf(Dungeons::resetSession, Dungeons::clearTotal)),
+        Panel(HudLayout.miningProfit, Config.miningView, listOf(MiningProfit::resetSession, MiningProfit::clearTotal)),
+    )
+    private fun area(s: AbstractContainerScreen<*>, p: Panel) = under(s, p.element, 2, (Draw.width("Reset session") + 10) * 2 + GAP)
+    /** The reset clicked once (0 session, 1 total). Its second click within 3 s does it. */
+    private var panelArmed: Pair<Panel, Int>? = null
+    private var panelArmedUntil = 0L
+    private fun armed(p: Panel, i: Int) = panelArmed == p to i && System.currentTimeMillis() < panelArmedUntil
 
-    private fun drawDungeon(g: GuiGraphicsExtractor, s: AbstractContainerScreen<*>, mx: Int, my: Int) {
-        val (x, y, w) = dungeonArea(s) ?: return
-        sessionTotal(g, x, y, w, Config.dungeonView.value, mx, my)
-        val half = (w - GAP) / 2
-        for ((i, label) in listOf("Reset session", "Reset total").withIndex()) {
-            val r = intArrayOf(x + i * (half + GAP), y + H + GAP, half, H)
-            button(g, r, if (dungeonArmed(i)) "Click again" else label, inRect(mx, my, r[0], r[1], half, H), dungeonArmed(i))
+    private fun drawPanels(g: GuiGraphicsExtractor, s: AbstractContainerScreen<*>, mx: Int, my: Int) {
+        for (p in panels) {
+            val (x, y, w) = area(s, p) ?: continue
+            sessionTotal(g, x, y, w, p.view.value, mx, my)
+            val half = (w - GAP) / 2
+            for ((i, label) in listOf("Reset session", "Reset total").withIndex()) {
+                val r = intArrayOf(x + i * (half + GAP), y + H + GAP, half, H)
+                button(g, r, if (armed(p, i)) "Click again" else label, inRect(mx, my, r[0], r[1], half, H), armed(p, i))
+            }
         }
     }
 
-    private fun clickDungeon(s: AbstractContainerScreen<*>, mx: Double, my: Double): Boolean {
-        val (x, y, w) = dungeonArea(s) ?: return false
-        if (inRect(mx, my, x, y, w, H)) { dungeonArmedUntil = 0L; Config.dungeonView.set(if (mx < x + w / 2) 0 else 1); Config.save(); return true }
-        val half = (w - GAP) / 2
-        for (i in 0..1) if (inRect(mx, my, x + i * (half + GAP), y + H + GAP, half, H)) {
-            if (dungeonArmed(i)) { dungeonArmedUntil = 0L; if (i == 0) Dungeons.resetSession() else Dungeons.clearTotal() }
-            else { dungeonArmed = i; dungeonArmedUntil = System.currentTimeMillis() + 3000L }
-            return true
+    private fun clickPanels(s: AbstractContainerScreen<*>, mx: Double, my: Double): Boolean {
+        for (p in panels) {
+            val (x, y, w) = area(s, p) ?: continue
+            if (inRect(mx, my, x, y, w, H)) { panelArmedUntil = 0L; p.view.set(if (mx < x + w / 2) 0 else 1); Config.save(); return true }
+            val half = (w - GAP) / 2
+            for (i in 0..1) if (inRect(mx, my, x + i * (half + GAP), y + H + GAP, half, H)) {
+                if (armed(p, i)) { panelArmedUntil = 0L; p.resets[i]() }
+                else { panelArmed = p to i; panelArmedUntil = System.currentTimeMillis() + 3000L }
+                return true
+            }
         }
-        dungeonArmedUntil = 0L
+        panelArmedUntil = 0L
         return false
     }
 
@@ -236,9 +247,9 @@ object SessionButton {
     /** Where our panels and their buttons are in [s] (x, y, w, h): kept free of other mods' overlays (REI). */
     fun zones(s: AbstractContainerScreen<*>): List<IntArray> {
         val out = ArrayList<IntArray>()
-        dungeonArea(s)?.let { (x, y, w) ->
+        for (b in panels) area(s, b)?.let { (x, y, w) ->
             out += intArrayOf(x, y, w, H * 2 + GAP)
-            SlayerHud.pieces(sample = false).firstOrNull { it.element === HudLayout.dungeon }?.let { p ->
+            SlayerHud.pieces(sample = false).firstOrNull { it.element === b.element }?.let { p ->
                 val (ox, oy) = p.element.origin(p.w, p.h, s.width, s.height)
                 out += intArrayOf(ox, oy, (p.w * p.element.scale).toInt(), (p.h * p.element.scale).toInt())
             }
@@ -265,11 +276,11 @@ object SessionButton {
             if (!Dungeons.menuOpen) return
             SlayerHud.drawOnScreen(g, HudLayout.dungeon)
             Theme.useMenu()
-            return drawDungeon(g, s, mouseX, mouseY)
+            return drawPanels(g, s, mouseX, mouseY)
         }
         SlayerHud.drawOnScreen(g)
         Theme.useMenu()
-        drawDungeon(g, s, mouseX, mouseY)
+        drawPanels(g, s, mouseX, mouseY)
         profitArea(s)?.let { (x, y, w) -> sessionTotal(g, x, y, w, Config.profitView.value, mouseX, mouseY) }
         slayerArea(s)?.let { (x, y, w) ->
             val w1 = (w - GAP) / 2
@@ -330,7 +341,7 @@ object SessionButton {
         }
         val now = System.currentTimeMillis()
         fun click(): Boolean {
-            if (clickDungeon(s, mx, my)) return true
+            if (clickPanels(s, mx, my)) return true
             if (cz.kloron.addons.ui.Music.click(mx, my)) return true
             if (HelmetPanel.mouseClicked(s, mx, my)) return true
             profitArea(s)?.let { (x, y, w) ->

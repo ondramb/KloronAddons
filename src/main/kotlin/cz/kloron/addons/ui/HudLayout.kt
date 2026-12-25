@@ -45,14 +45,17 @@ object HudLayout {
     val pickaxe = Element("mining.ability", "Pickaxe ability", 0.01f, 0.45f, panel = true)
     val forge = Element("mining.forge", "Forge", 0.01f, 0.05f, panel = true)
     val fiesta = Element("mining.fiesta", "Fiesta Flask", 0.01f, 0.55f, panel = true)
+    val miningProfit = Element("mining.profit", "Corpses and nucleus", 0.99f, 0.55f, panel = true)
+    val goal = Element("goal.panel", "Item goal", 0.01f, 0.32f, panel = true)
     val gummy = Element("slayer.gummy", "Gummy Bear", 0.01f, 0.64f, panel = true)
+    val rngMeter = Element("slayer.rngMeter", "RNG Meter", 0.99f, 0.42f, panel = true)
     val dungeon = Element("dungeon.panel", "Dungeon tracker", 0.01f, 0.2f, panel = true)
     val ragnarock = Element("items.ragnarock", "Ragnarock", 0.5f, 0.76f)
     val music = Element("music", "Music", 0.99f, 0.75f, panel = true)
 
     val chatTabs = Element("chat.tabs", "Chat filter buttons", 0f, 0.71f, anchor = ChatTabs::aboveChat)
 
-    val all = listOf(slayerPanel, slayerProfit, alerts, pillar, demons, attunement, helmet, helmetDrops, pickaxe, forge, fiesta, gummy, dungeon, ragnarock, music, chatTabs)
+    val all = listOf(slayerPanel, slayerProfit, alerts, pillar, demons, attunement, helmet, helmetDrops, pickaxe, forge, fiesta, miningProfit, goal, gummy, rngMeter, dungeon, ragnarock, music, chatTabs)
 
     const val MIN_SCALE = 0.5f
     const val MAX_SCALE = 3f

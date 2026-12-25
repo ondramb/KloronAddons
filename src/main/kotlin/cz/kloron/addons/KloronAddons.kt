@@ -44,6 +44,7 @@ object KloronAddons : ClientModInitializer {
     private var pendingGuide = false
     private var pendingHeld = false
     private var pendingDrops = false
+    private var pendingScreen: (() -> net.minecraft.client.gui.screens.Screen)? = null
 
     override fun onInitializeClient() {
         Config.load()
@@ -68,6 +69,11 @@ object KloronAddons : ClientModInitializer {
                         .then(ClientCommands.literal("hud").executes { pendingHud = true; 1 })
                         .then(ClientCommands.literal("guide").executes { pendingGuide = true; 1 })
                         .then(ClientCommands.literal("drops").executes { pendingDrops = true; 1 })
+                        .then(ClientCommands.literal("sessions").executes { pendingScreen = { cz.kloron.addons.session.SessionScreen() }; 1 })
+                        .then(ClientCommands.literal("times").executes { pendingScreen = { cz.kloron.addons.session.SessionScreen(graph = true) }; 1 })
+                        .then(ClientCommands.literal("goal").executes { pendingScreen = { cz.kloron.addons.session.GoalScreen() }; 1 }
+                            .then(ClientCommands.argument("item", StringArgumentType.greedyString())
+                                .executes { val item = StringArgumentType.getString(it, "item"); pendingScreen = { cz.kloron.addons.session.GoalScreen(item) }; 1 }))
                         .then(ClientCommands.literal("new").executes { pendingNew = true; 1 })
                         .then(ClientCommands.literal("dye").executes { cz.kloron.addons.ui.DyeDrop.preview(); 1 }
                             .then(ClientCommands.literal("double").executes { cz.kloron.addons.ui.DyeDrop.preview(true); 1 })
@@ -106,6 +112,10 @@ object KloronAddons : ClientModInitializer {
                                 .executes { cz.kloron.addons.util.ModUsers.setColors(StringArgumentType.getString(it, "hex")); 1 }))
                         .then(ClientCommands.literal("helmet")
                             .then(ClientCommands.literal("reset").executes { cz.kloron.addons.slayer.DoubleOrNothing.resetSession(); 1 }))
+                        .then(ClientCommands.literal("mining")
+                            .then(ClientCommands.literal("reset").executes { cz.kloron.addons.mining.MiningProfit.resetSession(); 1 })
+                            .then(ClientCommands.literal("resettotal").executes { cz.kloron.addons.mining.MiningProfit.resetTotal(); 1 })
+                            .executes { cz.kloron.addons.mining.MiningProfit.print(); 1 })
                         .then(ClientCommands.literal("dungeon")
                             .then(ClientCommands.literal("reset").executes { cz.kloron.addons.dungeon.Dungeons.resetSession(); 1 })
                             .then(ClientCommands.literal("resettotal").executes { cz.kloron.addons.dungeon.Dungeons.resetTotal(); 1 })
@@ -125,6 +135,7 @@ object KloronAddons : ClientModInitializer {
         cz.kloron.addons.ui.DyeDrop.init()
         cz.kloron.addons.ui.Pray.init()
         cz.kloron.addons.ui.RngDrop.init()
+        cz.kloron.addons.session.Goal.load()
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_EXTRACTION.register { ctx ->
             cz.kloron.addons.slayer.SlayerWorld.drawLine(ctx.camera(), ctx.deltaTracker().getGameTimeDeltaPartialTick(false))
         }
@@ -155,6 +166,7 @@ object KloronAddons : ClientModInitializer {
                 pendingNew = false
                 mc.gui.setScreen(ConfigScreen(null, onlyNew = true))
             }
+            pendingScreen?.let { pendingScreen = null; mc.gui.setScreen(it()) }
             if (pendingDrops) {
                 pendingDrops = false
                 mc.gui.setScreen(cz.kloron.addons.drops.DropScreen())
@@ -184,7 +196,11 @@ object KloronAddons : ClientModInitializer {
             if (Config.itemOverview.value) SackCache.tick(mc)
             cz.kloron.addons.slayer.Slayer.tick(mc)
             cz.kloron.addons.slayer.SlayerProfit.watchMenus()
+            cz.kloron.addons.slayer.RngMeter.tick()
             cz.kloron.addons.mining.Mining.tick()
+            cz.kloron.addons.mining.MiningProfit.tick()
+            cz.kloron.addons.session.Sessions.tick()
+            cz.kloron.addons.session.Goal.tick()
             cz.kloron.addons.util.BuffWarnings.tick()
             cz.kloron.addons.util.SkyBlockEvents.tick()
             cz.kloron.addons.ui.DyeDrop.tick()
@@ -218,17 +234,23 @@ object KloronAddons : ClientModInitializer {
                 cz.kloron.addons.mining.Mining.onChat(message)
                 cz.kloron.addons.dungeon.Dungeons.onChat(message)
                 cz.kloron.addons.drops.DropLog.onChat(message)
+                cz.kloron.addons.mining.MiningProfit.onChat(message.string)
                 cz.kloron.addons.slayer.GummyBear.onChat(message.string)
+                cz.kloron.addons.slayer.RngMeter.onChat(message.string)
                 cz.kloron.addons.ui.DyeDrop.onChat(message.string)
                 cz.kloron.addons.util.SkyBlockEvents.onChat(message.string)
             }
         }
+
+        // other mods can hide the "Stored XP" line from chat
+        ClientReceiveMessageEvents.GAME_CANCELED.register { message, overlay -> if (!overlay) cz.kloron.addons.slayer.RngMeter.onChat(message.string) }
 
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
             StorageOverlay.onDisconnect()
             SackCache.saveNow()
             cz.kloron.addons.slayer.SlayerProfit.saveNow()
             cz.kloron.addons.mining.Mining.saveNow()
+            cz.kloron.addons.session.Sessions.saveNow()
             Hypixel.reset()
             cz.kloron.addons.slayer.Slayer.reset()
             cz.kloron.addons.slayer.SlayerWorld.reset()
@@ -238,6 +260,7 @@ object KloronAddons : ClientModInitializer {
             SackCache.saveNow()
             cz.kloron.addons.slayer.SlayerProfit.saveNow()
             cz.kloron.addons.mining.Mining.saveNow()
+            cz.kloron.addons.session.Sessions.saveNow()
             Config.save()
         }
         if (System.getProperty("kloron.audit") == "true") {
