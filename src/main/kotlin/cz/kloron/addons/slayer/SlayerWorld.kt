@@ -107,7 +107,7 @@ object SlayerWorld {
     }
 
     private fun drawMarks() {
-        if (marks.isEmpty()) return
+        if (marks.isEmpty() || cz.kloron.addons.replay.Replay.showing) return
         val width = Config.slayerBoxWidth.value.toFloat()
         val fillAlpha = (Config.slayerBoxFill.value * 255 / 100).coerceIn(0, 255)
         for (m in marks) {
@@ -271,7 +271,7 @@ object SlayerWorld {
     /** Every frame: a line from the crosshair to [lineTarget], so you see where to turn. */
     fun drawLine(camera: Camera, partialTick: Float) {
         val e = lineTarget ?: return
-        if (e.isRemoved) return
+        if (e.isRemoved || cz.kloron.addons.replay.Replay.showing) return
         val f = camera.forwardVector()
         val from = camera.position().add(f.x() * 0.5, f.y() * 0.5, f.z() * 0.5)
         val to = Vec3(Mth.lerp(partialTick.toDouble(), e.xo, e.x), Mth.lerp(partialTick.toDouble(), e.yo, e.y) + e.bbHeight / 2.0, Mth.lerp(partialTick.toDouble(), e.zo, e.z))

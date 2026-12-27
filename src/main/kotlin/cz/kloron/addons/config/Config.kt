@@ -603,6 +603,13 @@ object Config {
         "slayer.times", true,
         "Kill time in chat", "After each boss: \"Inferno Demonlord IV slain in 23.4s (best 19.1s) - spawned in 41.0s\". Times are kept per boss and tier."
     ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val slayerReplay = toggle(
+        "slayer.replay", false,
+        "Boss replay", "Records your slayer bosses as 3D replays: watch a fight again from any side, slowed down, from your eyes or the boss's, wherever you are. After each boss click [Watch] or [Save] in chat. Your replays: /ka replays. The last 10 are kept until you close the game, saved ones stay on your PC."
+    ).apply { enabledWhen = { slayers.value }; disabledHint = "Turn on \"Slayer helper\" first." }
+    val slayerReplays = action(
+        "slayer.replays", "Your replays", "Open", "Watch, save, star and delete your boss replays. Also /ka replays."
+    ) { net.minecraft.client.Minecraft.getInstance().gui.setScreen(cz.kloron.addons.replay.LibraryScreen()) }
     val slayerHighlightBoss = toggle(
         "slayer.highlightBoss", true,
         "Highlight your boss", "Marks your own boss (the one \"Spawned by\" you) in the style below - never through walls."
@@ -977,6 +984,7 @@ object Config {
             group("Session and bests", null, slayerIdleSeconds, slayerPauseSession, slayerResetSession, slayerBests),
             section("In the fight"),
             group("Alerts and sounds", null, slayerSpawnAlert, slayerMinibossAlert, slayerSounds, slayerTimes),
+            group("Boss replay", slayerReplay, slayerReplays),
             group("Boss and miniboss highlight", null, slayerHighlightBoss, slayerBossColor, slayerHighlightMiniboss, slayerMinibossColor, slayerHighlightStyle, slayerBoxWidth, slayerBoxFill, slayerHideOthers),
             group("Line to your boss", slayerLine, slayerLineWidth),
             section("One boss only"),

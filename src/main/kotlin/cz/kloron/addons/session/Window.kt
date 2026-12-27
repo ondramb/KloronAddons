@@ -26,10 +26,10 @@ abstract class Window(title: String) : Screen(Component.literal(title)) {
     /** Buttons outside of it are neither drawn as hovered nor clickable (a scrolled list). */
     private var clip = Int.MIN_VALUE..Int.MAX_VALUE
 
-    protected val pw get() = (width - 24).coerceAtMost(440)
-    protected val ph get() = (height - 24).coerceAtMost(330)
+    protected open val pw get() = (width - 24).coerceAtMost(440)
+    protected open val ph get() = (height - 24).coerceAtMost(330)
     protected val px get() = (width - pw) / 2
-    protected val py get() = (height - ph) / 2
+    protected open val py get() = (height - ph) / 2
     protected val left get() = px + 8
     protected val right get() = px + pw - 8
     protected val bottom get() = py + ph - 8

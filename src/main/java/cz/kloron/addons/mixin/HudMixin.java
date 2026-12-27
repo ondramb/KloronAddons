@@ -19,6 +19,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Themed scoreboard, short numbers on the scoreboard and the lock mark in the hotbar. Drawing only. */
 @Mixin(Hud.class)
 public abstract class HudMixin {
+    /** The boss replay shows only the fight and its own controls. */
+    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    private void kloron$replay(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
+        if (cz.kloron.addons.replay.Replay.getShowing()) ci.cancel();
+    }
+
     @WrapOperation(method = "displayScoreboardSidebar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V", ordinal = 0))
     private void kloron$scoreTitle(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int color, Operation<Void> original) {
         if (HudTheme.themedScoreboard()) HudTheme.scoreboardBox(g, x1, y1, x2, y2, true);

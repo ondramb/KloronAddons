@@ -44,7 +44,7 @@ object KloronAddons : ClientModInitializer {
     private var pendingGuide = false
     private var pendingHeld = false
     private var pendingDrops = false
-    private var pendingScreen: (() -> net.minecraft.client.gui.screens.Screen)? = null
+    private var pendingScreen: (() -> net.minecraft.client.gui.screens.Screen?)? = null
 
     override fun onInitializeClient() {
         Config.load()
@@ -68,6 +68,12 @@ object KloronAddons : ClientModInitializer {
                         .then(ClientCommands.literal("items").executes { pendingOverview = true; 1 })
                         .then(ClientCommands.literal("hud").executes { pendingHud = true; 1 })
                         .then(ClientCommands.literal("guide").executes { pendingGuide = true; 1 })
+                        .then(ClientCommands.literal("replays").executes { pendingScreen = { cz.kloron.addons.replay.LibraryScreen() }; 1 })
+                        .then(ClientCommands.literal("replay").executes { pendingScreen = { cz.kloron.addons.replay.Replay.watchLast(); null }; 1 }
+                            .then(ClientCommands.literal("watch").then(ClientCommands.argument("id", com.mojang.brigadier.arguments.LongArgumentType.longArg())
+                                .executes { val id = com.mojang.brigadier.arguments.LongArgumentType.getLong(it, "id"); pendingScreen = { cz.kloron.addons.replay.Replay.watch(id); null }; 1 }))
+                            .then(ClientCommands.literal("save").then(ClientCommands.argument("id", com.mojang.brigadier.arguments.LongArgumentType.longArg())
+                                .executes { val id = com.mojang.brigadier.arguments.LongArgumentType.getLong(it, "id"); pendingScreen = { cz.kloron.addons.replay.Replay.save(id); null }; 1 })))
                         .then(ClientCommands.literal("drops").executes { pendingDrops = true; 1 })
                         .then(ClientCommands.literal("sessions").executes { pendingScreen = { cz.kloron.addons.session.SessionScreen() }; 1 })
                         .then(ClientCommands.literal("times").executes { pendingScreen = { cz.kloron.addons.session.SessionScreen(graph = true) }; 1 })
@@ -131,12 +137,14 @@ object KloronAddons : ClientModInitializer {
         }
         Keys.init()
         cz.kloron.addons.slayer.SlayerHud.init()
+        cz.kloron.addons.replay.Replay.init()
         cz.kloron.addons.util.ChatAlerts.init()
         cz.kloron.addons.ui.DyeDrop.init()
         cz.kloron.addons.ui.Pray.init()
         cz.kloron.addons.ui.RngDrop.init()
         cz.kloron.addons.session.Goal.load()
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_EXTRACTION.register { ctx ->
+            cz.kloron.addons.replay.Replay.drawPaths()
             cz.kloron.addons.slayer.SlayerWorld.drawLine(ctx.camera(), ctx.deltaTracker().getGameTimeDeltaPartialTick(false))
         }
 
@@ -166,7 +174,7 @@ object KloronAddons : ClientModInitializer {
                 pendingNew = false
                 mc.gui.setScreen(ConfigScreen(null, onlyNew = true))
             }
-            pendingScreen?.let { pendingScreen = null; mc.gui.setScreen(it()) }
+            pendingScreen?.let { pendingScreen = null; it()?.let(mc.gui::setScreen) }
             if (pendingDrops) {
                 pendingDrops = false
                 mc.gui.setScreen(cz.kloron.addons.drops.DropScreen())
@@ -195,6 +203,7 @@ object KloronAddons : ClientModInitializer {
             cz.kloron.addons.util.UpdateCheck.tick(mc)
             if (Config.itemOverview.value) SackCache.tick(mc)
             cz.kloron.addons.slayer.Slayer.tick(mc)
+            cz.kloron.addons.replay.Replay.tick(mc)
             cz.kloron.addons.slayer.SlayerProfit.watchMenus()
             cz.kloron.addons.slayer.RngMeter.tick()
             cz.kloron.addons.mining.Mining.tick()
@@ -228,6 +237,7 @@ object KloronAddons : ClientModInitializer {
                 Cooldowns.onChat(message.string)
                 cz.kloron.addons.util.ChatAlerts.onChat(message.string)
                 cz.kloron.addons.slayer.Slayer.onChat(message.string)
+                cz.kloron.addons.replay.Replay.onChat(message.string)
                 cz.kloron.addons.slayer.DoubleOrNothing.onChat(message)
                 cz.kloron.addons.ui.RngDrop.onChat(message.string)
                 cz.kloron.addons.slayer.SlayerProfit.onChat(message)

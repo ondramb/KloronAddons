@@ -22,6 +22,7 @@ Open the settings with **`/ka`**. Almost everything starts **off**, so you turn 
 | **Storage window** | Every Ender Chest page and backpack in one searchable window |
 | **Item overview** | Everything you own in one grid, `Ctrl+O` |
 | **Item lock** | Press `L` on an item and it can't be dropped or sold |
+| **Boss replay** | Watch your slayer boss again in 3D, from any side and at any speed, `/ka replays` |
 | **Slayer helper** | Boss timer, PBs, profit per hour, boss highlight, Blaze and Sven helpers |
 | **Dungeons** | Profit of every chest and average run time, by floor |
 | **Mining** | Pickaxe ability timer and a forge overlay that counts to the second |
@@ -65,6 +66,7 @@ Open the settings with **`/ka`**. Almost everything starts **off**, so you turn 
 Turn on **Slayer helper** in the Slayers category.
 - **Slayer panel**: progress bar, boss timer against your PB, averages, bosses per hour. You pick the lines.
 - **Slayer profit**: drops, sack items and Double or Nothing results minus spawn costs, per session or in total. Click a drop to edit it.
+- **Boss replay** (off by default): watch a boss again in 3D from any side, slowed down, from your own eyes or the boss's, wherever you are. Click [Watch] or [Save] in chat after the fight; `/ka replays` lists them. Nothing leaves your PC.
 - **RNG Meter** (off by default): the drop you picked, how full the meter is and after how many bosses it is guaranteed, in its own panel or in the slayer panel.
 - **Alerts**: BOSS SPAWNED, MINIBOSS, QUEST FAILED, plus your kill time in chat and **`/ka pb`** for every PB.
 - **Boss highlight**: outline or box, never through walls, optionally Rainbow. A line from your crosshair leads to your boss.
@@ -175,13 +177,14 @@ Requires **JDK 25**.
 ```
 
 ## Changelog
+- **1.14.0**: New boss replay (Slayers, off by default): watch your slayer boss again in 3D from any side, slowed down, from your own eyes or the boss's, wherever you are. After each boss click [Watch] or [Save] in chat. Your replays are in `/ka replays`: save, star, filter by boss or delete them. The last 10 are kept until you close the game, saved ones stay on your PC and should open in newer Minecraft versions too.
 - **1.13.2**: New sessions (`/ka sessions`, on by default, saved only on your PC): every session of slayers, dungeons, corpses and nucleus runs with its counts, time and profit, and the total of everything. Merge, edit or remove them, with undo. New graphs of your times and profit (`/ka times`). New item goal (`/ka goal`): what you still need for an item and how long it takes at your own averages. New RNG Meter panel (Slayers): how full it is and after how many bosses the drop is guaranteed. New profit trackers for frozen corpses and nucleus runs (Mining). Fixed: Aatrox's half price for slayer quests wasn't recognised. Fixed: a slayer drop could count for the next boss, and a spawn could be charged twice. Fixed: Double or Nothing missed some books, pets and stacks over 999 in the dungeon tracker and drop history.
 - **1.13.1**: A dye now takes over from any other drop animation, hides chat until it is over and has a second act when your Double or Nothing helmet doubles or deletes it (`/ka dye double`, `/ka dye nothing`). Slayer RNG drops from your RNG meter start their animation 1-2 seconds earlier, before chat can name the drop. Fixed: with "Vanilla item textures" on, fragged Blaze daggers didn't change with their attunement and 26 other fragged items could have the wrong look. Fixed: the attunement helper never said "ready" or "switch to ...".
-- **1.13.0**: New RNG drop animations (Drops, off by default): the rarest drops from dungeon chests, slayers, frozen corpses and nucleus runs get a big reveal, each place with its own look and sound, and a second act when your Double or Nothing helmet doubles or deletes the drop (try them with `/ka rng`). New drop history (`/ka drops`). New best chest at Croesus: the profit on every chest before you open it. The settings menu is sorted anew, with 12 categories. New `/praytorng`. Fixed: finished dungeon runs weren't counted when another mod replaced the summary at the end.
 
 <details>
 <summary>Older versions</summary>
 
+- **1.13.0**: New RNG drop animations (Drops, off by default): the rarest drops from dungeon chests, slayers, frozen corpses and nucleus runs get a big reveal, each place with its own look and sound, and a second act when your Double or Nothing helmet doubles or deletes the drop (try them with `/ka rng`). New drop history (`/ka drops`). New best chest at Croesus: the profit on every chest before you open it. The settings menu is sorted anew, with 12 categories. New `/praytorng`. Fixed: finished dungeon runs weren't counted when another mod replaced the summary at the end.
 - **1.12.1**: Fixed: the dungeon panel stayed on screen with "Dungeon profit" off when "Average run time" was on. That switch is now called "Dungeon tracker" and turns the whole tracker on or off. New "Show panel in" setting: show it in dungeons and menus, or only while a dungeon chest menu is open.
 - **1.12.0**: New dungeon tracker (Dungeons): runs started and chest profit by floor, counting what Double or Nothing doubled or deleted, chest prices, Kismet Feathers and Dungeon Chest Keys, plus the average run time of each floor (`/ka dungeon`). New storage value: what each page and your whole storage is worth, upgrades included. New guides: Magic Find and Tracking for Diana, and the dye rotation for this SkyBlock year and the next 5. Guides fill in their values when you open Flat Bonuses of Magic Find or Tracking in `/stats` (with Detect on), and their categories can be moved up and down. Item lock can keep locked items in place, so they can't be moved at all.
 - **1.11.2**: The dye drop animation has a jingle, in tune with the sound Hypixel plays itself (volume in the settings, 0% = off), and `/ka dye` plays both. With "Vanilla item textures" on, bows show the drawing animation again. The translator understands languages typed in Latin letters, like Bulgarian, Russian or Greek.
